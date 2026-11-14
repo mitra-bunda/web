@@ -38,28 +38,28 @@ function dasbor(req, res, sesi) {
 
   const isi = `
     <div class="adm-judul">
-      <h1>Selamat datang, <span>${esc(sesi.pengguna.nama.split(' ')[0])}</span></h1>
+      <h1>Selamat Datang, <span>${esc(sesi.pengguna.nama.split(' ')[0])}</span></h1>
       <span class="adm-periode"><i aria-hidden="true"></i>${tgl(hari)}</span>
     </div>
     <div class="adm-grid">
       <section class="adm-panel peringkat" aria-labelledby="judul-target">
-        <h2 class="sr" id="judul-target">Kesehatan apotek</h2>
+        <h2 class="sr" id="judul-target">Kesehatan Apotek</h2>
         <div class="medali">
           <div class="medali__cincin cincin-${kelasPersen(persenTarget || persenStok)}" role="img" aria-label="Pencapaian ${persenTarget || persenStok} persen"><div class="medali__dalam"><img src="/aset/img/medali.svg" alt=""></div></div>
           <span class="medali__pita">${TARGET_BULANAN ? `${persenTarget}% TARGET` : 'KONDISI STOK'}</span>
         </div>
         <p class="peringkat__info">${TARGET_BULANAN ? `Penjualan bulan ini <b>${rupiah(penjualanBulan)}</b> dari ${rupiah(TARGET_BULANAN)}` : `Total produk aktif: <b>${produk.length}</b>`}</p>
         <ul class="tugas">
-          <li class="${kelasPersen(persenStok)}"><span class="tugas__ikon">${ikon('box')}</span><span><b>Stok aman</b><small>${tipis ? `${tipis} produk perlu diisi ulang` : 'Semua stok di atas minimum'}</small></span><em>${persenStok}%</em></li>
-          <li class="${kelasPersen(persenEd)}"><span class="tugas__ikon">${ikon('clock')}</span><span><b>Bebas kedaluwarsa dekat</b><small>${ed ? `${ed} produk ED ≤ 90 hari` : 'Tidak ada ED dekat'}</small></span><em>${persenEd}%</em></li>
+          <li class="${kelasPersen(persenStok)}"><span class="tugas__ikon">${ikon('box')}</span><span><b>Stok Aman</b><small>${tipis ? `${tipis} produk perlu diisi ulang` : 'Semua stok di atas minimum'}</small></span><em>${persenStok}%</em></li>
+          <li class="${kelasPersen(persenEd)}"><span class="tugas__ikon">${ikon('clock')}</span><span><b>Bebas Kedaluwarsa Dekat</b><small>${ed ? `${ed} produk ED ≤ 90 hari` : 'Tidak ada ED dekat'}</small></span><em>${persenEd}%</em></li>
         </ul>
-        <div class="baris-aksi"><a class="tombol tombol--sekunder tombol--penuh" href="/admin/produk?saring=tipis">Lihat stok menipis</a></div>
+        <div class="baris-aksi"><a class="tombol tombol--sekunder tombol--penuh" href="/admin/produk?saring=tipis">Lihat Stok Menipis</a></div>
       </section>
       <div class="kolom-kanan">
         <div class="stat3">
-          <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('cart')}</span><span>Penjualan hari ini</span><b>${rupiah(penjualanHari)}</b></section>
-          <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('truck')}</span><span>Pembelian bulan ini</span><b>${rupiah(pembelianBulan)}</b></section>
-          <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('cash')}</span><span>Laba kotor bulan ini</span><b>${rupiah(labaKotor)}</b></section>
+          <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('cart')}</span><span>Penjualan Hari Ini</span><b>${rupiah(penjualanHari)}</b></section>
+          <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('truck')}</span><span>Pembelian Bulan Ini</span><b>${rupiah(pembelianBulan)}</b></section>
+          <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('cash')}</span><span>Laba Kotor Bulan Ini</span><b>${rupiah(labaKotor)}</b></section>
         </div>
         <section class="adm-panel">
           <div class="banner">
@@ -71,11 +71,11 @@ function dasbor(req, res, sesi) {
               <circle cx="530" cy="70" r="90" fill="url(#bola1)"/><g transform="rotate(-35 460 180)"><rect x="420" y="166" width="90" height="30" rx="15" fill="url(#kapsul)"/></g>
               <path d="M360 20l-60 60M385 30l-45 45M410 18l-35 35" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
             </svg>
-            <div class="banner__isi"><h2>Kelola produk apotek</h2><p>Foto, harga, stok, dan tanggal kedaluwarsa di satu tempat.</p><a class="banner__tombol" href="/admin/produk/baru">Tambah produk</a></div>
+            <div class="banner__isi"><h2>Kelola Produk Apotek</h2><p>Foto, harga, stok, dan tanggal kedaluwarsa di satu tempat.</p><a class="banner__tombol" href="/admin/produk/baru">Tambah Produk</a></div>
           </div>
         </section>
         <section class="adm-panel" aria-labelledby="judul-transaksi">
-          <div class="kartu__kepala"><h2 id="judul-transaksi">Jurnal terbaru</h2><a class="tautan-kecil" href="/admin/akuntansi">Lihat semua</a></div>
+          <div class="kartu__kepala"><h2 id="judul-transaksi">Jurnal Terbaru</h2><a class="tautan-kecil" href="/admin/akuntansi">Lihat Semua</a></div>
           ${terbaru.length ? `<ul class="transaksi">${terbaru.map(j => { const [ik, kl] = ikonSumber[j.sumber] || ['book', '']; return `<li><span class="transaksi__gbr ${kl}">${ikon(ik)}</span><span><b>${esc(j.keterangan)}</b><small>${tgl(j.tanggal)}</small></span><strong>${rupiah(j.nilai)}</strong></li>`; }).join('')}</ul>`
             : '<p class="petunjuk">Belum ada transaksi. Jurnal terisi otomatis saat Anda menambah stok, membeli, atau menjual.</p>'}
         </section>

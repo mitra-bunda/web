@@ -55,8 +55,8 @@
     e.preventDefault();
     var t=f.dataset.konfirmasi;
     document.getElementById('teks-konfirmasi').textContent=t==='keluar'?'Sesi Anda akan diakhiri di perangkat ini.':t;
-    document.getElementById('judul-konfirmasi').textContent=t==='keluar'?'Keluar dari panel admin?':'Konfirmasi';
-    document.getElementById('ya-konfirmasi').textContent=t==='keluar'?'Keluar':'Lanjutkan';
+    document.getElementById('judul-konfirmasi').textContent=t==='keluar'?'Logout dari Panel Admin?':'Konfirmasi';
+    document.getElementById('ya-konfirmasi').textContent=t==='keluar'?'Logout':'Lanjutkan';
     dlg.returnValue='';dlg.showModal();
     dlg.addEventListener('close',function h(){dlg.removeEventListener('close',h);if(dlg.returnValue==='ya'){f.dataset.lolos='1';f.requestSubmit?f.requestSubmit():f.submit();}});
   });});

@@ -46,14 +46,14 @@ WHERE p.aktif = 1`;
 
 function status(p) {
   const tanda = [];
-  if (p.stok <= 0) tanda.push(['habis', 'Stok habis']);
-  else if (p.stok <= p.stok_minimum) tanda.push(['tipis', 'Stok menipis']);
+  if (p.stok <= 0) tanda.push(['habis', 'Stok Habis']);
+  else if (p.stok <= p.stok_minimum) tanda.push(['tipis', 'Stok Menipis']);
   if (p.ed_terdekat) {
     const sisa = Math.floor((new Date(p.ed_terdekat) - new Date(hariIni())) / 864e5);
-    if (sisa < 0) tanda.push(['habis', 'Ada batch kedaluwarsa']);
-    else if (sisa <= HARI_ED) tanda.push(['ed', `ED ${sisa} hari lagi`]);
+    if (sisa < 0) tanda.push(['habis', 'Ada Batch Kedaluwarsa']);
+    else if (sisa <= HARI_ED) tanda.push(['ed', `ED ${sisa} Hari Lagi`]);
   }
-  if (WAJIB_RESEP.has(p.golongan)) tanda.push(['keras', 'Wajib resep']);
+  if (WAJIB_RESEP.has(p.golongan)) tanda.push(['keras', 'Wajib Resep']);
   if (p.konsinyasi) tanda.push(['titip', 'Titipan']);
   return tanda;
 }
@@ -78,7 +78,7 @@ function daftar(req, res, sesi) {
       <span class="produk__teks">
         <b>${esc(p.nama)}</b>
         <small>${esc(p.kategori || 'Tanpa kategori')}${p.kode ? ' · ' + esc(p.kode) : ''}</small>
-        <span class="produk__tanda">${status(p).map(([k, t]) => `<span class="tanda tanda--${k}">${esc(t)}</span>`).join('')}${p.tampil && bolehTampil(p) ? '<span class="tanda tanda--lunas">Tampil di situs</span>' : ''}</span>
+        <span class="produk__tanda">${status(p).map(([k, t]) => `<span class="tanda tanda--${k}">${esc(t)}</span>`).join('')}${p.tampil && bolehTampil(p) ? '<span class="tanda tanda--lunas">Tampil di Situs</span>' : ''}</span>
       </span>
       <span class="produk__angka"><strong>${rupiah(p.harga_jual)}</strong><small>Stok ${p.stok} ${esc(p.satuan)}</small></span>
  <span class="produk__aksi">
@@ -96,22 +96,22 @@ function daftar(req, res, sesi) {
       <h1>Produk <span>${baris.length}</span></h1>
       <div class="baris-aksi">
         <a class="tombol tombol--sekunder" href="/admin/produk/ekspor.csv">Ekspor Excel</a>
-        <form method="post" action="/admin/produk/impor-katalog" data-konfirmasi="Tambahkan katalog produk umum apotek (±80 produk) dengan perkiraan harga pasar? Produk yang namanya sudah ada dilewati. Stok awal 0; periksa dan sesuaikan harga sebelum dijual."><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><button class="tombol tombol--sekunder" type="submit">Impor katalog umum</button></form>
-        <a class="tombol tombol--primer" href="/admin/produk/baru">${ikon('plus')}Tambah produk</a>
+        <form method="post" action="/admin/produk/impor-katalog" data-konfirmasi="Tambahkan katalog produk umum apotek (±80 produk) dengan perkiraan harga pasar? Produk yang namanya sudah ada dilewati. Stok awal 0; periksa dan sesuaikan harga sebelum dijual."><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><button class="tombol tombol--sekunder" type="submit">Impor Katalog Umum</button></form>
+        <a class="tombol tombol--primer" href="/admin/produk/baru">${ikon('plus')}Tambah Produk</a>
       </div>
     </div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}
     <form class="adm-panel saringan" method="get" action="/admin/produk" role="search">
       <label class="medan medan--cari"><span class="sr">Cari produk</span>${ikon('search')}<input type="search" name="q" value="${esc(q)}" placeholder="Cari nama atau kode produk" autocomplete="off"></label>
-      <label class="medan"><span class="sr">Kategori</span><select name="kategori"><option value="">Semua kategori</option>${kategori.map(k => `<option value="${k.id}"${k.id === kat ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>
-      <label class="medan"><span class="sr">Saring</span><select name="saring"><option value="">Semua stok</option><option value="tipis"${saring === 'tipis' ? ' selected' : ''}>Stok menipis</option><option value="ed"${saring === 'ed' ? ' selected' : ''}>Hampir kedaluwarsa</option></select></label>
+      <label class="medan"><span class="sr">Kategori</span><select name="kategori"><option value="">Semua Kategori</option>${kategori.map(k => `<option value="${k.id}"${k.id === kat ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>
+      <label class="medan"><span class="sr">Saring</span><select name="saring"><option value="">Semua Stok</option><option value="tipis"${saring === 'tipis' ? ' selected' : ''}>Stok Menipis</option><option value="ed"${saring === 'ed' ? ' selected' : ''}>Hampir Kedaluwarsa</option></select></label>
       <button class="tombol tombol--sekunder" type="submit">Terapkan</button>
     </form>
     <section class="adm-panel">
       ${baris.length ? `<ul class="daftar-produk">${kartu}</ul>` : `
       <div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${q || kat || saring ? 'Produk tidak ditemukan' : 'Belum ada produk'}</h3>
       <p>${q || kat || saring ? 'Ubah kata kunci atau saringan.' : 'Tambahkan produk pertama beserta foto, harga, dan stok awalnya.'}</p>
-      <a class="tombol tombol--primer" href="/admin/produk/baru">Tambah produk</a></div>`}
+      <a class="tombol tombol--primer" href="/admin/produk/baru">Tambah Produk</a></div>`}
     </section>`;
   res.html(halaman({ judul: 'Produk', kini: '/admin/produk', sesi, isi }));
 }
@@ -128,33 +128,33 @@ function formulir(res, sesi, p, galat) {
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       <div class="formulir__foto">
         <span class="pratinjau-foto" id="pratinjau-foto"><img src="${esc(gambarProduk(p))}" alt=""></span>
-        <label class="tombol tombol--sekunder">Pilih foto<input class="sr" type="file" name="foto" accept="image/jpeg,image/png,image/webp" capture="environment" id="masukan-foto"></label>
+        <label class="tombol tombol--sekunder">Pilih Foto<input class="sr" type="file" name="foto" accept="image/jpeg,image/png,image/webp" capture="environment" id="masukan-foto"></label>
         <small>JPG, PNG, atau WEBP, maks. 5 MB.</small>
       </div>
       <div class="formulir__grid">
-        <label class="medan medan--lebar"><span>Nama produk</span><input name="nama" required maxlength="120" value="${v('nama')}"></label>
-        <label class="medan"><span>Kode atau barcode</span><input name="kode" maxlength="40" value="${v('kode')}" inputmode="numeric"></label>
-        <label class="medan"><span>Kategori</span><select name="kategori_id"><option value="">Tanpa kategori</option>${kategori.map(k => `<option value="${k.id}"${k.id === Number(p.kategori_id) ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>
+        <label class="medan medan--lebar"><span>Nama Produk</span><input name="nama" required maxlength="120" value="${v('nama')}"></label>
+        <label class="medan"><span>Kode atau Barcode</span><input name="kode" maxlength="40" value="${v('kode')}" inputmode="numeric"></label>
+        <label class="medan"><span>Kategori</span><select name="kategori_id"><option value="">Tanpa Kategori</option>${kategori.map(k => `<option value="${k.id}"${k.id === Number(p.kategori_id) ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>
         <label class="medan"><span>Golongan</span><select name="golongan">${Object.entries(GOLONGAN).map(([k, t]) => `<option value="${k}"${(p.golongan || 'bebas') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label class="medan"><span>Bentuk (untuk gambar bawaan)</span><select name="bentuk">${Object.entries(BENTUK).map(([k, t]) => `<option value="${k}"${(p.bentuk || 'tablet') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="medan"><span>Bentuk (untuk Gambar Bawaan)</span><select name="bentuk">${Object.entries(BENTUK).map(([k, t]) => `<option value="${k}"${(p.bentuk || 'tablet') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="medan"><span>Satuan</span><input name="satuan" maxlength="20" value="${v('satuan') || 'pcs'}"></label>
-        <label class="medan"><span>Stok minimum</span><input name="stok_minimum" inputmode="numeric" value="${v('stok_minimum') || 0}"></label>
-        <label class="medan"><span>Harga beli (Rp)</span><input name="harga_beli" inputmode="numeric" required value="${v('harga_beli')}"></label>
-        <label class="medan"><span>Harga jual (Rp)</span><input name="harga_jual" inputmode="numeric" required value="${v('harga_jual')}"></label>
-        <label class="medan medan--centang"><input type="checkbox" name="konsinyasi" value="1"${p.konsinyasi ? ' checked' : ''}><span>Barang titipan agen (konsinyasi)</span></label>
-        <label class="medan medan--centang"><input type="checkbox" name="tampil" value="1"${p.tampil === undefined || Number(p.tampil) ? ' checked' : ''}><span>Tampilkan di situs (obat keras/prekursor tidak pernah ditampilkan)</span></label>
+        <label class="medan"><span>Stok Minimum</span><input name="stok_minimum" inputmode="numeric" value="${v('stok_minimum') || 0}"></label>
+        <label class="medan"><span>Harga Beli (Rp)</span><input name="harga_beli" inputmode="numeric" required value="${v('harga_beli')}"></label>
+        <label class="medan"><span>Harga Jual (Rp)</span><input name="harga_jual" inputmode="numeric" required value="${v('harga_jual')}"></label>
+        <label class="medan medan--centang"><input type="checkbox" name="konsinyasi" value="1"${p.konsinyasi ? ' checked' : ''}><span>Barang Titipan Agent (Konsinyasi)</span></label>
+        <label class="medan medan--centang"><input type="checkbox" name="tampil" value="1"${p.tampil === undefined || Number(p.tampil) ? ' checked' : ''}><span>Tampilkan di Situs (obat keras/prekursor tidak pernah ditampilkan)</span></label>
       </div>
       ${baru ? `
       <fieldset class="formulir__grid">
-        <legend>Stok awal (opsional)</legend>
+        <legend>Stok Awal (Opsional)</legend>
         <label class="medan"><span>Jumlah</span><input name="stok_awal" inputmode="numeric" value="0"></label>
-        <label class="medan"><span>No. batch</span><input name="no_batch" maxlength="40"></label>
-        <label class="medan"><span>Tanggal kedaluwarsa</span><input type="date" name="kedaluwarsa"></label>
+        <label class="medan"><span>No. Batch</span><input name="no_batch" maxlength="40"></label>
+        <label class="medan"><span>Tanggal Kedaluwarsa</span><input type="date" name="kedaluwarsa"></label>
         <p class="medan--lebar petunjuk">Stok awal produk milik apotek otomatis dicatat di jurnal sebagai persediaan dan modal pemilik. Barang titipan tidak dijurnal sebagai persediaan.</p>
       </fieldset>` : `
-      <div class="medan--lebar"><h2 class="sub-judul">Batch tersedia</h2>
+      <div class="medan--lebar"><h2 class="sub-judul">Batch Tersedia</h2>
       ${batch.length ? `<ul class="daftar-batch">${batch.map(b => `<li><b>${esc(b.no_batch || 'Tanpa no. batch')}</b><span>ED ${tgl(b.kedaluwarsa)}</span><span>${b.jumlah} ${v('satuan')}</span></li>`).join('')}</ul>` : '<p class="petunjuk">Belum ada stok. Stok bertambah lewat menu Pembelian atau Konsinyasi.</p>'}</div>`}
-      <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/produk">Batal</a><button class="tombol tombol--primer" type="submit">Simpan produk</button></div>
+      <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/produk">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Produk</button></div>
     </form>`;
   res.html(halaman({ judul: baru ? 'Tambah produk' : 'Ubah produk', kini: '/admin/produk', sesi, isi }), galat ? 422 : 200);
 }

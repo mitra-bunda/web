@@ -3,7 +3,7 @@ const { esc } = require('./util');
 const { ikon } = require('./ikon');
 
 const MENU = [
-  ['/admin', 'home', 'Dasbor'],
+  ['/admin', 'home', 'Dashboard'],
   ['/admin/produk', 'box', 'Produk'],
   ['/admin/pembelian', 'truck', 'Pembelian'],
   ['/admin/penjualan', 'cart', 'Penjualan'],
@@ -12,23 +12,23 @@ const MENU = [
   ['/admin/keuangan', 'wallet', 'Keuangan'],
   ['/admin/akuntansi', 'book', 'Akuntansi'],
 ];
-const BAWAH = [['/admin', 'home', 'Dasbor'], ['/admin/produk', 'box', 'Produk'], ['/admin/penjualan', 'cart', 'Kasir'], ['/admin/konsinyasi', 'hand', 'Titipan'], ['/admin/keuangan', 'wallet', 'Keuangan']];
+const BAWAH = [['/admin', 'home', 'Dashboard'], ['/admin/produk', 'box', 'Produk'], ['/admin/penjualan', 'cart', 'Kasir'], ['/admin/konsinyasi', 'hand', 'Titipan'], ['/admin/keuangan', 'wallet', 'Keuangan']];
 
 const aktif = (href, kini) => (href === '/admin' ? kini === '/admin' : kini.startsWith(href)) ? ' aria-current="page"' : '';
 const inisial = (n) => String(n || '?').split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase();
 
 function sisi(kini, sub, csrf) {
   return `<aside class="adm-sisi" aria-label="Menu admin">
-  <a class="adm-merek" href="/admin"><img src="/aset/img/logo-96.png" alt="" width="36" height="36"><span>Mitra Bunda<small>Panel admin</small></span></a>
+  <a class="adm-merek" href="/admin"><img src="/aset/img/logo-96.png" alt="" width="36" height="36"><span>Mitra Bunda<small>Panel Admin</small></span></a>
   <nav class="adm-menu" aria-label="Navigasi admin">
     <span class="adm-menu__sorot" aria-hidden="true"></span>
     ${MENU.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`).join('\n    ')}
     <button type="button" class="sakelar-sub" aria-expanded="false" aria-controls="${sub}">${ikon('gear')}Pengaturan${ikon('down', 'panah')}</button>
-    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil apotek</a><a href="/admin/kontak">Pelanggan dan agen</a><a href="/admin/pengaturan/kategori">Kategori</a></div>
+    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil Apotek</a><a href="/admin/kontak">Customer dan Agent</a><a href="/admin/pengaturan/kategori">Kategori</a></div>
   </nav>
   <form class="adm-menu adm-keluar" method="post" action="/admin/keluar" data-konfirmasi="keluar">
     <input type="hidden" name="_csrf" value="${esc(csrf)}">
-    <button type="submit">${ikon('out')}Keluar</button>
+    <button type="submit">${ikon('out')}Logout</button>
   </form>
 </aside>`;
 }
