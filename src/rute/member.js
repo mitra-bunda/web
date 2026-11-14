@@ -185,7 +185,7 @@ ${cari || status ? '<a class="s-tombol s-tombol--sekunder" href="/member/akun#tr
 ${cocok.length ? cocok.map(p => `<article class="m-transaksi">
 <div><h3>${esc(p.nomor)}</h3><p>${tgl(p.tanggal)} · ${{tunai:'Tunai',transfer:'Transfer',qris:'QRIS'}[p.cara]}</p></div>
 <div><strong>${rupiah(p.total)}</strong><p>${p.batal ? 'Dibatalkan' : 'Tercatat di Kasir'}${!p.batal && p.status ? ' · ' + label[p.status] : ''}</p></div>
-${!p.batal ? `<a class="s-tombol s-tombol--sekunder" href="/member/nota?id=${p.id}">Lihat dan Simpan Nota</a>` : ''}
+${!p.batal ? `<a class="s-tombol s-tombol--sekunder" href="/member/nota?id=${p.id}">Lihat dan Simpan Nota</a> <a class="s-tombol s-tombol--sekunder" href="/member/nota?id=${p.id}&jenis=invoice">Invoice / Simpan PDF</a>` : ''}
 ${!p.batal && p.status === 'ditolak' && p.alasan_tolak ? `<p class="m-galat"><strong>Alasan Penolakan</strong><br>${esc(p.alasan_tolak)}</p>` : ''}
 ${!p.batal && p.cara === 'transfer' && (!p.status || p.status === 'ditolak') ? `<form method="post" action="/member/bukti" enctype="multipart/form-data" class="m-form">
 <input type="hidden" name="_csrf" value="${data.csrf}"><input type="hidden" name="id" value="${p.id}">
@@ -208,7 +208,8 @@ function nota(req, res) {
   const milik = db.prepare(`SELECT 1 FROM penjualan p LEFT JOIN penjualan_member m ON m.penjualan_id = p.id
     WHERE p.id = ? AND COALESCE(m.member_id, p.member_id) = ? AND p.batal = 0`).get(id, data.member_id);
   if (!milik) return halaman(res, 'Nota Tidak Ditemukan', '<a href="/member/akun#transaksi">Kembali ke Riwayat Belanja</a>', 404);
-  return require('./penjualan').dokumen(req, res, null, id, 'nota', '/member/akun#transaksi');
+  const jenis = req.query.get('jenis') === 'invoice' ? 'invoice' : 'nota';
+  return require('./penjualan').dokumen(req, res, null, id, jenis, '/member/akun#transaksi', true);
 }
 
 function unggahBukti(req, res) {
