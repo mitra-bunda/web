@@ -311,3 +311,11 @@ a{color:var(--warna-tautan)}
   .s-banner__teks h1{font-size:clamp(1.75rem,3.2vw,2.6rem)}
 }
 .s-banner__foto img{object-fit:cover;object-position:center 20%}
+/* bagian apoteker */
+.s-apoteker{background:linear-gradient(180deg,#fff,#F3F8FF)}
+.s-apoteker__isi{display:grid;gap:24px;align-items:center}
+.s-apoteker__foto{width:100%;aspect-ratio:1;object-fit:cover;border-radius:24px;box-shadow:0 14px 34px rgba(11,61,145,.16)}
+.s-apoteker__teks h2{font-size:clamp(1.6rem,3.4vw,2.4rem);color:#0B3D91;margin:12px 0}
+.s-apoteker__teks p{color:#374151;max-width:56ch}
+@media (min-width:800px){.s-apoteker__isi{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px}.s-apoteker__foto{max-width:520px}}
+.s-apoteker__foto{height:auto;justify-self:center}

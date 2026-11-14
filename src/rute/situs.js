@@ -73,6 +73,19 @@ function beranda(req, res) {
   <div class="s-pita" aria-hidden="true"><div class="s-pita__isi">${Array(2).fill('<span>Obat Bebas</span><span>Vitamin dan Suplemen</span><span>Perawatan Ibu dan Bayi</span><span>Alat Kesehatan</span><span>Herbal</span><span>Cek Kesehatan</span><span>Tebus Resep</span><span>Konsultasi Gratis</span>').join('')}</div></div>
 </section>
 
+<section class="s-bagian s-apoteker" aria-labelledby="judul-apoteker">
+  <div class="s-wadah s-apoteker__isi">
+    <img class="s-apoteker__foto" src="/aset/img/apoteker-foto.webp" alt="Apoteker Apotek Mitra Bunda berjas putih di meja layanan apotek" width="900" height="900" loading="lazy">
+    <div class="s-apoteker__teks">
+      <span class="s-chip-hero">Apoteker Siap Membantu</span>
+      <h2 id="judul-apoteker">Konsultasi Obat Langsung dengan Apoteker</h2>
+      <p>Setiap obat disiapkan dan diperiksa oleh apoteker. Tanyakan pilihan obat, cara pakai, atau keluhan ringan Anda, gratis di apotek maupun lewat WhatsApp.</p>
+      <ul class="s-poin"><li>Obat Resmi dari PBF</li><li>Resep Diperiksa Apoteker</li><li>Konsultasi Gratis</li></ul>
+      <div class="s-aksi">${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Tanya Apoteker</a>` : ''}<a class="s-tombol s-tombol--sekunder" href="#produk">Lihat Produk</a></div>
+    </div>
+  </div>
+</section>
+
 <section class="s-bagian" id="layanan" aria-labelledby="judul-layanan">
   <div class="s-wadah">
     <h2 id="judul-layanan">Layanan Kami</h2>
