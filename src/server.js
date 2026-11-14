@@ -13,6 +13,8 @@ const invoice = require('./rute/invoice');
 const opname = require('./rute/opname');
 const deadStock = require('./rute/dead-stock');
 const { buatXlsx, uraiCsv } = require('./xlsx');
+const cadanganRute = require('./rute/cadangan');
+require('./cadangan').mulaiJadwal();
 const pengaturan = require('./rute/pengaturan');
 const konsinyasi = require('./rute/konsinyasi');
 const kontak = require('./rute/kontak');
@@ -160,6 +162,9 @@ r.get('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.halamanProfil(r
 r.post('/admin/pengaturan/apotek/foto-lokasi', pengaturan.simpanFotoLokasi);
 r.post('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.simpanProfil(req, res, sesi));
 r.post('/admin/pengaturan/harga', (req, res, sesi) => pengaturan.simpanHarga(req, res, sesi));
+r.get('/admin/pengaturan/cadangan', (req, res, sesi) => cadanganRute.halamanCadangan(req, res, sesi));
+r.get('/admin/pengaturan/cadangan/unduh', (req, res, sesi) => cadanganRute.unduh(req, res, sesi));
+r.post('/admin/pengaturan/cadangan', (req, res, sesi) => cadanganRute.kirim(req, res, sesi));
 r.get('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.halamanAkun(req, res, sesi));
 r.post('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.gantiSandi(req, res, sesi));
 r.get('/admin/pengaturan/kategori', (req, res, sesi) => pengaturan.halamanKategori(req, res, sesi));
