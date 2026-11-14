@@ -442,9 +442,24 @@ function transaksi(fn) {
 
 // Jurnal wajib seimbang. Dipanggil di dalam transaksi oleh modul penjualan, pembelian, konsinyasi, dsb.
 function catatJurnal({ tanggal, keterangan, sumber, sumberId = null, oleh = null, baris }) {
+  if (!Array.isArray(baris) || !baris.length) throw new Error('Baris jurnal harus berupa array tidak kosong.');
   const d = baris.reduce((s, b) => s + (b.debit || 0), 0);
   const k = baris.reduce((s, b) => s + (b.kredit || 0), 0);
-  if (d !== k || d === 0) throw new Error(`Jurnal tidak seimbang (debit ${d}, kredit ${k}).`);
+  if (!Array.isArray(baris) || !baris.length || baris.some(b =>
+    !Number.isSafeInteger(b.debit || 0) || !Number.isSafeInteger(b.kredit || 0) ||
+    (b.debit || 0) < 0 || (b.kredit || 0) < 0 ||
+    ((b.debit || 0) > 0 && (b.kredit || 0) > 0)) ||
+    !Number.isSafeInteger(d) || !Number.isSafeInteger(k) || d !== k || d === 0) {
+    throw new Error(`Jurnal tidak seimbang atau nominal tidak valid (debit ${d}, kredit ${k}).`);
+  }
+  // Kunci sumber yang sama tidak boleh menghasilkan dua jurnal.
+  // Pemeriksaan ini harus berlangsung di dalam transaksi BEGIN IMMEDIATE milik pemanggil.
+  if (sumberId !== null) {
+    if (!Number.isSafeInteger(sumberId) || sumberId <= 0) throw new Error('ID sumber jurnal tidak valid.');
+    if (db.prepare('SELECT 1 FROM jurnal WHERE sumber = ? AND sumber_id = ? LIMIT 1').get(sumber, sumberId)) {
+      throw new Error('Jurnal untuk sumber transaksi ini sudah tercatat.');
+    }
+  }
   const j = db.prepare('INSERT INTO jurnal (tanggal, keterangan, sumber, sumber_id, dibuat_oleh) VALUES (?, ?, ?, ?, ?)')
     .run(tanggal, keterangan, sumber, sumberId, oleh);
   const ins = db.prepare('INSERT INTO jurnal_baris (jurnal_id, akun_kode, debit, kredit) VALUES (?, ?, ?, ?)');
