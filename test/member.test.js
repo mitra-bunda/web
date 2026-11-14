@@ -176,3 +176,47 @@ test('riwayat dan bukti transfer dibatasi ke Customer yang ditautkan', async () 
   assert.equal((await minta(nota, { headers: { cookie: kuki } })).status, 404);
   assert.equal((await unggah()).status, 404);
 });
+
+test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async () => {
+  const f = await ambilForm('/member/daftar');
+  const r = await kirim('/member/daftar', f.cookie, {
+    _csrf: f.csrf, whatsapp: '081234567898', jenis_kelamin: 'perempuan', sandi, konfirmasi: sandi, setuju: 'ya',
+  });
+  const kuki = cookie(r);
+  const pid = Number(db.prepare("INSERT INTO produk (nama, golongan, tampil, harga_jual) VALUES ('Alat uji', 'non_obat', 1, 12000)").run().lastInsertRowid);
+  db.prepare('INSERT INTO batch (produk_id, jumlah, harga_beli) VALUES (?, 5, 5000)').run(pid);
+  const html = async () => (await minta('/member/pesanan', { headers: { cookie: kuki } })).text();
+  const teks = await html();
+  const csrf = token(teks);
+  const k = { _csrf: csrf, produk: pid, jumlah: 2, token: /name="token" value="([^"]+)"/.exec(teks)[1] };
+  assert.equal((await kirim('/member/pesanan', kuki, k)).status, 303);
+  assert.equal((await kirim('/member/pesanan', kuki, k)).status, 303);
+  const hasil = () => db.prepare('SELECT * FROM pesanan_ambil').all();
+  assert.equal(hasil().length, 1);
+  const id = hasil()[0].id;
+  const admin = await masuk();
+  const tindakan = (aksi, extra) => kirim('/admin/pesanan', admin.kuki, { _csrf: admin.csrf, id, aksi, ...extra });
+  await tindakan('konfirmasi', { instruksi: 'Transfer ke rekening uji.' });
+  assert.match(await html(), /Rp24\.000/);
+  db.prepare('UPDATE produk SET harga_jual = 14000 WHERE id = ?').run(pid);
+  const data = new FormData();
+  data.set('_csrf', csrf);
+  data.set('id', id);
+  data.set('bukti', new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yP6sAAAAASUVORK5CYII=', 'base64')]), 'uji.png');
+  const unggah = () => minta('/member/pesanan/bukti', { method: 'POST', headers: { cookie: kuki }, body: data });
+  assert.equal((await unggah()).status, 303);
+  assert.equal((await minta('/admin/pesanan/bukti?id=' + id, { headers: { cookie: kuki } })).headers.get('location'), '/admin/masuk');
+  await tindakan('tolak', { alasan: 'Nominal belum cocok.' });
+  assert.match(await html(), /Nominal belum cocok/);
+  await unggah();
+  await tindakan('terima');
+  await tindakan('terima');
+  const o = hasil()[0];
+  assert.equal(o.status, 'siap');
+  const nota = db.prepare('SELECT * FROM penjualan WHERE id = ?').get(o.penjualan_id);
+  assert.equal(nota.total, 24000);
+  assert.ok(nota.jurnal_id);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(pid).jumlah, 3);
+  await tindakan('selesai');
+  assert.match(await html(), /Sudah Diambil/);
+});

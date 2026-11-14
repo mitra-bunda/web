@@ -167,7 +167,7 @@ function akun(req, res) {
     return (!status || statusBukti === status) && p.nomor.toLowerCase().includes(cari.toLowerCase());
   });
   halaman(res, 'Dashboard Customer', `<p class="m-pembuka">Selamat datang, ${sapaan(data)}.</p>
-<nav class="m-navigasi" aria-label="Dashboard Customer"><a href="#transaksi">Riwayat Pembelian</a><a href="/#produk">Lihat Produk</a><a href="#profil">Profil</a></nav>
+<nav class="m-navigasi" aria-label="Dashboard Customer"><a href="/member/pesanan">Pesanan dan Pembayaran</a><a href="#transaksi">Riwayat Pembelian</a><a href="/#produk">Lihat Produk</a><a href="#profil">Profil</a></nav>
 <section class="m-ringkasan" aria-label="Ringkasan pembelian">
 <div>Transaksi<strong>${daftar.length}</strong></div><div>Total Pembelian<strong>${rupiah(daftar.reduce((total, p) => total + (p.batal ? 0 : p.total), 0))}</strong></div>
 <div>Bukti Menunggu Verifikasi<strong>${daftar.filter(p => !p.batal && p.status === 'ditinjau').length}</strong></div>
@@ -343,4 +343,4 @@ function resetAdmin(req, res, sesiAdmin) {
   adminMember(req, res, sesiAdmin, { hasil: { ...data, tautan: `https://wa.me/${nomor.slice(1)}?text=${encodeURIComponent(pesan)}` } });
 }
 
-module.exports = { nota, unggahBukti, tautkanPenjualan, lihatBukti, tinjauBukti, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };
+module.exports = { sesi, halaman, nota, unggahBukti, tautkanPenjualan, lihatBukti, tinjauBukti, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };

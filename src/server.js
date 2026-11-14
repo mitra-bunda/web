@@ -14,6 +14,7 @@ const konsinyasi = require('./rute/konsinyasi');
 const kontak = require('./rute/kontak');
 const situs = require('./rute/situs');
 const member = require('./rute/member');
+const pesanan = require('./rute/pesanan');
 const sp = require('./rute/sp');
 const { halaman } = require('./views/tata-letak');
 
@@ -45,6 +46,12 @@ r.post('/member/daftar', member.daftar);
 r.get('/member/masuk', member.formMasuk);
 r.post('/member/masuk', member.masuk);
 r.get('/member/akun', member.akun);
+r.get('/member/pesanan', pesanan.customer);
+r.post('/member/pesanan', pesanan.ajukan);
+r.post('/member/pesanan/bukti', pesanan.unggah);
+r.get('/admin/pesanan', pesanan.admin);
+r.get('/admin/pesanan/bukti', pesanan.bukti);
+r.post('/admin/pesanan', pesanan.proses);
 r.get('/member/nota', member.nota);
 r.post('/member/bukti', member.unggahBukti);
 r.post('/member/keluar', member.keluar);
@@ -151,7 +158,7 @@ r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const PUBLIK = new Set(['/admin/masuk', '/']);
-const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/nota', '/member/bukti', '/member/keluar', '/member/kata-sandi']);
+const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/nota', '/member/bukti', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
   bantu(req, res);

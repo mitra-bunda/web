@@ -53,12 +53,13 @@
   document.querySelectorAll('form[data-konfirmasi]').forEach(function(f){f.addEventListener('submit',function(e){
     if(f.dataset.lolos==='1'||!dlg||!dlg.showModal)return;
     e.preventDefault();
+    var submitter=e.submitter;
     var t=f.dataset.konfirmasi;
     document.getElementById('teks-konfirmasi').textContent=t==='keluar'?'Sesi Anda akan diakhiri di perangkat ini.':t;
     document.getElementById('judul-konfirmasi').textContent=t==='keluar'?'Logout dari Panel Admin?':'Konfirmasi';
     document.getElementById('ya-konfirmasi').textContent=t==='keluar'?'Logout':'Lanjutkan';
     dlg.returnValue='';dlg.showModal();
-    dlg.addEventListener('close',function h(){dlg.removeEventListener('close',h);if(dlg.returnValue==='ya'){f.dataset.lolos='1';f.requestSubmit?f.requestSubmit():f.submit();}});
+    dlg.addEventListener('close',function h(){dlg.removeEventListener('close',h);if(dlg.returnValue==='ya'){f.dataset.lolos='1';f.requestSubmit?f.requestSubmit(submitter || undefined):f.submit();}});
   });});
 
   /* pratinjau foto produk */
@@ -72,3 +73,4 @@
   var toast=document.querySelector('.toast'),tm;
   function kabar(t){if(!toast)return;toast.textContent=t;toast.classList.add('tampil');clearTimeout(tm);tm=setTimeout(function(){toast.classList.remove('tampil');},2800);}
 })();
+

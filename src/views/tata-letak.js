@@ -6,6 +6,7 @@ const MENU = [
   ['/admin', 'home', 'Dashboard'],
   ['/admin/produk', 'box', 'Produk'],
   ['/admin/pembelian', 'truck', 'Pembelian'],
+  ['/admin/pesanan', 'doc', 'Pesanan Customer'],
   ['/admin/penjualan', 'cart', 'Penjualan'],
   ['/admin/konsinyasi', 'hand', 'Konsinyasi'],
   ['/admin/invoice', 'doc', 'Invoice'],
@@ -101,3 +102,4 @@ function halamanPolos({ judul, isi, kepala = '' }) {
 }
 
 module.exports = { halaman, halamanPolos };
+

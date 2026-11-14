@@ -321,6 +321,23 @@ CREATE TABLE IF NOT EXISTS penjualan_member (
 );
 CREATE INDEX IF NOT EXISTS idx_penjualan_member ON penjualan_member(member_id, penjualan_id);
 
+CREATE TABLE IF NOT EXISTS pesanan_ambil (
+  id INTEGER PRIMARY KEY,
+  token TEXT NOT NULL UNIQUE,
+  member_id INTEGER NOT NULL REFERENCES member(id),
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah BETWEEN 1 AND 99),
+  dibuat INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'baru' CHECK (status IN ('baru','bayar','periksa','siap','selesai','batal')),
+  harga INTEGER,
+  instruksi TEXT,
+  bukti TEXT,
+  alasan TEXT,
+  penjualan_id INTEGER UNIQUE REFERENCES penjualan(id)
+);
+CREATE INDEX IF NOT EXISTS idx_pesanan_member ON pesanan_ambil(member_id, id);
+CREATE INDEX IF NOT EXISTS idx_pesanan_status ON pesanan_ambil(status, id);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
