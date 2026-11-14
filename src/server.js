@@ -12,6 +12,7 @@ const penjualan = require('./rute/penjualan');
 const pengaturan = require('./rute/pengaturan');
 const konsinyasi = require('./rute/konsinyasi');
 const kontak = require('./rute/kontak');
+const situs = require('./rute/situs');
 const { halaman } = require('./views/tata-letak');
 
 const PRODUKSI = process.env.NODE_ENV === 'production';
@@ -36,7 +37,8 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
 </main>` }), status);
 }
 
-r.get('/', (req, res) => res.alih('/admin'));
+r.get('/', (req, res) => situs.beranda(req, res));
+r.get('/gambar/produk/:id', (req, res, sesi, p) => situs.gambar(req, res, Number(p.id)));
 r.get('/admin/masuk', (req, res, sesi) => (sesi ? res.alih('/admin') : halamanMasuk(res)));
 r.post('/admin/masuk', (req, res) => {
   const { email, sandi } = req.form.kolom;
@@ -55,7 +57,9 @@ r.get('/admin/produk/:id', (req, res, sesi, p) => {
   const d = require('./db').db.prepare('SELECT * FROM produk WHERE id = ? AND aktif = 1').get(Number(p.id));
   return d ? produk.formulir(res, sesi, d) : res.alih('/admin/produk');
 });
+r.post('/admin/produk/impor-katalog', (req, res, sesi) => produk.imporKatalog(req, res, sesi));
 r.post('/admin/produk/:id', (req, res, sesi, p) => produk.ubah(req, res, sesi, Number(p.id)));
+r.post('/admin/produk/:id/tampil', (req, res, sesi, p) => produk.tampil(req, res, sesi, Number(p.id)));
 r.post('/admin/produk/:id/hapus', (req, res, sesi, p) => produk.hapus(req, res, sesi, Number(p.id)));
 r.get('/foto/:nama', (req, res, sesi, p) => produk.kirimFoto(req, res, p.nama));
 
@@ -124,7 +128,7 @@ const server = http.createServer(async (req, res) => {
     if (!cocok) { res.html(halamanPolos({ judul: 'Tidak ditemukan', isi: '<main class="masuk-admin"><div class="adm-panel masuk-admin__kartu"><h1>Halaman tidak ditemukan</h1><a class="tombol tombol--primer" href="/admin">Ke dasbor</a></div></main>' }), 404); return; }
 
     const sesi = auth.ambilSesi(bacaCookie(req)[NAMA_KUKI]);
-    if (!PUBLIK.has(url.pathname) && !sesi) return res.alih('/admin/masuk');
+    if (!PUBLIK.has(url.pathname) && !url.pathname.startsWith('/gambar/produk/') && !sesi) return res.alih('/admin/masuk');
 
     if (req.method === 'POST') {
       const tipe = String(req.headers['content-type'] || '');

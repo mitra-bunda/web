@@ -3,7 +3,7 @@ const { db, transaksi, catatJurnal, log } = require('../db');
 const { halaman, halamanPolos } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
-const { hariIni, WAJIB_RESEP, simpanFoto, hapusFoto } = require('./produk');
+const { hariIni, WAJIB_RESEP, simpanFoto, hapusFoto, gambarProduk } = require('./produk');
 const { profil } = require('./pengaturan');
 
 const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d]/g, '')); return Number.isFinite(n) ? Math.trunc(n) : 0; };
@@ -21,7 +21,7 @@ function nomorBaru(tanggal) {
 
 // ---------- kasir ----------
 function kasir(req, res, sesi, galat = '', isian = {}) {
-  const produk = db.prepare(`SELECT p.id, p.nama, p.kode, p.satuan, p.harga_jual, p.golongan, p.konsinyasi, p.foto,
+  const produk = db.prepare(`SELECT p.id, p.nama, p.kode, p.satuan, p.harga_jual, p.golongan, p.konsinyasi, p.foto, p.bentuk,
       COALESCE((SELECT SUM(jumlah) FROM batch b WHERE b.produk_id = p.id AND (b.kedaluwarsa IS NULL OR b.kedaluwarsa >= ?)), 0) stok
     FROM produk p WHERE p.aktif = 1 ORDER BY p.nama COLLATE NOCASE`).all(hariIni());
   const isi = `
@@ -38,7 +38,7 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
         </div>
         <ul class="kasir__daftar" id="daftar-produk">${produk.map(p => `
           <li><button type="button" class="kasir__item" data-id="${p.id}" data-nama="${esc(p.nama)}" data-kode="${esc(p.kode || '')}" data-harga="${p.harga_jual}" data-stok="${p.stok}" data-satuan="${esc(p.satuan)}" data-resep="${WAJIB_RESEP.has(p.golongan) ? 1 : 0}"${p.stok > 0 ? '' : ' disabled'}>
-            <span class="produk__foto">${p.foto ? `<img src="/foto/${esc(p.foto)}" alt="" loading="lazy">` : ikon('pill')}</span>
+            <span class="produk__foto"><img src="${esc(gambarProduk(p))}" alt="" loading="lazy"></span>
             <span class="kasir__nama"><b>${esc(p.nama)}</b><small>${p.stok > 0 ? `Stok ${p.stok} ${esc(p.satuan)}` : 'Stok habis'}${WAJIB_RESEP.has(p.golongan) ? ' · Wajib resep' : ''}${p.konsinyasi ? ' · Titipan' : ''}</small></span>
             <strong>${rupiah(p.harga_jual)}</strong>
           </button></li>`).join('')}</ul>
