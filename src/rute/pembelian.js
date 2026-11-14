@@ -1,4 +1,5 @@
 'use strict';
+const { randomUUID } = require('node:crypto');
 const { db, transaksi, catatJurnal, log } = require('../db');
 const { halaman } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
@@ -86,7 +87,7 @@ function formulir(res, sesi, d = {}, galat = '') {
       <div class="formulir__grid">
         <label class="medan"><span>Supplier</span><select name="pemasok_id"><option value="">Supplier Baru…</option>${pemasok.map(s => `<option value="${s.id}" data-tempo="${s.tempo_hari}"${Number(d.pemasok_id) === s.id ? ' selected' : ''}>${esc(s.nama)}</option>`).join('')}</select></label>
         <label class="medan" id="medan-pemasok-baru"><span>Nama Supplier Baru</span><input name="pemasok_baru" maxlength="80" value="${esc(d.pemasok_baru || '')}" placeholder="Contoh: PT Sehat Farma"></label>
-        <label class="medan"><span>No. Faktur</span><input name="no_faktur" required maxlength="40" value="${esc(d.no_faktur || '')}"></label>
+        <label class="medan"><span>No. Faktur Supplier (Opsional)</span><input name="no_faktur" maxlength="40" value="${esc(d.no_faktur || '')}"></label>
         <label class="medan"><span>Tanggal Faktur</span><input type="date" name="tanggal" required value="${esc(d.tanggal || hariIni())}"></label>
         <label class="medan"><span>Cara Bayar</span><select name="cara_bayar" id="cara-bayar">${Object.entries(LABEL_BAYAR).map(([k, t]) => `<option value="${k}"${(d.cara_bayar || 'utang') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="medan" id="medan-tempo"><span>Jatuh Tempo</span><input type="date" name="jatuh_tempo" value="${esc(d.jatuh_tempo || tambahHari(hariIni(), 30))}"></label>
@@ -125,10 +126,9 @@ function formulir(res, sesi, d = {}, galat = '') {
 function simpan(req, res, sesi) {
   const k = req.form.kolom;
   try {
-    const noFaktur = String(k.no_faktur || '').trim().slice(0, 40);
+    const noFaktur = String(k.no_faktur || '').trim().slice(0, 40) || `INT-${randomUUID().slice(0, 24)}`;
     const tanggal = tanggalSah(k.tanggal);
     const cara = AKUN_BAYAR[k.cara_bayar] ? k.cara_bayar : null;
-    if (!noFaktur) throw new Error('No. faktur wajib diisi.');
     if (!tanggal || tanggal > hariIni()) throw new Error('Tanggal faktur tidak valid atau melebihi hari ini.');
     if (!cara) throw new Error('Pilih cara bayar.');
     const jatuhTempo = cara === 'utang' ? tanggalSah(k.jatuh_tempo) : null;
