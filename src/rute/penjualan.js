@@ -65,7 +65,8 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
           <label class="medan"><span>Diskon (Rp)</span><input name="diskon" inputmode="numeric" value="0" id="diskon"></label>
           <label class="medan"><span>Cara bayar</span><select name="cara" id="cara">${Object.entries(LABEL_BAYAR).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
           <label class="medan" id="medan-dibayar"><span>Uang diterima (Rp)</span><input name="dibayar" inputmode="numeric" id="dibayar"></label>
-          <label class="medan"><span>Nama pelanggan (opsional)</span><input name="pelanggan" maxlength="80"></label>
+          <label class="medan"><span>Nama pelanggan (opsional)</span><input name="pelanggan" maxlength="80" list="daftar-pelanggan"></label>
+          <datalist id="daftar-pelanggan">${db.prepare('SELECT nama FROM pelanggan WHERE aktif = 1 ORDER BY nama').all().map(c => `<option value="${esc(c.nama)}">`).join('')}</datalist>
         </div>
         <dl class="ringkas-total ringkas-total--kasir"><dt>Total</dt><dd id="total">Rp0</dd><dt>Kembalian</dt><dd id="kembali">Rp0</dd></dl>
         <button class="tombol tombol--primer tombol--penuh" type="submit" id="tombol-bayar" disabled>Bayar</button>
@@ -144,6 +145,8 @@ function simpan(req, res, sesi) {
       if (hppTitip) jb.push({ akun: '5-101', debit: hppTitip }, { akun: '2-102', kredit: hppTitip });
       const jurnalId = total || hpp ? catatJurnal({ tanggal, keterangan: `Penjualan ${nomor}`, sumber: 'penjualan', sumberId: jid, oleh: sesi.pengguna.id, baris: jb.filter(x => x.debit || x.kredit) }) : null;
       db.prepare('UPDATE penjualan SET jurnal_id = ? WHERE id = ?').run(jurnalId, jid);
+      const tetap = db.prepare('SELECT alamat FROM pelanggan WHERE nama = ? AND aktif = 1').get(String(k.pelanggan || '').trim());
+      if (tetap?.alamat) db.prepare('UPDATE penjualan SET pelanggan_alamat = ? WHERE id = ?').run(tetap.alamat, jid);
       log(sesi.pengguna.id, 'penjualan.simpan', { id: jid, total });
       return jid;
     });
@@ -211,6 +214,7 @@ const terbilang = (n) => {
 function dokumen(req, res, sesi, id, jenis) {
   const p = ambil(id);
   if (!p) return res.alih('/admin/penjualan/riwayat');
+  if ((jenis === 'invoice' || jenis === 'kuitansi') && !p.pelanggan) return formPihak(res, sesi, p, jenis);
   const PROFIL = profil();
   const kop = `<header class="dok__kop"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(PROFIL.nama)}</b>${PROFIL.alamat ? `<span>${esc(PROFIL.alamat)}</span>` : ''}${PROFIL.telepon ? `<span>Telp. ${esc(PROFIL.telepon)}</span>` : ''}${PROFIL.apoteker ? `<span>Apoteker: ${esc(PROFIL.apoteker)}</span>` : ''}${PROFIL.sipa ? `<span>SIPA ${esc(PROFIL.sipa)}</span>` : ''}</div></header>`;
   const tabel = `<table class="dok__tabel"><thead><tr><th>Barang</th><th class="kanan">Jml</th><th class="kanan">Harga</th><th class="kanan">Jumlah</th></tr></thead><tbody>
@@ -228,7 +232,7 @@ function dokumen(req, res, sesi, id, jenis) {
   let tubuh;
   if (jenis === 'kuitansi') {
     tubuh = `${kop}<h1>KUITANSI</h1><p class="dok__nomor">No. ${esc(p.nomor)}</p>
-      <dl class="dok__kuitansi"><dt>Telah terima dari</dt><dd>${esc(p.pelanggan || p.resep?.pasien || '—')}</dd>
+      <dl class="dok__kuitansi"><dt>Telah terima dari</dt><dd>${esc(p.pelanggan)}${p.pelanggan_alamat ? `<br><small>${esc(p.pelanggan_alamat)}</small>` : ''}</dd>
       <dt>Uang sejumlah</dt><dd><i>${esc(terbilang(p.total))}</i></dd>
       <dt>Untuk pembayaran</dt><dd>Pembelian obat dan barang sesuai nota ${esc(p.nomor)}</dd>
       <dt>Cara bayar</dt><dd>${LABEL_BAYAR[p.cara]}</dd></dl>
@@ -236,7 +240,7 @@ function dokumen(req, res, sesi, id, jenis) {
   } else {
     tubuh = `${kop}<h1>${jenis === 'invoice' ? 'INVOICE' : 'NOTA PENJUALAN'}</h1>
       <dl class="dok__meta"><dt>Nomor</dt><dd>${esc(p.nomor)}</dd><dt>Tanggal</dt><dd>${tgl(p.tanggal)} ${esc(p.waktu)}</dd>
-      ${p.pelanggan ? `<dt>Kepada</dt><dd>${esc(p.pelanggan)}</dd>` : ''}<dt>Pembayaran</dt><dd>${LABEL_BAYAR[p.cara]}${jenis === 'invoice' ? ' (lunas)' : ''}</dd></dl>
+      ${p.pelanggan ? `<dt>Kepada</dt><dd>${esc(p.pelanggan)}${p.pelanggan_alamat ? `<br><small>${esc(p.pelanggan_alamat)}</small>` : ''}</dd>` : ''}<dt>Pembayaran</dt><dd>${LABEL_BAYAR[p.cara]}${jenis === 'invoice' ? ' (lunas)' : ''}</dd></dl>
       ${tabel}${jenis === 'invoice' ? `<p class="dok__kecil">Terbilang: ${esc(terbilang(p.total))}</p>${ttd}` : '<p class="dok__kecil dok__tengah">Terima kasih. Semoga lekas sehat.</p>'}${catatanPajak}`;
   }
   res.html(halamanPolos({ judul: `${judulJenis} ${p.nomor}`, isi: `
@@ -266,6 +270,41 @@ function batal(req, res, sesi, id) {
     });
     res.alih(`/admin/penjualan/${id}?pesan=${encodeURIComponent('Transaksi dibatalkan. Stok dikembalikan.')}`);
   } catch (e) { res.alih(`/admin/penjualan/${id}?galat=${encodeURIComponent(e.message)}`); }
+}
+
+function formPihak(res, sesi, p, jenis, galat = '') {
+  const label = jenis === 'kuitansi' ? 'kuitansi' : 'invoice';
+  const isi = `
+    <div class="adm-judul"><h1>Lawan transaksi</h1><a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}">Kembali</a></div>
+    ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
+    <form class="adm-panel formulir" method="post" action="/admin/penjualan/${p.id}/pihak" data-konfirmasi="Terbitkan ${label} atas nama ini? Nama tidak dapat diubah setelah diterbitkan.">
+      <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="jenis" value="${jenis}">
+      <p class="petunjuk">Sebelum ${label} ${esc(p.nomor)} (${rupiah(p.total)}) diterbitkan, isi nama pembeli atau instansi yang menerima dokumen ini.</p>
+      <div class="formulir__grid">
+        <label class="medan"><span>Pelanggan tetap</span><select name="pelanggan_id"><option value="">Isi manual di bawah…</option>${db.prepare('SELECT id, nama FROM pelanggan WHERE aktif = 1 ORDER BY nama').all().map(c => `<option value="${c.id}">${esc(c.nama)}</option>`).join('')}</select></label>
+        <label class="medan"><span>Nama lawan transaksi</span><input name="pelanggan" minlength="3" maxlength="80" value="${esc(p.resep?.pasien || '')}" autocomplete="name"></label>
+        <label class="medan medan--lebar"><span>Alamat (opsional)</span><input name="alamat" maxlength="160"></label>
+        <label class="medan medan--centang medan--lebar"><input type="checkbox" name="simpan_tetap" value="1"><span>Simpan sebagai pelanggan tetap</span></label>
+      </div>
+      <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Terbitkan ${label}</button></div>
+    </form>`;
+  res.html(halaman({ judul: 'Lawan transaksi', kini: '/admin/penjualan', sesi, isi }), galat ? 422 : 200);
+}
+
+function simpanPihak(req, res, sesi, id) {
+  const k = req.form.kolom;
+  const jenis = k.jenis === 'kuitansi' ? 'kuitansi' : 'invoice';
+  const p = ambil(id);
+  if (!p) return res.alih('/admin/penjualan/riwayat');
+  if (p.pelanggan) return res.alih(`/admin/penjualan/${id}/${jenis}`);
+  const tetap = Number(k.pelanggan_id) ? db.prepare('SELECT * FROM pelanggan WHERE id = ? AND aktif = 1').get(Number(k.pelanggan_id)) : null;
+  const nama = tetap ? tetap.nama : String(k.pelanggan || '').trim().slice(0, 80);
+  const alamat = tetap ? tetap.alamat : String(k.alamat || '').trim().slice(0, 160) || null;
+  if (nama.length < 3) return formPihak(res, sesi, p, jenis, 'Pilih pelanggan tetap atau isi nama lawan transaksi (minimal 3 huruf).');
+  if (!tetap && k.simpan_tetap === '1') db.prepare('INSERT OR IGNORE INTO pelanggan (nama, alamat) VALUES (?, ?)').run(nama, alamat);
+  db.prepare('UPDATE penjualan SET pelanggan = ?, pelanggan_alamat = ? WHERE id = ? AND pelanggan IS NULL').run(nama, alamat, id);
+  log(sesi.pengguna.id, 'penjualan.pihak', { id, nama });
+  res.alih(`/admin/penjualan/${id}/${jenis}`);
 }
 
 // ---------- riwayat & buku resep ----------
@@ -367,4 +406,4 @@ function simpanTutup(req, res, sesi) {
   } catch (e) { tutup(req, res, sesi, e.message); }
 }
 
-module.exports = { kasir, simpan, rincian, dokumen, batal, riwayat, bukuResep, resepCsv, tutup, simpanTutup, terbilang };
+module.exports = { simpanPihak, kasir, simpan, rincian, dokumen, batal, riwayat, bukuResep, resepCsv, tutup, simpanTutup, terbilang };

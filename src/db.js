@@ -132,6 +132,60 @@ CREATE TABLE IF NOT EXISTS pengaturan (
   kunci TEXT PRIMARY KEY,
   nilai TEXT
 );
+-- pelanggan tetap / perusahaan (Claude)
+CREATE TABLE IF NOT EXISTS pelanggan (
+  id INTEGER PRIMARY KEY,
+  nama TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  jenis TEXT NOT NULL DEFAULT 'perorangan' CHECK (jenis IN ('perorangan','perusahaan')),
+  alamat TEXT,
+  telepon TEXT,
+  catatan TEXT,
+  aktif INTEGER NOT NULL DEFAULT 1
+);
+-- modul konsinyasi (Claude)
+CREATE TABLE IF NOT EXISTS agen (
+  id INTEGER PRIMARY KEY,
+  nama TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  telepon TEXT,
+  jadwal_setor_hari INTEGER NOT NULL DEFAULT 30,
+  aktif INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS titipan_terima (
+  id INTEGER PRIMARY KEY,
+  agen_id INTEGER NOT NULL REFERENCES agen(id),
+  nomor TEXT NOT NULL UNIQUE,
+  tanggal TEXT NOT NULL,
+  catatan TEXT,
+  dibuat_oleh INTEGER REFERENCES pengguna(id)
+);
+CREATE TABLE IF NOT EXISTS titipan_terima_baris (
+  id INTEGER PRIMARY KEY,
+  terima_id INTEGER NOT NULL REFERENCES titipan_terima(id) ON DELETE CASCADE,
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  batch_id INTEGER NOT NULL REFERENCES batch(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  harga_agen INTEGER NOT NULL CHECK (harga_agen >= 0)
+);
+CREATE TABLE IF NOT EXISTS titipan_setoran (
+  id INTEGER PRIMARY KEY,
+  agen_id INTEGER NOT NULL REFERENCES agen(id),
+  nomor TEXT NOT NULL UNIQUE,
+  tanggal TEXT NOT NULL,
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  cara TEXT NOT NULL CHECK (cara IN ('tunai','transfer')),
+  dibuat_oleh INTEGER REFERENCES pengguna(id)
+);
+CREATE TABLE IF NOT EXISTS titipan_retur (
+  id INTEGER PRIMARY KEY,
+  agen_id INTEGER NOT NULL REFERENCES agen(id),
+  nomor TEXT NOT NULL,
+  tanggal TEXT NOT NULL,
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  batch_id INTEGER NOT NULL REFERENCES batch(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  alasan TEXT,
+  dibuat_oleh INTEGER REFERENCES pengguna(id)
+);
 -- modul penjualan (Claude)
 CREATE TABLE IF NOT EXISTS penjualan (
   id INTEGER PRIMARY KEY,
@@ -191,6 +245,8 @@ CREATE TABLE IF NOT EXISTS log_aktivitas (
 
 // kolom tambahan untuk basis data lama
 const kolomAda = (t, k) => db.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === k);
+if (!kolomAda('produk', 'agen_id')) db.exec('ALTER TABLE produk ADD COLUMN agen_id INTEGER REFERENCES agen(id)');
+if (!kolomAda('penjualan', 'pelanggan_alamat')) db.exec('ALTER TABLE penjualan ADD COLUMN pelanggan_alamat TEXT');
 if (!kolomAda('produk', 'golongan')) db.exec("ALTER TABLE produk ADD COLUMN golongan TEXT NOT NULL DEFAULT 'bebas'");
 
 const AKUN_AWAL = [

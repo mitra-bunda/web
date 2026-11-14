@@ -169,3 +169,8 @@ a.adm-kotak{text-decoration:none}
 .adm-stat small.turun{color:var(--warna-bahaya)}
 .pratinjau-ttd{width:180px;height:110px;background:#fff}
 .pratinjau-ttd img{object-fit:contain;padding:8px}
+.saringan--periode{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-bottom:12px}
+.saringan--periode button{grid-column:1/-1}
+@media (min-width:640px){.saringan--periode{grid-template-columns:minmax(0,200px) minmax(0,200px) auto;align-items:end}.saringan--periode button{grid-column:auto}}
+.retur-mini{display:flex;gap:6px;align-items:center;margin-left:auto}
+.retur-mini input{width:72px;min-height:var(--sentuh-min);text-align:center;border:1px solid var(--adm-garis);border-radius:12px;background:var(--adm-panel);color:var(--adm-teks);font:inherit}

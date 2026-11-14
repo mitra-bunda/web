@@ -10,6 +10,8 @@ const { dasbor } = require('./rute/dasbor');
 const pembelian = require('./rute/pembelian');
 const penjualan = require('./rute/penjualan');
 const pengaturan = require('./rute/pengaturan');
+const konsinyasi = require('./rute/konsinyasi');
+const kontak = require('./rute/kontak');
 const { halaman } = require('./views/tata-letak');
 
 const PRODUKSI = process.env.NODE_ENV === 'production';
@@ -75,8 +77,22 @@ r.get('/admin/penjualan/:id', (req, res, sesi, p) => penjualan.rincian(req, res,
 r.get('/admin/penjualan/:id/:jenis', (req, res, sesi, p) => (['nota', 'invoice', 'kuitansi'].includes(p.jenis) ? penjualan.dokumen(req, res, sesi, Number(p.id), p.jenis) : null));
 r.post('/admin/penjualan/:id/batal', (req, res, sesi, p) => penjualan.batal(req, res, sesi, Number(p.id)));
 
+r.get('/admin/konsinyasi', (req, res, sesi) => konsinyasi.daftar(req, res, sesi));
+r.get('/admin/konsinyasi/terima', (req, res, sesi) => konsinyasi.formTerima(res, sesi));
+r.post('/admin/konsinyasi/terima', (req, res, sesi) => konsinyasi.simpanTerima(req, res, sesi));
+r.get('/admin/konsinyasi/terima/:id/dokumen', (req, res, sesi, p) => konsinyasi.dokTerima(req, res, sesi, Number(p.id)));
+r.get('/admin/konsinyasi/setoran/:id/dokumen', (req, res, sesi, p) => konsinyasi.dokSetoran(req, res, sesi, Number(p.id)));
+r.get('/admin/konsinyasi/agen/:id', (req, res, sesi, p) => konsinyasi.agenRinci(req, res, sesi, Number(p.id)));
+r.get('/admin/konsinyasi/agen/:id/laporan', (req, res, sesi, p) => konsinyasi.dokLaporan(req, res, sesi, Number(p.id)));
+r.post('/admin/konsinyasi/agen/:id/setor', (req, res, sesi, p) => konsinyasi.setor(req, res, sesi, Number(p.id)));
+r.post('/admin/konsinyasi/agen/:id/retur', (req, res, sesi, p) => konsinyasi.retur(req, res, sesi, Number(p.id)));
+r.post('/admin/penjualan/:id/pihak', (req, res, sesi, p) => penjualan.simpanPihak(req, res, sesi, Number(p.id)));
+
+r.get('/admin/kontak', (req, res, sesi) => kontak.halamanKontak(req, res, sesi));
+r.post('/admin/kontak', (req, res, sesi) => kontak.simpanKontak(req, res, sesi));
+
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
-const SEGERA = { konsinyasi: 'Konsinyasi', invoice: 'Invoice', keuangan: 'Keuangan', akuntansi: 'Akuntansi' };
+const SEGERA = { invoice: 'Invoice', keuangan: 'Keuangan', akuntansi: 'Akuntansi' };
 r.get('/admin/:modul', (req, res, sesi, p) => {
   if (!SEGERA[p.modul]) return null;
   res.html(halaman({ judul: SEGERA[p.modul], kini: '/admin/' + p.modul, sesi, isi: `
