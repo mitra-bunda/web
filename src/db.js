@@ -234,6 +234,21 @@ CREATE TABLE IF NOT EXISTS tutup_kasir (
   dibuat_oleh INTEGER REFERENCES pengguna(id),
   dibuat TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- keuangan: transaksi kas dan bank yang dicatat secara manual
+CREATE TABLE IF NOT EXISTS kas_manual (
+  id INTEGER PRIMARY KEY,
+  tanggal TEXT NOT NULL,
+  jenis TEXT NOT NULL CHECK (jenis IN ('biaya', 'modal', 'prive', 'mutasi')),
+  akun_debit TEXT NOT NULL REFERENCES akun(kode),
+  akun_kredit TEXT NOT NULL REFERENCES akun(kode),
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  catatan TEXT NOT NULL,
+  kunci TEXT NOT NULL UNIQUE,
+  dibuat_oleh INTEGER NOT NULL REFERENCES pengguna(id),
+  dibuat TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (akun_debit <> akun_kredit)
+);
+CREATE INDEX IF NOT EXISTS idx_kas_manual_tanggal ON kas_manual(tanggal);
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,

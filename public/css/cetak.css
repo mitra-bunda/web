@@ -1,0 +1,35 @@
+.kop-cetak { display: none; }
+.laporan-judul, .laporan-panel { min-width: 0; overflow-wrap: anywhere; }
+.laporan-judul h1 { margin: 0; }
+.laporan-gulir { max-width: 100%; overflow-x: auto; }
+.laporan-tabel { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.laporan-tabel th, .laporan-tabel td { padding: .65rem; border-bottom: 1px solid var(--adm-garis); vertical-align: top; }
+.laporan-tabel th { text-align: start; }
+/* Sel tabel tidak mewarisi pemecahan per huruf dari panel; tabel digulir mendatar di layar sempit. */
+.laporan-tabel th, .laporan-tabel td { overflow-wrap: normal; word-break: normal; min-width: 7ch; }
+.laporan-tabel th { white-space: nowrap; }
+.laporan-angka, .laporan-tabel td:first-child { white-space: nowrap; }
+.laporan-tabel a { display: inline-flex; align-items: center; min-height: var(--sentuh-min); color: inherit; text-decoration: underline; }
+.laporan-tabel tfoot { font-weight: 700; }
+.laporan-angka { text-align: end; }
+.laporan-panel .petunjuk { max-width: 75ch; }
+
+@media print {
+  @page { margin: 12mm; }
+  html, body.adm-body { background: white; color: black; }
+  .adm-sisi, .adm-atas, .adm-bawah, .laci, .toast, dialog, .tanpa-cetak, a.sr { display: none !important; }
+  .adm, .adm-kanan, .adm-isi { display: block; margin: 0; padding: 0; max-width: none; min-height: 0; }
+  body.adm-body { padding: 0; }
+  .adm { overflow: visible; border: 0; box-shadow: none; }
+  .adm-isi { animation: none; transform: none; }
+  .kop-cetak { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; font-weight: 700; }
+  .laporan-judul { display: block; margin-bottom: 12px; }
+  .laporan-panel { padding: 0; border: 0; box-shadow: none; margin-block: 12px; background: white; color: black; }
+  .laporan-tabel a { display: inline; min-height: 0; }
+  .laporan-panel .petunjuk, .laporan-panel a { color: black; }
+  .laporan-panel h2 { break-after: avoid; }
+  .laporan-gulir { overflow: visible; }
+  .laporan-tabel { table-layout: fixed; font-size: 9pt; }
+  .laporan-tabel tr { break-inside: avoid; }
+  .laporan-tabel th, .laporan-tabel td { padding: 4px; border-color: #888; overflow-wrap: anywhere; white-space: normal; min-width: 0; }
+}
