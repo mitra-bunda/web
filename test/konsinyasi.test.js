@@ -18,11 +18,13 @@ test('terima titipan, jual, setor, retur, dokumen', async () => {
   assert.match(await (await minta(r.headers.get('location'), { headers: { cookie: kuki } })).text(), /TANDA TERIMA BARANG TITIPAN/);
   const agen = db.prepare("SELECT id FROM agen WHERE nama = 'CV Herbal Sari'").get().id;
   // jual 3 lewat kasir
-  const j = new URLSearchParams({ _csrf: csrf, cara: 'qris', diskon: '0' }); j.append('produk_id[]', String(pid)); j.append('jumlah[]', '3');
+  const j = new URLSearchParams({ _csrf: csrf, cara: 'qris', diskon: '0', pelanggan: 'Customer Konsinyasi Uji' }); j.append('produk_id[]', String(pid)); j.append('jumlah[]', '3');
   assert.strictEqual((await minta('/admin/penjualan', { method: 'POST', body: j, headers: { cookie: kuki } })).status, 303);
   assert.strictEqual(saldo('1-104'), persediaan);
   const { ringkasAgen } = require('../src/rute/konsinyasi');
   assert.strictEqual(ringkasAgen(agen).sisa, 66000);
+  const jurnal = db.prepare('SELECT SUM(debit) debit, SUM(kredit) kredit FROM jurnal_baris').get();
+  assert.strictEqual(jurnal.debit, jurnal.kredit);
   // setor lebih dari kewajiban ditolak; setor pas diterima
   await minta(`/admin/konsinyasi/agen/${agen}/setor`, { method: 'POST', body: form({ _csrf: csrf, jumlah: '70000', tanggal: '2026-11-14', cara: 'tunai' }), headers: { cookie: kuki } });
   assert.strictEqual(ringkasAgen(agen).sisa, 66000);
@@ -41,6 +43,8 @@ test('invoice dan kuitansi wajib lawan transaksi; pelanggan tetap bisa dipilih',
   await minta('/admin/kontak', { method: 'POST', body: form({ _csrf: csrf, tab: 'pelanggan', nama: 'Klinik Sehat Bersama', jenis: 'perusahaan', alamat: 'Jl. Kenanga 5' }), headers: { cookie: kuki } });
   const c = db.prepare("SELECT id FROM pelanggan WHERE nama = 'Klinik Sehat Bersama'").get().id;
   const p = db.prepare('SELECT id FROM penjualan ORDER BY id DESC').get().id;
+  // Simulasi transaksi lama tanpa Customer untuk memastikan formulir dokumen tetap kompatibel.
+  db.prepare('UPDATE penjualan SET pelanggan = NULL WHERE id = ?').run(p);
   const t = await (await minta(`/admin/penjualan/${p}/invoice`, { headers: { cookie: kuki } })).text();
   assert.match(t, /Nama Lawan Transaksi/); assert.doesNotMatch(t, />INVOICE</);
   const ok = await minta(`/admin/penjualan/${p}/pihak`, { method: 'POST', body: form({ _csrf: csrf, jenis: 'kuitansi', pelanggan_id: String(c) }), headers: { cookie: kuki } });
