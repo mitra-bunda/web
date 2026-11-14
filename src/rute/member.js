@@ -153,7 +153,12 @@ function akun(req, res) {
   if (!data) return res.alih('/member/masuk');
   if (data.reset_sampai !== null) return res.alih('/member/kata-sandi');
   halaman(res, 'Akun Member', `<p class="m-pembuka">Selamat datang, ${sapaan(data)}.</p><dl class="m-data">
+<div><dt>Nama</dt><dd>${esc(profilMember(data).nama || 'Belum diisi')}</dd></div>
 <div><dt>Nomor WhatsApp</dt><dd>${esc(data.whatsapp)}</dd></div></dl>
+<form method="post" action="/member/profil" class="m-form">
+<input type="hidden" name="_csrf" value="${data.csrf}">
+<label>Nama Lengkap<input name="nama" maxlength="80" autocomplete="name" value="${esc(profilMember(data).nama || '')}" required></label>
+<button class="s-tombol s-tombol--primer" type="submit">Simpan Profil</button></form>
 <form method="post" action="/member/keluar" class="m-form">
 <input type="hidden" name="_csrf" value="${data.csrf}">
 <button class="s-tombol s-tombol--sekunder" type="submit">Keluar</button></form>`);
@@ -167,6 +172,18 @@ function keluar(req, res) {
   }
   db.prepare('DELETE FROM sesi_member WHERE id = ?').run(data.id);
   res.alih('/', kuki(KUKI_SESI, '', 0));
+}
+
+const profilMember = (data) => db.prepare('SELECT nama FROM member WHERE id = ?').get(data.member_id) || {};
+
+function simpanProfil(req, res) {
+  const data = sesi(req);
+  if (!data) return res.alih('/member/masuk');
+  if (!samaAman(data.csrf, req.form.kolom._csrf)) return halaman(res, 'Sesi Formulir Kedaluwarsa', '<p><a href="/member/akun">Kembali ke Akun Member</a></p>', 403);
+  const nama = String(req.form.kolom.nama || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  if (!nama) return res.alih('/member/akun');
+  db.prepare('UPDATE member SET nama = ? WHERE id = ?').run(nama, data.member_id);
+  res.alih('/member/akun');
 }
 
 const sapaan = (data) => data.jenis_kelamin === 'perempuan' ? 'Ibu' : 'Bapak';
@@ -240,4 +257,4 @@ function resetAdmin(req, res, sesiAdmin) {
   adminMember(req, res, sesiAdmin, { hasil: { ...data, tautan: `https://wa.me/${nomor.slice(1)}?text=${encodeURIComponent(pesan)}` } });
 }
 
-module.exports = { formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };
+module.exports = { simpanProfil, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };

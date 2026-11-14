@@ -393,3 +393,6 @@ function setelPengaturan(kunci, nilai) {
 }
 
 module.exports = { db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
+
+// member_nama_kolom: profil Customer (aditif)
+if (!db.prepare("SELECT 1 FROM pragma_table_info('member') WHERE name = 'nama'").get()) db.exec('ALTER TABLE member ADD COLUMN nama TEXT');
