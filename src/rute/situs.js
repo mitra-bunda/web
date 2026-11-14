@@ -44,7 +44,7 @@ function beranda(req, res) {
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B3D91">
 <meta name="color-scheme" content="light">
-<title>${esc(P.nama)} — Apotek terpercaya di Jembatan Lima, Tambora</title>
+<title>${esc(P.nama)} | Apotek terpercaya di Jembatan Lima, Tambora</title>
 <meta name="description" content="${esc(P.nama)}: obat, vitamin, alat kesehatan, cek kolesterol, gula darah, asam urat, tensi, dan konsultasi apoteker gratis.">
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css">
@@ -146,7 +146,7 @@ function beranda(req, res) {
 ${wa ? `<a class="s-wa-melayang" href="${esc(wa)}" rel="noopener" target="_blank" aria-label="Kirim pesan WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.4a.5.5 0 000-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>` : ''}
 </body></html>`;
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...require('../http').HEADER_AMAN });
-  res.end(isi);
+  res.end(isi.replace(/[—]|&mdash;|&#(?:8212|x2014);/gi, '-'));
 }
 
 // Foto unggahan hanya dibuka ke publik bila produknya memang ditampilkan di situs.

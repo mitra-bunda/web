@@ -94,7 +94,7 @@ function kirimStatis(res, akar, p) {
 }
 
 function bantu(req, res) {
-  res.html = (isi, status = 200) => { res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...HEADER_AMAN }); res.end(isi); };
+  res.html = (isi, status = 200) => { res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...HEADER_AMAN }); res.end(isi.replace(/[—]|&mdash;|&#(?:8212|x2014);/gi, '-')); };
   res.alih = (ke, kuki) => { const h = { Location: ke, ...HEADER_AMAN }; if (kuki) h['Set-Cookie'] = kuki; res.writeHead(303, h); res.end(); };
   res.unduh = (isi, nama, tipe) => { res.writeHead(200, { 'Content-Type': tipe, 'Content-Disposition': `attachment; filename="${nama}"`, 'Cache-Control': 'no-store', ...HEADER_AMAN }); res.end(isi); };
   res.json = (o, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...HEADER_AMAN }); res.end(JSON.stringify(o)); };

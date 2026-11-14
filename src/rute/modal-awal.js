@@ -65,7 +65,7 @@ function simpan(req, res, sesi) {
         VALUES (?, ?, ?, ?, ?, ?, ?)`).run(k.kunci, k.tanggal, saldo, target, akun.kode, alasan, oleh).lastInsertRowid);
       const [debit, kredit] = selisih > 0 ? [akun.kode, '3-101'] : ['3-101', akun.kode];
       const jumlah = Math.abs(selisih);
-      catatJurnal({ tanggal: k.tanggal, sumber: 'koreksi_modal_awal', sumberId: id, oleh, keterangan: 'Koreksi saldo awal modal — ' + alasan,
+      catatJurnal({ tanggal: k.tanggal, sumber: 'koreksi_modal_awal', sumberId: id, oleh, keterangan: 'Koreksi saldo awal modal · ' + alasan,
         baris: [{ akun: debit, debit: jumlah }, { akun: kredit, kredit: jumlah }] });
       log(oleh, 'akuntansi.koreksi_modal_awal', { id, saldo, target, akun: akun.kode, alasan });
     });

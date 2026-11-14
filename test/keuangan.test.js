@@ -59,7 +59,7 @@ test('empat jenis transaksi membuat jurnal otomatis yang seimbang dan bukti ceta
   assert.match(web, /Sewa; &quot;Februari&quot; &lt;tag&gt;/);
   assert.match(web, /\/admin\/keuangan\/bukti\/2/);
   const ekspor = await csv(DASAR + '/ekspor.csv?' + periode);
-  assert.match(ekspor, /"Biaya operasional – Sewa — Sewa; ""Februari"" <tag>"/);
+  assert.match(ekspor, /"Biaya operasional – Sewa · Sewa; ""Februari"" <tag>"/);
   assert.match(ekspor, /Total;;;-34000;14000;0;20000;/);
   const ringkasan = await csv(DASAR + '/ekspor.csv?' + periode + '&ringkas=bulanan&laporan=ringkasan');
   assert.match(ringkasan, /2025-02;0;20000;-20000/);

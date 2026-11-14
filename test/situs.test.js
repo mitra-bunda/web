@@ -35,6 +35,7 @@ test('hero publik memakai logo resmi dan navigasi publik', async () => {
   assert.match(h, /Apotek untuk Kebutuhan Kesehatan Keluarga/);
   assert.match(h, /logo-hero-resmi\.png/);
   assert.match(h, /hero-apoteker\.webp/);
+  assert.doesNotMatch(h, /—|&mdash;/);
   assert.doesNotMatch(h, /data-jeda-gerak|<figcaption>|Masuk Admin/);
   assert.match(h, /href="#layanan">Lihat Layanan/);
 });
@@ -64,4 +65,15 @@ test('daftar Produk menyaring visibilitas publik dan mempertahankan filter setel
   assert.strictEqual(kembali.searchParams.get('saring'), 'tipis');
   assert.strictEqual(kembali.searchParams.get('q'), 'Visibilitas Uji');
   assert.match(await ambil('ditampilkan'), /Produk tidak ditemukan/);
+});
+
+
+test('panel admin memakai aset logo dan nama resmi', async () => {
+  const { kuki } = await masuk();
+  const res = await minta('/admin', { headers: { cookie: kuki } });
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /logo-dan-nama\.webp/);
+  assert.doesNotMatch(html, /<small>Panel Admin|—|&mdash;/);
+  assert.equal((await minta('/aset/img/logo-dan-nama.webp')).headers.get('content-type'), 'image/webp');
 });
