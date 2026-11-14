@@ -18,7 +18,7 @@ test('VACUUM INTO menghasilkan snapshot SQLite valid dan dapat dipulihkan', () =
     fs.copyFileSync(file, restored);
     const db = new DatabaseSync(restored);
     try {
-      assert.deepEqual(db.prepare('PRAGMA integrity_check').all(), [{ integrity_check: 'ok' }]);
+      assert.deepEqual(db.prepare('PRAGMA integrity_check').all().map(row => row.integrity_check), ['ok']);
       assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
       const tabel = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x => x.name));
       for (const nama of ['produk','batch','pembelian','penjualan','member','agen','jurnal','jurnal_baris']) assert.ok(tabel.has(nama), nama);
