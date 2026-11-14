@@ -266,6 +266,32 @@ CREATE TABLE IF NOT EXISTS kas_manual (
   CHECK (akun_debit <> akun_kredit)
 );
 CREATE INDEX IF NOT EXISTS idx_kas_manual_tanggal ON kas_manual(tanggal);
+-- Rincian faktur dan biaya persediaan pembelian.
+CREATE TABLE IF NOT EXISTS pembelian_biaya (
+  pembelian_id INTEGER PRIMARY KEY REFERENCES pembelian(id) ON DELETE CASCADE,
+  mode_ppn TEXT NOT NULL,
+  target_margin INTEGER,
+  ppn INTEGER NOT NULL,
+  diskon INTEGER NOT NULL,
+  ongkir INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pembelian_baris_biaya (
+  baris_id INTEGER PRIMARY KEY REFERENCES pembelian_baris(id) ON DELETE CASCADE,
+  diskon INTEGER NOT NULL,
+  ppn INTEGER NOT NULL,
+  ongkir INTEGER NOT NULL,
+  biaya INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS koreksi_modal_awal (
+  id INTEGER PRIMARY KEY,
+  kunci TEXT NOT NULL UNIQUE,
+  tanggal TEXT NOT NULL,
+  saldo_sebelum INTEGER NOT NULL,
+  saldo_target INTEGER NOT NULL,
+  akun_lawan TEXT NOT NULL REFERENCES akun(kode),
+  alasan TEXT NOT NULL,
+  dibuat_oleh INTEGER NOT NULL REFERENCES pengguna(id)
+);
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,

@@ -9,20 +9,22 @@ const TARGET_BULANAN = Number(process.env.TARGET_PENJUALAN_BULANAN) || 0;
 
 function saldo(akun, dari, sampai) {
   const r = db.prepare(`SELECT COALESCE(SUM(jb.debit),0) d, COALESCE(SUM(jb.kredit),0) k FROM jurnal_baris jb JOIN jurnal j ON j.id = jb.jurnal_id
-                        WHERE jb.akun_kode = ? AND j.tanggal BETWEEN ? AND ?`).get(akun, dari, sampai);
+                        WHERE jb.akun_kode = ? AND substr(j.tanggal, 1, 10) BETWEEN ? AND ?`).get(akun, dari, sampai);
   return { d: r.d, k: r.k };
 }
 
 function dasbor(req, res, sesi) {
   const hari = hariIni();
   const awalBulan = hari.slice(0, 8) + '01';
-  const penjualanHari = saldo('4-101', hari, hari).k;
-  const penjualanBulan = saldo('4-101', awalBulan, hari).k;
-  const hpp = saldo('5-101', awalBulan, hari).d;
-  const diskon = saldo('4-103', awalBulan, hari).d;
-  const labaKotor = penjualanBulan - diskon - hpp;
+  const neto = (kode, dari) => {
+    const { d, k } = saldo(kode, dari, hari);
+    return k - d;
+  };
+  const penjualanHari = neto('4-101', hari) + neto('4-103', hari);
+  const penjualanBulan = neto('4-101', awalBulan) + neto('4-103', awalBulan);
+  const labaKotor = penjualanBulan + neto('5-101', awalBulan);
   const pembelianBulan = db.prepare(`SELECT COALESCE(SUM(jb.debit),0) n FROM jurnal_baris jb JOIN jurnal j ON j.id = jb.jurnal_id
-                                     WHERE jb.akun_kode = '1-104' AND j.sumber = 'pembelian' AND j.tanggal BETWEEN ? AND ?`).get(awalBulan, hari).n;
+                                     WHERE jb.akun_kode = '1-104' AND j.sumber = 'pembelian' AND substr(j.tanggal, 1, 10) BETWEEN ? AND ?`).get(awalBulan, hari).n;
 
   const produk = db.prepare(SQL_DAFTAR).all();
   const tipis = produk.filter(p => p.stok <= p.stok_minimum).length;

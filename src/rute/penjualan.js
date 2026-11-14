@@ -172,6 +172,9 @@ function rincian(req, res, sesi, id) {
   const p = ambil(id);
   if (!p) return res.alih('/admin/penjualan/riwayat');
   const pesan = req.query.get('pesan'), galat = req.query.get('galat');
+  const rincianHpp = db.prepare(`SELECT pr.nama, b.no_batch, x.jumlah, x.hpp_satuan
+    FROM penjualan_baris x JOIN produk pr ON pr.id = x.produk_id JOIN batch b ON b.id = x.batch_id
+    WHERE x.penjualan_id = ? ORDER BY x.id`).all(id);
   const isi = `
     <div class="adm-judul"><h1>Penjualan <span>${esc(p.nomor)}</span></h1><a class="tombol tombol--primer" href="/admin/penjualan">${ikon('plus')}Transaksi Baru</a></div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
@@ -189,6 +192,10 @@ function rincian(req, res, sesi, id) {
       </div>
       <ul class="daftar-batch">${p.baris.map(b => `<li><b>${esc(b.nama)}</b><span>${b.jumlah} ${esc(b.satuan)} × ${rupiah(b.harga)}</span><span>Batch ${esc(b.batch)}</span><strong>${rupiah(b.jumlah * b.harga)}</strong></li>`).join('')}</ul>
       ${p.diskon ? `<p class="petunjuk">Diskon ${rupiah(p.diskon)}</p>` : ''}
+      <details><summary>Rincian HPP dan Laba Kotor</summary>
+        <p>Penjualan bersih ${rupiah(p.total)} · HPP ${rupiah(p.hpp)} · Laba kotor ${rupiah(p.total - p.hpp)}</p>
+        <ul class="daftar-batch">${rincianHpp.map(b => `<li><b>${esc(b.nama)}</b><span>Batch ${esc(b.no_batch || '—')}</span><span>${b.jumlah} × ${rupiah(b.hpp_satuan)}</span><strong>${rupiah(b.jumlah * b.hpp_satuan)}</strong></li>`).join('')}</ul>
+      </details>
       ${p.resep ? `<p class="petunjuk">Resep dr. ${esc(p.resep.dokter)} untuk ${esc(p.resep.pasien)}${p.resep.foto ? ` · <a href="/foto/${esc(p.resep.foto)}">Lihat Foto Resep</a>` : ''}</p>` : ''}
     </section>
     ${p.batal || p.tanggal !== hariIni() ? '' : `

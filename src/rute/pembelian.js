@@ -3,6 +3,7 @@ const { db, transaksi, catatJurnal, log } = require('../db');
 const { halaman } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
+const { bilangan, alokasi } = require('../biaya-pembelian');
 const { hariIni } = require('./produk');
 
 const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d]/g, '')); return Number.isFinite(n) ? Math.trunc(n) : 0; };
@@ -70,11 +71,12 @@ function formulir(res, sesi, d = {}, galat = '') {
         <label class="medan baris-beli__produk"><span>Produk</span><select name="produk_id[]" required>${opsiProduk(v.produk_id)}</select></label>
         <label class="medan"><span>Jumlah</span><input name="jumlah[]" inputmode="numeric" required value="${esc(v.jumlah || '')}"></label>
         <label class="medan"><span>Harga Beli Satuan (Rp)</span><input name="harga[]" inputmode="numeric" required value="${esc(v.harga || '')}"></label>
+        <label class="medan"><span>PPN Baris (Rp, Opsional)</span><input name="ppn_baris[]" inputmode="numeric" value="${esc(v.ppn || '')}"></label>
         <label class="medan"><span>No. Batch</span><input name="no_batch[]" maxlength="40" value="${esc(v.no_batch || '')}"></label>
         <label class="medan"><span>Kedaluwarsa</span><input type="date" name="kedaluwarsa[]" value="${esc(v.kedaluwarsa || '')}"></label>
         <button class="adm-kotak adm-kotak--bahaya baris-beli__hapus" type="button" aria-label="Hapus barang ini">${ikon('trash')}</button>
       </fieldset>`;
-  const lama = (d.produk_id || []).map((p, i) => ({ produk_id: p, jumlah: d.jumlah?.[i], harga: d.harga?.[i], no_batch: d.no_batch?.[i], kedaluwarsa: d.kedaluwarsa?.[i] }));
+  const lama = (d.produk_id || []).map((p, i) => ({ produk_id: p, jumlah: d.jumlah?.[i], harga: d.harga?.[i], ppn: d.ppn_baris?.[i], no_batch: d.no_batch?.[i], kedaluwarsa: d.kedaluwarsa?.[i] }));
   const isi = `
     <div class="adm-judul"><h1>Catat Pembelian</h1><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a></div>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
@@ -95,6 +97,18 @@ function formulir(res, sesi, d = {}, galat = '') {
         <div id="daftar-baris">${(lama.length ? lama : [{}]).map((v, i) => baris(i, v)).join('')}</div>
         <template id="templat-baris">${baris(0)}</template>
       </div>
+      <details class="medan--lebar" ${d.ppn || d.diskon_faktur || d.ongkir || galat ? 'open' : ''}>
+        <summary>Rincian Tagihan dan Target Margin</summary>
+        <div class="formulir__grid">
+          <label class="medan"><span>Harga Barang pada Faktur</span><select name="mode_ppn">
+            <option value="termasuk"${d.mode_ppn === 'terpisah' ? '' : ' selected'}>Harga Final atau Sudah Termasuk PPN</option>
+            <option value="terpisah"${d.mode_ppn === 'terpisah' ? ' selected' : ''}>PPN Ditagih Terpisah</option>
+          </select></label>
+          ${[['ppn','PPN pada Faktur (Rp)'],['diskon_faktur','Diskon Faktur (Rp)'],['ongkir','Ongkir dari Pemasok (Rp)'],['total_faktur','Total pada Faktur (Rp)'],['margin','Target Margin Kotor (%)']].map(([nama, label]) =>
+            `<label class="medan"><span>${label}</span><input name="${nama}" inputmode="${nama === 'margin' ? 'decimal' : 'numeric'}" value="${esc(d[nama] || '')}"></label>`).join('')}
+        </div>
+        <p class="petunjuk">Isi PPN sesuai faktur. PPN yang sudah termasuk harga hanya dicatat sebagai rincian. Untuk faktur campuran, isi PPN per barang agar hanya dialokasikan ke barang yang dikenai.</p>
+      </details>
       <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
       <div class="ringkas-total"><span>Perkiraan Total</span><strong id="perkiraan-total">Rp0</strong><small>Total final dihitung ulang oleh sistem saat disimpan.</small></div>
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/pembelian">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Pembelian</button></div>
@@ -122,7 +136,8 @@ function simpan(req, res, sesi) {
 
     const ids = [].concat(k.produk_id || []);
     const item = ids.map((pid, i) => ({
-      produk_id: Number(pid), jumlah: angka([].concat(k.jumlah)[i]), harga: angka([].concat(k.harga)[i]),
+      produk_id: Number(pid), jumlah: bilangan([].concat(k.jumlah)[i], 'Jumlah'), harga: bilangan([].concat(k.harga)[i], 'Harga beli'),
+      ppnInput: [].concat(k.ppn_baris || [])[i],
       no_batch: String([].concat(k.no_batch || [])[i] || '').trim().slice(0, 40) || null,
       kedaluwarsa: tanggalSah([].concat(k.kedaluwarsa || [])[i]),
     })).filter(x => x.produk_id);
@@ -136,7 +151,27 @@ function simpan(req, res, sesi) {
       if (x.kedaluwarsa && x.kedaluwarsa <= tanggal) throw new Error(`Tanggal kedaluwarsa ${p.nama} sudah lewat.`);
       x.nama = p.nama;
     }
-    const total = item.reduce((s, x) => s + x.jumlah * x.harga, 0);
+    const mode = k.mode_ppn || 'termasuk';
+    if (!['termasuk', 'terpisah'].includes(mode)) throw new Error('Pilih perlakuan PPN faktur.');
+    const diskon = bilangan(k.diskon_faktur, 'Diskon faktur');
+    const ongkir = bilangan(k.ongkir, 'Ongkir');
+    const bobot = item.map(x => x.jumlah * x.harga);
+    const bruto = bobot.reduce((a, b) => a + b, 0);
+    if (!Number.isSafeInteger(bruto) || diskon > bruto) throw new Error('Nilai barang atau diskon faktur tidak valid.');
+    const potongan = alokasi(diskon, bobot);
+    const neto = bobot.map((b, i) => b - potongan[i]);
+    const manual = item.some(x => String(x.ppnInput ?? '').trim() !== '');
+    const porsiPpn = manual ? item.map(x => bilangan(x.ppnInput, 'PPN baris')) : alokasi(bilangan(k.ppn, 'PPN faktur'), neto);
+    const ppn = porsiPpn.reduce((a, b) => a + b, 0);
+    if (!Number.isSafeInteger(ppn) || (manual && k.ppn && ppn !== bilangan(k.ppn, 'PPN faktur'))) throw new Error('Jumlah PPN per barang harus sama dengan PPN faktur.');
+    if (mode === 'termasuk' && porsiPpn.some((n, i) => n > neto[i])) throw new Error('PPN yang sudah termasuk tidak boleh melebihi nilai barang setelah diskon.');
+    const kirim = alokasi(ongkir, neto);
+    const total = bruto - diskon + ongkir + (mode === 'terpisah' ? ppn : 0);
+    if (!Number.isSafeInteger(total) || (k.total_faktur && total !== bilangan(k.total_faktur, 'Total faktur'))) throw new Error('Total hitungan tidak cocok dengan total faktur pemasok.');
+    const marginTeks = String(k.margin || '').trim().replace(',', '.');
+    const margin = Number(marginTeks);
+    if (marginTeks && (!/^\d{1,2}(?:\.\d{1,2})?$/.test(marginTeks) || margin >= 100)) throw new Error('Target margin harus antara 0 dan kurang dari 100%.');
+    const target = Math.round(margin * 100);
 
     const id = transaksi(() => {
       let pemasokId = Number(k.pemasok_id) || 0;
@@ -155,10 +190,22 @@ function simpan(req, res, sesi) {
       const insBatch = db.prepare("INSERT INTO batch (produk_id, no_batch, kedaluwarsa, jumlah, harga_beli, sumber) VALUES (?, ?, ?, ?, ?, 'pembelian')");
       const insBaris = db.prepare('INSERT INTO pembelian_baris (pembelian_id, produk_id, batch_id, jumlah, harga, no_batch, kedaluwarsa) VALUES (?, ?, ?, ?, ?, ?, ?)');
       const updHarga = db.prepare('UPDATE produk SET harga_beli = ? WHERE id = ?');
-      for (const x of item) {
-        const bt = insBatch.run(x.produk_id, x.no_batch, x.kedaluwarsa, x.jumlah, x.harga);
-        insBaris.run(bid, x.produk_id, Number(bt.lastInsertRowid), x.jumlah, x.harga, x.no_batch, x.kedaluwarsa);
-        if (x.harga > 0) updHarga.run(x.harga, x.produk_id);
+      db.prepare('INSERT INTO pembelian_biaya (pembelian_id, mode_ppn, ppn, diskon, ongkir, target_margin) VALUES (?, ?, ?, ?, ?, ?)').run(bid, mode, ppn, diskon, ongkir, marginTeks ? target : null);
+      const rincianBiaya = db.prepare('INSERT INTO pembelian_baris_biaya VALUES (?, ?, ?, ?, ?)');
+      for (const [i, x] of item.entries()) {
+        const biaya = neto[i] + kirim[i] + (mode === 'terpisah' ? porsiPpn[i] : 0);
+        const dasar = Math.floor(biaya / x.jumlah);
+        const sisa = biaya % x.jumlah;
+        // Dua lapisan biaya bila pembulatan diperlukan, dengan nomor batch dan ED yang sama.
+        let barisUtama;
+        for (const [jumlah, harga] of [[x.jumlah - sisa, dasar], [sisa, dasar + 1]]) {
+          if (!jumlah) continue;
+          const b = insBatch.run(x.produk_id, x.no_batch, x.kedaluwarsa, jumlah, harga);
+          const baris = insBaris.run(bid, x.produk_id, Number(b.lastInsertRowid), jumlah, harga, x.no_batch, x.kedaluwarsa);
+          barisUtama ??= Number(baris.lastInsertRowid);
+        }
+        rincianBiaya.run(barisUtama, potongan[i], porsiPpn[i], kirim[i], biaya);
+        updHarga.run(Math.ceil(biaya / x.jumlah), x.produk_id);
       }
       if (total > 0) catatJurnal({ tanggal, keterangan: `Pembelian ${pemasok} faktur ${noFaktur}`, sumber: 'pembelian', sumberId: bid, oleh: sesi.pengguna.id,
         baris: [{ akun: '1-104', debit: total }, { akun: AKUN_BAYAR[cara], kredit: total }] });
@@ -174,8 +221,10 @@ function simpan(req, res, sesi) {
 function rincian(req, res, sesi, id) {
   const b = db.prepare('SELECT b.*, s.nama pemasok FROM pembelian b JOIN pemasok s ON s.id = b.pemasok_id WHERE b.id = ?').get(id);
   if (!b) return res.alih('/admin/pembelian');
-  const item = db.prepare('SELECT pb.*, p.nama, p.satuan FROM pembelian_baris pb JOIN produk p ON p.id = pb.produk_id WHERE pembelian_id = ?').all(id);
+  const item = db.prepare('SELECT pb.*, p.nama, p.satuan, bb.diskon, bb.ppn, bb.ongkir, bb.biaya, (SELECT MAX(q.harga) FROM pembelian_baris q WHERE q.pembelian_id = pb.pembelian_id AND q.produk_id = pb.produk_id) biaya_satuan_max FROM pembelian_baris pb JOIN produk p ON p.id = pb.produk_id LEFT JOIN pembelian_baris_biaya bb ON bb.baris_id = pb.id WHERE pb.pembelian_id = ? ORDER BY pb.id').all(id);
   const bayar = db.prepare('SELECT * FROM pembayaran_utang WHERE pembelian_id = ? ORDER BY tanggal').all(id);
+  const biaya = db.prepare('SELECT * FROM pembelian_biaya WHERE pembelian_id = ?').get(id);
+  const targetMargin = biaya?.target_margin ?? null;
   const sisa = b.total - b.terbayar;
   const [k, t] = statusBayar(b);
   const pesan = req.query.get('pesan'), galat = req.query.get('galat');
@@ -189,7 +238,9 @@ function rincian(req, res, sesi, id) {
     </div>
     <section class="adm-panel">
       <h2 class="sub-judul">Barang Diterima</h2>
-      <ul class="daftar-batch">${item.map(x => `<li><b>${esc(x.nama)}</b><span>${x.jumlah} ${esc(x.satuan)} × ${rupiah(x.harga)}</span><span>Batch ${esc(x.no_batch || '—')} · ED ${tgl(x.kedaluwarsa)}</span><strong>${rupiah(x.jumlah * x.harga)}</strong></li>`).join('')}</ul>
+      ${biaya ? `<p>PPN: <b>${rupiah(biaya.ppn)}</b> (${biaya.mode_ppn === 'terpisah' ? 'ditambahkan' : 'termasuk harga'}) · Diskon: <b>${rupiah(biaya.diskon)}</b> · Ongkir: <b>${rupiah(biaya.ongkir)}</b></p>` : ''}
+      ${targetMargin !== null ? `<p>Saran harga untuk margin ${targetMargin / 100}%. Buka produk untuk menyetujui harga jual secara manual.</p>` : ''}
+      <ul class="daftar-batch">${item.map(x => `<li><b>${esc(x.nama)}</b><span>${x.jumlah} ${esc(x.satuan)} × ${rupiah(x.harga)}</span><span>Batch ${esc(x.no_batch || '—')} · ED ${tgl(x.kedaluwarsa)}</span><strong>${rupiah(x.jumlah * x.harga)}</strong>${x.biaya === null ? '' : `<small>Alokasi faktur: diskon ${rupiah(x.diskon)}, PPN ${rupiah(x.ppn)}, ongkir ${rupiah(x.ongkir)}. Biaya baris faktur ${rupiah(x.biaya)}.</small>`}${targetMargin !== null && x.biaya !== null ? `<a href="/admin/produk/${x.produk_id}">Saran Jual ${rupiah(Math.ceil(x.biaya_satuan_max * 10000 / (10000 - targetMargin)))}</a>` : ''}</li>`).join('')}</ul>
       ${b.catatan ? `<p class="petunjuk">Catatan: ${esc(b.catatan)}</p>` : ''}
     </section>
     ${bayar.length ? `<section class="adm-panel"><h2 class="sub-judul">Riwayat Pembayaran</h2><ul class="daftar-batch">${bayar.map(p => `<li><span>${tgl(p.tanggal)}</span><span>${LABEL_BAYAR[p.cara]}</span><strong>${rupiah(p.jumlah)}</strong></li>`).join('')}</ul></section>` : ''}
