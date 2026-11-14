@@ -1,0 +1,11 @@
+.produk-ke-atas[hidden] { display: none; }
+.produk-ke-atas svg { transform: rotate(180deg); }
+.produk-ke-atas { transition: transform 120ms ease-out; }
+.produk-ke-atas:focus-visible,
+#awal-produk:focus-visible { outline: 3px solid var(--mb-navy); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .produk-ke-atas { transition: none; }
+  .produk-ke-atas:hover,
+  .produk-ke-atas:active { transform: none; }
+}
