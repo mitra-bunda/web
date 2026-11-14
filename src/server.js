@@ -16,6 +16,7 @@ const situs = require('./rute/situs');
 const member = require('./rute/member');
 const pesanan = require('./rute/pesanan');
 const sp = require('./rute/sp');
+const karantina = require('./rute/karantina');
 const { halaman } = require('./views/tata-letak');
 
 const PRODUKSI = process.env.NODE_ENV === 'production';
@@ -100,6 +101,8 @@ r.get('/admin/produk/:id/kartu-stok', (req, res, sesi, p) => sp.kartuStok(req, r
 r.get('/admin/pembelian/:id', (req, res, sesi, p) => pembelian.rincian(req, res, sesi, Number(p.id)));
 r.post('/admin/pembelian/:id/bayar', (req, res, sesi, p) => pembelian.bayar(req, res, sesi, Number(p.id)));
 
+r.get('/admin/karantina', karantina.daftar);
+r.post('/admin/karantina/:id', (req, res, sesi, p) => karantina.tindakan(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan', (req, res, sesi) => penjualan.kasir(req, res, sesi));
 r.post('/admin/penjualan', (req, res, sesi) => penjualan.simpan(req, res, sesi));
 r.get('/admin/penjualan/riwayat', (req, res, sesi) => penjualan.riwayat(req, res, sesi));

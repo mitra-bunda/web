@@ -76,7 +76,8 @@ test('pembatalan mengembalikan stok dan membalik jurnal; tutup kasir mencatat se
   const pid = Number(r.headers.get('location').split('/').pop());
   const kas = saldo('1-101');
   await minta(`/admin/penjualan/${pid}/batal`, { method: 'POST', body: form({ _csrf: csrf, alasan: 'Salah input' }), headers: { cookie: kuki } });
-  assert.strictEqual(db.prepare('SELECT SUM(jumlah) n FROM batch WHERE produk_id = ?').get(id).n, 4);
+  assert.strictEqual(db.prepare('SELECT SUM(jumlah) n FROM batch WHERE produk_id = ?').get(id).n, 2);
+  assert.strictEqual(db.prepare("SELECT SUM(q.jumlah) n FROM karantina_retur q JOIN batch b ON b.id = q.batch_id WHERE b.produk_id = ? AND q.status = 'karantina'").get(id).n, 2);
   assert.strictEqual(saldo('1-101'), kas - 10000);
   seimbang();
   const tunai = db.prepare("SELECT SUM(total) n FROM penjualan WHERE tanggal = ? AND cara='tunai' AND batal=0").get(hariIni()).n;

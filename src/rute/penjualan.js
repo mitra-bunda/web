@@ -296,8 +296,9 @@ function batal(req, res, sesi, id) {
       }
       if (p.tanggal !== hariIni()) throw new Error('Hanya transaksi hari ini yang bisa dibatalkan.');
       if (db.prepare('SELECT 1 FROM tutup_kasir WHERE tanggal = ?').get(p.tanggal)) throw new Error('Kasir hari ini sudah ditutup.');
-      for (const b of db.prepare('SELECT batch_id, jumlah FROM penjualan_baris WHERE penjualan_id = ?').all(id))
-        db.prepare('UPDATE batch SET jumlah = jumlah + ? WHERE id = ?').run(b.jumlah, b.batch_id);
+      require('./karantina').catat('penjualan', id,
+        db.prepare('SELECT batch_id, jumlah FROM penjualan_baris WHERE penjualan_id = ?').all(id),
+        alasan, sesi.pengguna.id);
       if (p.jurnal_id) {
         const asal = db.prepare('SELECT akun_kode, debit, kredit FROM jurnal_baris WHERE jurnal_id = ?').all(p.jurnal_id);
         catatJurnal({ tanggal: hariIni(), keterangan: `Pembatalan penjualan ${p.nomor}`, sumber: 'batal_penjualan', sumberId: id, oleh: sesi.pengguna.id,
@@ -306,7 +307,7 @@ function batal(req, res, sesi, id) {
       db.prepare('UPDATE penjualan SET batal = 1, alasan_batal = ? WHERE id = ?').run(alasan, id);
       log(sesi.pengguna.id, 'penjualan.batal', { id, alasan });
     });
-    res.alih(`/admin/penjualan/${id}?pesan=${encodeURIComponent('Transaksi dibatalkan. Stok dikembalikan.')}`);
+    res.alih(`/admin/penjualan/${id}?pesan=${encodeURIComponent('Transaksi dibatalkan. Barang retur dikarantina.')}`);
   } catch (e) { res.alih(`/admin/penjualan/${id}?galat=${encodeURIComponent(e.message)}`); }
 }
 
