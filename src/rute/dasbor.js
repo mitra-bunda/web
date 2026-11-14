@@ -35,6 +35,8 @@ function perluTindakan(hari) {
   const pph = require('./akuntansi').peredaranBruto({ tahun: lalu.slice(0, 4) }).baris.find(r => r[0] === lalu)?.[7] || 0;
   const sudah = db.prepare(`SELECT 1 FROM jurnal_baris jb JOIN jurnal j ON j.id = jb.jurnal_id WHERE jb.akun_kode = '5-205' AND jb.debit > 0 AND substr(j.tanggal, 1, 7) = ?`).get(hari.slice(0, 7));
   if (pph > 0 && !sudah) item.push({ telat: hari.slice(8) > '15', href: '/admin/keuangan/baru', judul: `Setor PPh Final Masa ${lalu}`, ket: `Perkiraan PPh final 0,5%, batas setor tanggal 15. Catat sebagai biaya Beban pajak setelah disetor.`, nilai: pph, ikon: 'wallet' });
+  { const pr = require('./pengaturan').profil(); const kurang = ['alamat', 'jam_buka'].filter(k => !pr[k]).map(k => ({ alamat: 'alamat', jam_buka: 'jam operasional' })[k]);
+    if (kurang.length) item.push({ telat: false, href: '/admin/pengaturan/apotek', judul: 'Lengkapi Profil Apotek', ket: `Isi ${kurang.join(' dan ')} agar tampil di bagian Kunjungi Kami pada situs.`, nilai: null, ikon: 'gear' }); }
   if (!require('./pengaturan').profil().foto_lokasi) item.push({ telat: false, href: '/admin/pengaturan/apotek#foto-lokasi', judul: 'Unggah Foto Apotek', ket: 'Foto tampak depan apotek tampil di bagian Kunjungi Kami pada situs. Saat ini memakai gambar contoh.', nilai: null, ikon: 'img' });
   const c = require('../cadangan').terakhir();
   if (c && c.status === 'gagal') item.push({ telat: true, href: '/admin/pengaturan/cadangan', judul: 'Cadangan Gagal', ket: 'Periksa pengaturan Google Drive.', nilai: null, ikon: 'gear' });

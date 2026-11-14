@@ -299,3 +299,7 @@ a{color:var(--warna-tautan)}
 .s-kaki--navy a{min-height:44px;display:inline-flex;align-items:center}
 .s-merek--putih span,.s-merek--putih small{color:#fff}
 .s-kaki__hak{border-top:1px solid rgba(255,255,255,.25);margin-top:24px;padding-top:16px;font-size:.875rem}
+/* pengaman ukuran ikon SVG */
+.s-banner svg,.s-akun svg,.s-chip-hero svg,.s-kontak svg{max-width:100%;height:auto;flex:none}
+.s-banner__ikon svg{width:28px;height:28px}
+.s-akun svg,.s-tombol svg{width:20px;height:20px}

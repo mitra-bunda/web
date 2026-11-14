@@ -35,7 +35,7 @@ test('hero publik memakai logo resmi dan navigasi publik', async () => {
   assert.match(h, /Jadi Member, Banyak Keuntungannya!/); assert.match(h, /Siap Melayani Anda/);
   assert.match(h, /logo-hero-resmi\.png/);
   assert.match(h, /hero-member\.webp/); assert.match(h, /toko-contoh\.webp|gambar\/lokasi/); assert.match(h, /ke-atas\.js/); assert.match(h, /layanan\/tensi\.svg/);
-  assert.doesNotMatch(h, /—|&mdash;/);
+  assert.doesNotMatch(h, /—|&mdash;/); assert.match(h, /\/aset\/css\/situs\.css\?v=\w+"/); assert.match(h, /Masuk Member/);
   assert.doesNotMatch(h, /data-jeda-gerak|<figcaption>|Masuk Admin/);
   assert.match(h, /href="\/member\/daftar">.*Daftar Sekarang/);
 });

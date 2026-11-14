@@ -49,7 +49,7 @@ function beranda(req, res) {
   <a class="s-merek" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
   <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="/member/daftar">Member</a><a href="#lokasi">Lokasi</a></nav>
   <div class="s-akun">
-    <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Customer</a>
+    <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Member</a>
     <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
   </div>
 </div></header>
@@ -65,9 +65,9 @@ function beranda(req, res) {
       <div class="s-aksi"><a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Sekarang</a><a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk</a></div>
     </div>
     <ul class="s-banner__manfaat">
-      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></svg></span><div><b>Riwayat Belanja</b><small>Semua nota tercatat rapi di akun Anda.</small></div></li>
-      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 9h16v12H4zM2 5h20v4H2zM12 5v16M12 5S10 1 7.5 2 9 5 12 5zm0 0s2-4 4.5-3S15 5 12 5z"/></svg></span><div><b>Tebus Resep Lebih Cepat</b><small>Kirim foto resep lewat WhatsApp, obat disiapkan apoteker.</small></div></li>
-      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 16V11a6 6 0 1112 0v5l2 2H4l2-2zM10 21h4"/></svg></span><div><b>Info Kesehatan dan Promo</b><small>Tips kesehatan dan info promo terbaru dari apotek.</small></div></li>
+      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></svg></span><div><b>Riwayat Belanja</b><small>Semua nota tercatat rapi di akun Anda.</small></div></li>
+      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 9h16v12H4zM2 5h20v4H2zM12 5v16M12 5S10 1 7.5 2 9 5 12 5zm0 0s2-4 4.5-3S15 5 12 5z"/></svg></span><div><b>Tebus Resep Lebih Cepat</b><small>Kirim foto resep lewat WhatsApp, obat disiapkan apoteker.</small></div></li>
+      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 16V11a6 6 0 1112 0v5l2 2H4l2-2zM10 21h4"/></svg></span><div><b>Info Kesehatan dan Promo</b><small>Tips kesehatan dan info promo terbaru dari apotek.</small></div></li>
     </ul>
   </div></div>
   <div class="s-pita" aria-hidden="true"><div class="s-pita__isi">${Array(2).fill('<span>Obat Bebas</span><span>Vitamin dan Suplemen</span><span>Perawatan Ibu dan Bayi</span><span>Alat Kesehatan</span><span>Herbal</span><span>Cek Kesehatan</span><span>Tebus Resep</span><span>Konsultasi Gratis</span>').join('')}</div></div>
@@ -124,7 +124,7 @@ function beranda(req, res) {
       ${P.apoteker ? `<li><b>Apoteker Penanggung Jawab</b><span>${esc(P.apoteker)}${P.sipa ? ` · SIPA ${esc(P.sipa)}` : ''}</span></li>` : ''}
     </ul>
     <div class="s-jam">
-      <div class="s-jam__kartu"><b>Jam Operasional</b><p>${P.jam_buka ? esc(P.jam_buka) : 'Hubungi kami lewat WhatsApp untuk jam buka.'}</p></div>
+      ${P.jam_buka ? `<div class="s-jam__kartu"><b>Jam Operasional</b><p>${esc(P.jam_buka)}</p></div>` : ''}
       ${P.alamat ? `<a class="s-tombol s-tombol--sekunder" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(P.nama + ' ' + P.alamat)}" rel="noopener" target="_blank">${ikonSitus('lokasi')} Lihat Lokasi di Google Maps</a>` : ''}
     </div>
     <img class="s-foto-lokasi" src="${P.foto_lokasi ? `/gambar/lokasi/${esc(P.foto_lokasi)}` : '/aset/img/toko-contoh.webp'}" alt="Tampak depan ${esc(P.nama)}" width="640" height="520" loading="lazy">
@@ -144,7 +144,7 @@ function beranda(req, res) {
 ${wa ? `<a class="s-wa-melayang" href="${esc(wa)}" rel="noopener" target="_blank" aria-label="Kirim pesan WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.4a.5.5 0 000-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>` : ''}
 </body></html>`;
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...require('../http').HEADER_AMAN });
-  res.end(isi.replace(/[—]|&mdash;|&#(?:8212|x2014);/gi, '-'));
+  res.end(require('../http').berversi(isi.replace(/[—]|&mdash;|&#(?:8212|x2014);/gi, '-')));
 }
 
 // Foto unggahan hanya dibuka ke publik bila produknya memang ditampilkan di situs.

@@ -55,7 +55,7 @@ function formulir(req, res, daftar, { galat = '', nilai = {}, status = 200 } = {
   res.setHeader('Set-Cookie', kuki(KUKI_FORM, csrf, 1800));
   const bantuan = nomorWhatsApp(String(profil().whatsapp || ''));
   const aksi = daftar ? 'daftar' : 'masuk';
-  halaman(res, daftar ? 'Daftar Member' : 'Masuk Customer', `
+  halaman(res, daftar ? 'Daftar Member' : 'Masuk Member', `
 <p class="m-pembuka">${daftar ? 'Lengkapi informasi berikut untuk membuat akun.' : 'Gunakan nomor WhatsApp dan kata sandi akun member Anda.'}</p>
 ${galat ? `<p class="m-galat" role="alert">${esc(galat)}</p>` : ''}
 <form method="post" action="/member/${aksi}" class="m-form">
@@ -74,7 +74,7 @@ ${daftar ? `<label class="m-setuju"><input type="checkbox" name="setuju" value="
 <button class="s-tombol s-tombol--primer" type="submit">${daftar ? 'Buat Akun Member' : 'Masuk'}</button>
 </form>
 ${!daftar && bantuan ? `<p class="m-pembuka"><a href="https://wa.me/${bantuan.slice(1)}?text=${encodeURIComponent('Selamat pagi/siang, Admin Apotek Mitra Bunda. Saya ingin meminta bantuan pengaturan ulang kata sandi akun member. Saya menghubungi melalui nomor WhatsApp yang terdaftar. Terima kasih.')}" target="_blank" rel="noopener noreferrer">Lupa Kata Sandi? Hubungi Admin</a></p>` : ''}
-<p class="m-pembuka">${daftar ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href="/member/${daftar ? 'masuk' : 'daftar'}">${daftar ? 'Masuk Customer' : 'Daftar Member'}</a></p>`, status);
+<p class="m-pembuka">${daftar ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href="/member/${daftar ? 'masuk' : 'daftar'}">${daftar ? 'Masuk Member' : 'Daftar Member'}</a></p>`, status);
 }
 
 function formDaftar(req, res) {
@@ -274,7 +274,7 @@ function resetAdmin(req, res, sesiAdmin) {
     `Yth. ${sapaan(data)},`,
     'Menindaklanjuti permintaan Anda, Apotek Mitra Bunda telah mengatur ulang kata sandi akun member Anda.',
     `Kata sandi sementara Anda adalah *${sandi}*.`,
-    'Silakan buka menu Masuk Customer pada situs Apotek Mitra Bunda dan masuk menggunakan nomor WhatsApp terdaftar serta kata sandi sementara tersebut. Kata sandi sementara berlaku 30 menit sejak dibuat dan wajib diganti setelah masuk.',
+    'Silakan buka menu Masuk Member pada situs Apotek Mitra Bunda dan masuk menggunakan nomor WhatsApp terdaftar serta kata sandi sementara tersebut. Kata sandi sementara berlaku 30 menit sejak dibuat dan wajib diganti setelah masuk.',
     'Mohon jaga kerahasiaan kata sandi Anda. Jika Anda tidak meminta pengaturan ulang, silakan balas pesan ini.',
     'Terima kasih.\nAdmin Apotek Mitra Bunda',
   ].join('\n\n');
