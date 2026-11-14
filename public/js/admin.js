@@ -49,6 +49,7 @@
     var f=e.target;
     if(!(f instanceof HTMLFormElement)||f.method!=='post'||e.defaultPrevented)return;
     if(disetujui===f)return;
+    e.preventDefault();
     var submitter=e.submitter;
     var aksi=submitter&&(submitter.getAttribute('aria-label')||submitter.textContent.trim())||'Simpan Perubahan';
     var keluar=f.dataset.konfirmasi==='keluar';

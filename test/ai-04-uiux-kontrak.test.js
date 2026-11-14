@@ -36,3 +36,18 @@ test('AI-04: JS admin tidak menghilangkan dialog konfirmasi dan navigasi keyboar
   assert.match(js, /Escape/);
   assert.match(js, /aria-expanded/);
 });
+
+test('dialog konfirmasi admin menahan pengiriman formulir sampai dikonfirmasi', () => {
+  const js = baca('public/js/admin.js');
+  const handler = js.slice(js.indexOf("document.addEventListener('submit'"), js.indexOf('showModal()', js.indexOf("document.addEventListener('submit'")));
+  assert.ok(handler.length > 0, 'handler submit global tidak ditemukan');
+  assert.match(handler, /if\(disetujui===f\)return;\s*e\.preventDefault\(\);/);
+  assert.equal((js.match(/data-filter-target/g) || []).length, 2, 'handler filter lipat hanya boleh satu');
+});
+
+test('menu admin tidak memuat entri ganda', () => {
+  const src = baca('src/views/tata-letak.js');
+  const menu = src.slice(src.indexOf('const MENU = ['), src.indexOf('];', src.indexOf('const MENU = [')));
+  const href = [...menu.matchAll(/\['(\/admin[^']*)'/g)].map(m => m[1]);
+  assert.equal(new Set(href).size, href.length);
+});
