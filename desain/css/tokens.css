@@ -1,0 +1,90 @@
+/* Apotek Mitra Bunda — design tokens
+   sumber palet: palet resmi (Primary Blue, Primary Pink, Light Blue, Light Pink, Navy, Neutral Gray, White).
+   turunan (-tua/-gelap) hanya penggelapan/pencerahan warna resmi untuk memenuhi kontras WCAG AA. */
+
+:root {
+  /* palet merek */
+  --mb-biru: #0D6EFD;
+  --mb-pink: #FF5BA7;
+  --mb-biru-muda: #E6F3FF;
+  --mb-pink-muda: #FFE9F4;
+  --mb-navy: #0B3D91;
+  --mb-abu: #6B7280;
+  --mb-putih: #FFFFFF;
+
+  /* turunan kontras */
+  --mb-pink-tua: #C8135F;   /* tombol berteks putih: 5,3:1 */
+  --mb-navy-gelap: #071A3D;
+  --mb-navy-permukaan: #0F2A5C;
+
+  /* peran (tema terang) */
+  --warna-latar: #F5F9FF;
+  --warna-permukaan: var(--mb-putih);
+  --warna-permukaan-2: var(--mb-biru-muda);
+  --warna-judul: var(--mb-navy);
+  --warna-teks: #1A2440;
+  --warna-teks-2: #4B5563;
+  --warna-garis: #DCE6F5;
+  --warna-aksi: var(--mb-pink-tua);
+  --warna-aksi-teks: var(--mb-putih);
+  --warna-aksi-lembut: var(--mb-pink-muda);
+  --warna-tautan: #0B5ED7;
+  --warna-penanda-bg: var(--mb-pink-muda);
+  --warna-penanda-teks: #A3104D;
+  --warna-header: var(--mb-navy);
+  --warna-header-teks: var(--mb-putih);
+  --warna-sukses: #157347;
+  --warna-bahaya: #B42318;
+  --bayangan-1: 0 1px 2px rgba(11, 61, 145, .06), 0 4px 16px rgba(11, 61, 145, .08);
+  --bayangan-2: 0 8px 32px rgba(11, 61, 145, .16);
+
+  /* lencana member */
+  --lencana-free: linear-gradient(135deg, #F3F4F6, #D9DEE7);
+  --lencana-free-teks: #374151;
+  --lencana-premium: linear-gradient(135deg, #3D8BFF, #0B3D91);
+  --lencana-vip: linear-gradient(135deg, #FF8CC4, #C8135F 60%, #7A0B3C);
+  --lencana-admin: linear-gradient(135deg, #1F3F7A, #071A3D);
+
+  /* tipografi */
+  --font: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-kecil: .8125rem;
+  --fs-isi: 1rem;
+  --fs-sub: 1.125rem;
+  --fs-judul-3: 1.25rem;
+  --fs-judul-2: 1.5rem;
+  --fs-judul-1: clamp(1.625rem, 4vw, 2.25rem);
+  --lh: 1.55;
+
+  /* ruang & bentuk */
+  --r-1: 4px; --r-2: 8px; --r-3: 12px; --r-4: 16px; --r-5: 24px; --r-6: 32px; --r-7: 48px;
+  --sudut-s: 10px; --sudut-m: 16px; --sudut-l: 22px; --sudut-pil: 999px;
+  --sentuh-min: 44px;
+
+  /* gerak */
+  --pegas: cubic-bezier(.34, 1.36, .64, 1);
+  --halus: cubic-bezier(.2, .8, .2, 1);
+  --durasi-1: 140ms; --durasi-2: 260ms; --durasi-3: 420ms;
+}
+
+[data-tema="gelap"] {
+  --warna-latar: var(--mb-navy-gelap);
+  --warna-permukaan: var(--mb-navy-permukaan);
+  --warna-permukaan-2: #15346D;
+  --warna-judul: #EAF2FF;
+  --warna-teks: #E3EAF6;
+  --warna-teks-2: #A9B6CC;
+  --warna-garis: #22417A;
+  --warna-aksi: var(--mb-pink);
+  --warna-aksi-teks: var(--mb-navy-gelap);
+  --warna-aksi-lembut: #3A1A3E;
+  --warna-tautan: #7DB2FF;
+  --warna-penanda-bg: #4A1838;
+  --warna-penanda-teks: #FFB8D9;
+  --warna-header: #0A2250;
+  --warna-header-teks: #FFFFFF;
+  --warna-sukses: #4ADE80;
+  --warna-bahaya: #FF8A80;
+  --bayangan-1: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
+  --bayangan-2: 0 8px 32px rgba(0, 0, 0, .45);
+  color-scheme: dark;
+}
