@@ -60,11 +60,20 @@ function terakhir() { try { return JSON.parse(pengaturan('cadangan.terakhir', 'n
 function mulaiJadwal() {
   if (!aktif() || process.env.NODE_ENV === 'test') return;
   const jam = Math.min(23, Math.max(0, Number(env('CADANGAN_JAM') || 2)));
-  const cek = () => {
+  let sedangBerjalan = false;
+  const cek = async () => {
     const wib = new Date(Date.now() + 7 * 3600e3); const tgl = wib.toISOString().slice(0, 10);
-    if (wib.getUTCHours() < jam || pengaturan('cadangan.tanggal', '') === tgl) return;
-    setelPengaturan('cadangan.tanggal', tgl);
-    unggahDrive().catch(() => {}); // status gagal sudah dicatat; tidak mencetak data apa pun ke log
+    if (sedangBerjalan || wib.getUTCHours() < jam || pengaturan('cadangan.tanggal', '') === tgl) return;
+    sedangBerjalan = true;
+    try {
+      await unggahDrive();
+      // Catat tanggal hanya setelah unggah berhasil. Kegagalan akan dicoba kembali pada pemeriksaan berikutnya.
+      setelPengaturan('cadangan.tanggal', tgl);
+    } catch {
+      // Status kegagalan sudah dicatat oleh unggahDrive; jangan tampilkan secret ke log.
+    } finally {
+      sedangBerjalan = false;
+    }
   };
   setTimeout(cek, 60e3).unref();
   setInterval(cek, 10 * 60e3).unref();
