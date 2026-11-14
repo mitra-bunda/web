@@ -321,6 +321,32 @@ CREATE TABLE IF NOT EXISTS penjualan_member (
 );
 CREATE INDEX IF NOT EXISTS idx_penjualan_member ON penjualan_member(member_id, penjualan_id);
 
+CREATE TABLE IF NOT EXISTS pesanan_ambil (
+  id INTEGER PRIMARY KEY,
+  token TEXT NOT NULL UNIQUE,
+  member_id INTEGER NOT NULL REFERENCES member(id),
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah BETWEEN 1 AND 99),
+  dibuat INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'baru' CHECK (status IN ('baru','bayar','periksa','siap','selesai','batal')),
+  harga INTEGER,
+  instruksi TEXT,
+  bukti TEXT,
+  alasan TEXT,
+  penjualan_id INTEGER UNIQUE REFERENCES penjualan(id)
+);
+CREATE INDEX IF NOT EXISTS idx_pesanan_member ON pesanan_ambil(member_id, id);
+CREATE INDEX IF NOT EXISTS idx_pesanan_status ON pesanan_ambil(status, id);
+
+CREATE TABLE IF NOT EXISTS pengembalian_pesanan (
+  pesanan_id INTEGER PRIMARY KEY REFERENCES pesanan_ambil(id),
+  nominal INTEGER NOT NULL CHECK (nominal > 0),
+  alasan TEXT NOT NULL,
+  referensi TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  bukti TEXT NOT NULL,
+  tanggal TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
@@ -332,6 +358,15 @@ CREATE TABLE IF NOT EXISTS log_aktivitas (
 
 // kolom tambahan untuk basis data lama
 const kolomAda = (t, k) => db.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === k);
+const DURASI_BAYAR_PESANAN = 24 * 60 * 60 * 1000;
+if (!kolomAda('pesanan_ambil', 'batas_bayar')) {
+  transaksi(() => {
+    db.exec('ALTER TABLE pesanan_ambil ADD COLUMN batas_bayar INTEGER');
+    db.prepare("UPDATE pesanan_ambil SET batas_bayar = ? WHERE status = 'bayar'")
+      .run(Date.now() + DURASI_BAYAR_PESANAN);
+  });
+}
+
 if (!kolomAda('penjualan_member', 'alasan_tolak')) db.exec('ALTER TABLE penjualan_member ADD COLUMN alasan_tolak TEXT');
 if (!kolomAda('produk', 'agen_id')) db.exec('ALTER TABLE produk ADD COLUMN agen_id INTEGER REFERENCES agen(id)');
 if (!kolomAda('penjualan', 'pelanggan_alamat')) db.exec('ALTER TABLE penjualan ADD COLUMN pelanggan_alamat TEXT');
@@ -347,6 +382,7 @@ const AKUN_AWAL = [
   ['1-201', 'Peralatan', 'aset', 'debit'],
   ['2-101', 'Utang usaha (pemasok)', 'liabilitas', 'kredit'],
   ['2-102', 'Utang konsinyasi (agen)', 'liabilitas', 'kredit'],
+  ['2-104', 'Dana Customer yang harus dikembalikan', 'liabilitas', 'kredit'],
   ['2-103', 'Utang pajak', 'liabilitas', 'kredit'],
   ['3-101', 'Modal pemilik', 'ekuitas', 'kredit'],
   ['3-102', 'Prive', 'ekuitas', 'debit'],
@@ -399,5 +435,19 @@ function setelPengaturan(kunci, nilai) {
   db.prepare('INSERT INTO pengaturan (kunci, nilai) VALUES (?, ?) ON CONFLICT(kunci) DO UPDATE SET nilai = excluded.nilai').run(kunci, nilai);
 }
 
-module.exports = { db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
+function kedaluwarsakanPesanan() {
+  db.prepare(`UPDATE pesanan_ambil SET status = 'batal',
+    alasan = 'Batas unggah bukti transfer telah lewat. Jika sudah transfer, hubungi apotek dengan nomor pesanan.'
+    WHERE status = 'bayar' AND batas_bayar <= ?`).run(Date.now());
+}
+
+function jumlahTindakanPesanan(memberId) {
+  kedaluwarsakanPesanan();
+  if (memberId === undefined) {
+    return db.prepare("SELECT COUNT(*) n FROM pesanan_ambil WHERE status IN ('baru', 'periksa')").get().n;
+  }
+  return db.prepare("SELECT COUNT(*) n FROM pesanan_ambil WHERE member_id = ? AND status IN ('bayar', 'siap')").get(memberId).n;
+}
+
+module.exports = { DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan, jumlahTindakanPesanan, db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
 

@@ -106,6 +106,7 @@ function beranda(req, res) {
           <span class="s-produk__kat">${esc(p.kategori || 'Lainnya')}</span>
           <h3>${esc(p.nama)}</h3>
           <div class="s-produk__bawah"><strong>${rupiah(p.harga_jual)}</strong><span class="s-stok ${p.stok > 0 ? 's-stok--ada' : ''}">${p.stok > 0 ? 'Tersedia' : 'Tanyakan stok'}</span></div>
+          ${p.golongan === 'non_obat' && p.stok > 0 && p.harga_jual > 0 ? `<a class="s-tanya" href="/member/pesanan?produk=${p.id}">Pesan untuk Diambil</a>` : ''}
           ${P.whatsapp ? `<a class="s-tanya" href="${esc(tanyaProduk(p.nama))}" rel="noopener" target="_blank">Tanya Lewat WhatsApp</a>` : ''}
         </div>
       </li>`).join('')}</ul>
@@ -178,3 +179,4 @@ function gambarLokasi(req, res, nama) {
 }
 
 module.exports = { beranda, gambar, gambarLokasi };
+

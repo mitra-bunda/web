@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const { db, transaksi, log } = require('../db');
+const { db, transaksi, log, jumlahTindakanPesanan } = require('../db');
 const { hashSandi, cocokSandi, UMUR_SESI } = require('../auth');
 const { bacaCookie, samaAman } = require('../http');
 const { halaman: halamanAdmin } = require('../views/tata-letak');
@@ -43,7 +43,7 @@ function halaman(res, judul, isi, status = 200, dashboard = false) {
 <title>${judul} | Apotek Mitra Bunda</title>
 <link rel="icon" href="/aset/img/favicon-32.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css?v=logo-2">
-<link rel="stylesheet" href="/aset/css/member.css"><script src="/aset/js/member.js" defer></script></head>
+<link rel="stylesheet" href="/aset/css/member.css?v=pesanan-1"><script src="/aset/js/member.js" defer></script></head>
 <body><header class="s-atas"><div class="s-wadah s-atas__isi">
 <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
 <a class="m-beranda" href="/">Kembali ke Beranda</a></div></header>
@@ -166,8 +166,9 @@ function akun(req, res) {
     const statusBukti = p.batal ? 'batal' : p.cara === 'transfer' ? (p.status || 'belum') : '';
     return (!status || statusBukti === status) && p.nomor.toLowerCase().includes(cari.toLowerCase());
   });
+  const tindakanPesanan = jumlahTindakanPesanan(data.member_id);
   halaman(res, 'Dashboard Customer', `<p class="m-pembuka">Selamat datang, ${sapaan(data)}.</p>
-<nav class="m-navigasi" aria-label="Dashboard Customer"><a href="#transaksi">Riwayat Pembelian</a><a href="/#produk">Lihat Produk</a><a href="#profil">Profil</a></nav>
+<nav class="m-navigasi" aria-label="Dashboard Customer"><a href="/member/pesanan">Pesanan dan Pembayaran${tindakanPesanan ? ` <span class="pesanan-badge" aria-label="${tindakanPesanan} pesanan menunggu tindakan">${tindakanPesanan}</span>` : ''}</a><a href="#transaksi">Riwayat Pembelian</a><a href="/#produk">Lihat Produk</a><a href="#profil">Profil</a></nav>
 <section class="m-ringkasan" aria-label="Ringkasan pembelian">
 <div>Transaksi<strong>${daftar.length}</strong></div><div>Total Pembelian<strong>${rupiah(daftar.reduce((total, p) => total + (p.batal ? 0 : p.total), 0))}</strong></div>
 <div>Bukti Menunggu Verifikasi<strong>${daftar.filter(p => !p.batal && p.status === 'ditinjau').length}</strong></div>
@@ -343,4 +344,4 @@ function resetAdmin(req, res, sesiAdmin) {
   adminMember(req, res, sesiAdmin, { hasil: { ...data, tautan: `https://wa.me/${nomor.slice(1)}?text=${encodeURIComponent(pesan)}` } });
 }
 
-module.exports = { nota, unggahBukti, tautkanPenjualan, lihatBukti, tinjauBukti, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };
+module.exports = { sesi, halaman, nota, unggahBukti, tautkanPenjualan, lihatBukti, tinjauBukti, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };

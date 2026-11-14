@@ -89,72 +89,81 @@ function simpan(req, res, sesi) {
     if (!cara) throw new Error('Pilih cara bayar.');
     const tanggal = hariIni();
 
-    const id = transaksi(() => {
-      const baris = []; let subtotal = 0, hpp = 0, perluResep = false;
-      const ambilBatch = db.prepare(`SELECT * FROM batch WHERE produk_id = ? AND jumlah > 0 AND (kedaluwarsa IS NULL OR kedaluwarsa >= ?)
-                                     ORDER BY kedaluwarsa IS NULL, kedaluwarsa, id`);
-      for (const [pid, n] of minta) {
-        const p = db.prepare('SELECT * FROM produk WHERE id = ? AND aktif = 1').get(pid);
-        if (!p) throw new Error('Ada produk yang tidak ditemukan.');
-        if (WAJIB_RESEP.has(p.golongan)) perluResep = true;
-        let sisa = n;
-        for (const b of ambilBatch.all(pid, tanggal)) {            // FEFO: kedaluwarsa terdekat keluar lebih dulu
-          if (!sisa) break;
-          const ambil = Math.min(sisa, b.jumlah);
-          baris.push({ produk_id: pid, batch_id: b.id, jumlah: ambil, harga: p.harga_jual, hpp_satuan: b.harga_beli, konsinyasi: p.konsinyasi, nama: p.nama });
-          sisa -= ambil;
-        }
-        if (sisa) throw new Error(`Stok ${p.nama} tidak cukup (kurang ${sisa} ${p.satuan}). Batch kedaluwarsa tidak bisa dijual.`);
-        subtotal += n * p.harga_jual;
-      }
-      hpp = baris.reduce((s, b) => s + b.jumlah * b.hpp_satuan, 0);
-      const diskon = angka(k.diskon);
-      if (diskon > subtotal) throw new Error('Diskon tidak boleh melebihi subtotal.');
-      const total = subtotal - diskon;
-      const dibayar = cara === 'tunai' ? angka(k.dibayar) : total;
-      if (dibayar < total) throw new Error(`Uang diterima kurang dari total ${rupiah(total)}.`);
-
-      let resep = null;
-      if (perluResep) {
-        const dokter = String(k.dokter || '').trim().slice(0, 80), pasien = String(k.pasien || '').trim().slice(0, 80);
-        if (!dokter || !pasien) throw new Error('Ada obat keras/prekursor: nama dokter dan pasien wajib diisi.');
-        resep = { dokter, pasien, tanggal_resep: tanggalSah(k.tanggal_resep) };
-      }
-
-      const nomor = nomorBaru(tanggal);
-      const r = db.prepare(`INSERT INTO penjualan (nomor, tanggal, waktu, subtotal, diskon, total, hpp, cara, dibayar, pelanggan, dibuat_oleh)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(nomor, tanggal, jamWib(), subtotal, diskon, total, hpp, cara, dibayar, String(k.pelanggan || '').trim().slice(0, 80) || null, sesi.pengguna.id);
-      const jid = Number(r.lastInsertRowid);
-      const kurangi = db.prepare('UPDATE batch SET jumlah = jumlah - ? WHERE id = ? AND jumlah >= ?');
-      const ins = db.prepare('INSERT INTO penjualan_baris (penjualan_id, produk_id, batch_id, jumlah, harga, hpp_satuan, konsinyasi) VALUES (?, ?, ?, ?, ?, ?, ?)');
-      for (const b of baris) {
-        if (!kurangi.run(b.jumlah, b.batch_id, b.jumlah).changes) throw new Error(`Stok ${b.nama} berubah. Ulangi transaksi.`);
-        ins.run(jid, b.produk_id, b.batch_id, b.jumlah, b.harga, b.hpp_satuan, b.konsinyasi);
-      }
-      if (resep) {
-        foto = simpanFoto(berkas.foto_resep);
-        db.prepare('INSERT INTO resep (penjualan_id, dokter, pasien, tanggal_resep, foto) VALUES (?, ?, ?, ?, ?)').run(jid, resep.dokter, resep.pasien, resep.tanggal_resep, foto);
-      }
-      // Barang sendiri: HPP mengurangi persediaan. Barang titipan: "HPP" = kewajiban ke agen (utang konsinyasi).
-      const hppSendiri = baris.filter(b => !b.konsinyasi).reduce((s, b) => s + b.jumlah * b.hpp_satuan, 0);
-      const hppTitip = hpp - hppSendiri;
-      const jb = [{ akun: AKUN_BAYAR[cara], debit: total }, { akun: '4-101', kredit: subtotal }];
-      if (diskon) jb.push({ akun: '4-103', debit: diskon });
-      if (hppSendiri) jb.push({ akun: '5-101', debit: hppSendiri }, { akun: '1-104', kredit: hppSendiri });
-      if (hppTitip) jb.push({ akun: '5-101', debit: hppTitip }, { akun: '2-102', kredit: hppTitip });
-      const jurnalId = total || hpp ? catatJurnal({ tanggal, keterangan: `Penjualan ${nomor}`, sumber: 'penjualan', sumberId: jid, oleh: sesi.pengguna.id, baris: jb.filter(x => x.debit || x.kredit) }) : null;
-      db.prepare('UPDATE penjualan SET jurnal_id = ? WHERE id = ?').run(jurnalId, jid);
-      const tetap = db.prepare('SELECT alamat FROM pelanggan WHERE nama = ? AND aktif = 1').get(String(k.pelanggan || '').trim());
-      if (tetap?.alamat) db.prepare('UPDATE penjualan SET pelanggan_alamat = ? WHERE id = ?').run(tetap.alamat, jid);
-      log(sesi.pengguna.id, 'penjualan.simpan', { id: jid, total });
-      return jid;
-    });
+    const id = transaksi(() => catatPenjualan({ minta, cara, tanggal, k, berkas, sesi, simpanResep: berkasFoto => (foto = simpanFoto(berkasFoto)) }));
     res.alih(`/admin/penjualan/${id}`);
   } catch (e) {
     hapusFoto(foto);
     kasir(req, res, sesi, e.message, k);
   }
+}
+
+// Dipanggil di dalam transaksi agar stok, jurnal, dan status pesanan konsisten.
+function catatPenjualan({ minta, cara, tanggal, k, berkas, sesi, simpanResep, pesanan }) {
+  const baris = []; let subtotal = 0, hpp = 0, perluResep = false;
+  const ambilBatch = db.prepare(`SELECT * FROM batch WHERE produk_id = ? AND jumlah > 0 AND (kedaluwarsa IS NULL OR kedaluwarsa >= ?)
+                                 ORDER BY kedaluwarsa IS NULL, kedaluwarsa, id`);
+  for (const [pid, n] of minta) {
+    const p = db.prepare('SELECT * FROM produk WHERE id = ? AND aktif = 1').get(pid);
+    if (!p) throw new Error('Ada produk yang tidak ditemukan.');
+    if (pesanan && !require('./pesanan').bolehPesan(p)) throw new Error('Produk tidak dapat dipesan lagi.');
+    if (WAJIB_RESEP.has(p.golongan)) perluResep = true;
+    const batches = ambilBatch.all(pid, tanggal);
+    const dipesan = require('./pesanan').dipesan(pid, pesanan?.id);
+    if (dipesan && batches.reduce((total, b) => total + b.jumlah, 0) - dipesan < n) {
+      throw new Error(`Stok ${p.nama} sedang dicadangkan untuk pesanan Customer.`);
+    }
+    let sisa = n;
+    for (const b of batches) {            // FEFO: kedaluwarsa terdekat keluar lebih dulu
+      if (!sisa) break;
+      const ambil = Math.min(sisa, b.jumlah);
+      baris.push({ produk_id: pid, batch_id: b.id, jumlah: ambil, harga: pesanan?.harga ?? p.harga_jual, hpp_satuan: b.harga_beli, konsinyasi: p.konsinyasi, nama: p.nama });
+      sisa -= ambil;
+    }
+    if (sisa) throw new Error(`Stok ${p.nama} tidak cukup (kurang ${sisa} ${p.satuan}). Batch kedaluwarsa tidak bisa dijual.`);
+    subtotal += n * (pesanan?.harga ?? p.harga_jual);
+  }
+  hpp = baris.reduce((s, b) => s + b.jumlah * b.hpp_satuan, 0);
+  const diskon = angka(k.diskon);
+  if (diskon > subtotal) throw new Error('Diskon tidak boleh melebihi subtotal.');
+  const total = subtotal - diskon;
+  const dibayar = cara === 'tunai' ? angka(k.dibayar) : total;
+  if (dibayar < total) throw new Error(`Uang diterima kurang dari total ${rupiah(total)}.`);
+
+  let resep = null;
+  if (perluResep) {
+    const dokter = String(k.dokter || '').trim().slice(0, 80), pasien = String(k.pasien || '').trim().slice(0, 80);
+    if (!dokter || !pasien) throw new Error('Ada obat keras/prekursor: nama dokter dan pasien wajib diisi.');
+    resep = { dokter, pasien, tanggal_resep: tanggalSah(k.tanggal_resep) };
+  }
+
+  const nomor = nomorBaru(tanggal);
+  const r = db.prepare(`INSERT INTO penjualan (nomor, tanggal, waktu, subtotal, diskon, total, hpp, cara, dibayar, pelanggan, dibuat_oleh)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(nomor, tanggal, jamWib(), subtotal, diskon, total, hpp, cara, dibayar, String(k.pelanggan || '').trim().slice(0, 80) || null, sesi.pengguna.id);
+  const jid = Number(r.lastInsertRowid);
+  const kurangi = db.prepare('UPDATE batch SET jumlah = jumlah - ? WHERE id = ? AND jumlah >= ?');
+  const ins = db.prepare('INSERT INTO penjualan_baris (penjualan_id, produk_id, batch_id, jumlah, harga, hpp_satuan, konsinyasi) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  for (const b of baris) {
+    if (!kurangi.run(b.jumlah, b.batch_id, b.jumlah).changes) throw new Error(`Stok ${b.nama} berubah. Ulangi transaksi.`);
+    ins.run(jid, b.produk_id, b.batch_id, b.jumlah, b.harga, b.hpp_satuan, b.konsinyasi);
+  }
+  if (resep) {
+    const foto = simpanResep(berkas.foto_resep);
+    db.prepare('INSERT INTO resep (penjualan_id, dokter, pasien, tanggal_resep, foto) VALUES (?, ?, ?, ?, ?)').run(jid, resep.dokter, resep.pasien, resep.tanggal_resep, foto);
+  }
+  // Barang sendiri: HPP mengurangi persediaan. Barang titipan: "HPP" = kewajiban ke agen (utang konsinyasi).
+  const hppSendiri = baris.filter(b => !b.konsinyasi).reduce((s, b) => s + b.jumlah * b.hpp_satuan, 0);
+  const hppTitip = hpp - hppSendiri;
+  const jb = [{ akun: AKUN_BAYAR[cara], debit: total }, { akun: '4-101', kredit: subtotal }];
+  if (diskon) jb.push({ akun: '4-103', debit: diskon });
+  if (hppSendiri) jb.push({ akun: '5-101', debit: hppSendiri }, { akun: '1-104', kredit: hppSendiri });
+  if (hppTitip) jb.push({ akun: '5-101', debit: hppTitip }, { akun: '2-102', kredit: hppTitip });
+  const jurnalId = total || hpp ? catatJurnal({ tanggal, keterangan: `Penjualan ${nomor}`, sumber: 'penjualan', sumberId: jid, oleh: sesi.pengguna.id, baris: jb.filter(x => x.debit || x.kredit) }) : null;
+  db.prepare('UPDATE penjualan SET jurnal_id = ? WHERE id = ?').run(jurnalId, jid);
+  const tetap = db.prepare('SELECT alamat FROM pelanggan WHERE nama = ? AND aktif = 1').get(String(k.pelanggan || '').trim());
+  if (tetap?.alamat) db.prepare('UPDATE penjualan SET pelanggan_alamat = ? WHERE id = ?').run(tetap.alamat, jid);
+  log(sesi.pengguna.id, 'penjualan.simpan', { id: jid, total });
+  return jid;
 }
 
 // ---------- rincian, nota, invoice, kuitansi ----------
@@ -214,7 +223,7 @@ function rincian(req, res, sesi, id) {
       ${p.resep ? `<p class="petunjuk">Resep dr. ${esc(p.resep.dokter)} untuk ${esc(p.resep.pasien)}${p.resep.foto ? ` · <a href="/foto/${esc(p.resep.foto)}">Lihat Foto Resep</a>` : ''}</p>` : ''}
     </section>
     ${akunMember}
-    ${p.batal || p.tanggal !== hariIni() ? '' : `
+    ${p.batal || p.tanggal !== hariIni() || db.prepare('SELECT 1 FROM pesanan_ambil WHERE penjualan_id = ?').get(id) ? '' : `
     <form class="adm-panel formulir" method="post" action="/admin/penjualan/${p.id}/batal" data-konfirmasi="Batalkan transaksi ${esc(p.nomor)}? Stok dikembalikan dan jurnal dibalik.">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       <h2 class="sub-judul">Batalkan Transaksi</h2>
@@ -279,6 +288,9 @@ function batal(req, res, sesi, id) {
     transaksi(() => {
       const p = db.prepare('SELECT * FROM penjualan WHERE id = ?').get(id);
       if (!p || p.batal) throw new Error('Transaksi tidak ditemukan atau sudah dibatalkan.');
+      if (db.prepare('SELECT 1 FROM pesanan_ambil WHERE penjualan_id = ?').get(id)) {
+        throw new Error('Gunakan menu Pesanan Customer untuk mencatat pengembalian dana pesanan ini.');
+      }
       if (p.tanggal !== hariIni()) throw new Error('Hanya transaksi hari ini yang bisa dibatalkan.');
       if (db.prepare('SELECT 1 FROM tutup_kasir WHERE tanggal = ?').get(p.tanggal)) throw new Error('Kasir hari ini sudah ditutup.');
       for (const b of db.prepare('SELECT batch_id, jumlah FROM penjualan_baris WHERE penjualan_id = ?').all(id))
@@ -429,5 +441,5 @@ function simpanTutup(req, res, sesi) {
   } catch (e) { tutup(req, res, sesi, e.message); }
 }
 
-module.exports = { simpanPihak, kasir, simpan, rincian, dokumen, batal, riwayat, bukuResep, resepCsv, tutup, simpanTutup, terbilang };
+module.exports = { catatPenjualan, simpanPihak, kasir, simpan, rincian, dokumen, batal, riwayat, bukuResep, resepCsv, tutup, simpanTutup, terbilang };
 

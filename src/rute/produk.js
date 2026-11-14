@@ -295,12 +295,13 @@ function eksporCsv(req, res) {
   res.unduh('﻿' + isi, `produk-${hariIni()}.csv`, 'text/csv; charset=utf-8');
 }
 
-function kirimFoto(req, res, nama) {
+function kirimFoto(req, res, nama, cache = 'private, max-age=86400') {
   if (!/^[a-f0-9]{24}\.(png|jpg|webp)$/.test(nama)) { res.writeHead(404); return res.end(); }
   const f = path.join(DIR_FOTO, nama);
   if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'Content-Type': { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }[nama.split('.').pop()], 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+  res.writeHead(200, { 'Content-Type': { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }[nama.split('.').pop()], 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
   fs.createReadStream(f).pipe(res);
 }
 
 module.exports = { BENTUK, gambarProduk, bolehTampil, tampil, imporKatalog, GOLONGAN, WAJIB_RESEP, simpanFoto, hapusFoto, jenisGambar, daftar, formulir, simpanBaru, ubah, hapus, eksporCsv, kirimFoto, status, SQL_DAFTAR, hariIni, HARI_ED };
+
