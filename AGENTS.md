@@ -107,6 +107,7 @@ Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kar
 - 2026-11-14: panduan pesanan dan tautan bantuan WhatsApp dengan nomor referensi, serta draf admin untuk konfirmasi, penolakan, pembatalan, dan pengambilan. 24 uji otomatis lulus.
 - 2026-11-14: antrean pesanan admin memiliki pencarian, filter status dan navigasi halaman. Uji otomatis 24 lulus.
 - 2026-11-14: tenggat unggah bukti pesanan 24 jam sejak konfirmasi atau penolakan. Cadangan stok berakhir saat tenggat lewat; bukti dalam verifikasi tetap dicadangkan. 24 uji otomatis lulus.
+- 2026-11-14: Pengembalian Dana Pesanan mencatat transfer penuh yang sudah dilakukan, merekonsiliasi jurnal serta stok jika sudah tercatat di kasir, dan menampilkan bukti privat kepada Customer. 24 uji otomatis lulus.
 - Berikutnya: Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → cadangan ke Google Drive.
 
 ## Batasan dan aturan kerja AI

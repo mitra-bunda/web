@@ -338,6 +338,15 @@ CREATE TABLE IF NOT EXISTS pesanan_ambil (
 CREATE INDEX IF NOT EXISTS idx_pesanan_member ON pesanan_ambil(member_id, id);
 CREATE INDEX IF NOT EXISTS idx_pesanan_status ON pesanan_ambil(status, id);
 
+CREATE TABLE IF NOT EXISTS pengembalian_pesanan (
+  pesanan_id INTEGER PRIMARY KEY REFERENCES pesanan_ambil(id),
+  nominal INTEGER NOT NULL CHECK (nominal > 0),
+  alasan TEXT NOT NULL,
+  referensi TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  bukti TEXT NOT NULL,
+  tanggal TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
@@ -373,6 +382,7 @@ const AKUN_AWAL = [
   ['1-201', 'Peralatan', 'aset', 'debit'],
   ['2-101', 'Utang usaha (pemasok)', 'liabilitas', 'kredit'],
   ['2-102', 'Utang konsinyasi (agen)', 'liabilitas', 'kredit'],
+  ['2-104', 'Dana Customer yang harus dikembalikan', 'liabilitas', 'kredit'],
   ['2-103', 'Utang pajak', 'liabilitas', 'kredit'],
   ['3-101', 'Modal pemilik', 'ekuitas', 'kredit'],
   ['3-102', 'Prive', 'ekuitas', 'debit'],

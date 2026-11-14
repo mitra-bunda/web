@@ -52,6 +52,9 @@ r.post('/member/pesanan/bukti', pesanan.unggah);
 r.get('/admin/pesanan', pesanan.admin);
 r.get('/admin/pesanan/bukti', pesanan.bukti);
 r.post('/admin/pesanan', pesanan.proses);
+r.get('/member/pesanan/pengembalian', (req, res) => pesanan.buktiPengembalian(req, res));
+r.get('/admin/pesanan/pengembalian', (req, res) => pesanan.buktiPengembalian(req, res, true));
+r.post('/admin/pesanan/pengembalian', pesanan.pengembalian);
 r.get('/member/nota', member.nota);
 r.post('/member/bukti', member.unggahBukti);
 r.post('/member/keluar', member.keluar);
@@ -158,7 +161,7 @@ r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const PUBLIK = new Set(['/admin/masuk', '/']);
-const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/nota', '/member/bukti', '/member/keluar', '/member/kata-sandi']);
+const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
   bantu(req, res);

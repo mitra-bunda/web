@@ -223,7 +223,7 @@ function rincian(req, res, sesi, id) {
       ${p.resep ? `<p class="petunjuk">Resep dr. ${esc(p.resep.dokter)} untuk ${esc(p.resep.pasien)}${p.resep.foto ? ` · <a href="/foto/${esc(p.resep.foto)}">Lihat Foto Resep</a>` : ''}</p>` : ''}
     </section>
     ${akunMember}
-    ${p.batal || p.tanggal !== hariIni() ? '' : `
+    ${p.batal || p.tanggal !== hariIni() || db.prepare('SELECT 1 FROM pesanan_ambil WHERE penjualan_id = ?').get(id) ? '' : `
     <form class="adm-panel formulir" method="post" action="/admin/penjualan/${p.id}/batal" data-konfirmasi="Batalkan transaksi ${esc(p.nomor)}? Stok dikembalikan dan jurnal dibalik.">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       <h2 class="sub-judul">Batalkan Transaksi</h2>
@@ -288,11 +288,13 @@ function batal(req, res, sesi, id) {
     transaksi(() => {
       const p = db.prepare('SELECT * FROM penjualan WHERE id = ?').get(id);
       if (!p || p.batal) throw new Error('Transaksi tidak ditemukan atau sudah dibatalkan.');
+      if (db.prepare('SELECT 1 FROM pesanan_ambil WHERE penjualan_id = ?').get(id)) {
+        throw new Error('Gunakan menu Pesanan Customer untuk mencatat pengembalian dana pesanan ini.');
+      }
       if (p.tanggal !== hariIni()) throw new Error('Hanya transaksi hari ini yang bisa dibatalkan.');
       if (db.prepare('SELECT 1 FROM tutup_kasir WHERE tanggal = ?').get(p.tanggal)) throw new Error('Kasir hari ini sudah ditutup.');
       for (const b of db.prepare('SELECT batch_id, jumlah FROM penjualan_baris WHERE penjualan_id = ?').all(id))
         db.prepare('UPDATE batch SET jumlah = jumlah + ? WHERE id = ?').run(b.jumlah, b.batch_id);
-      db.prepare("UPDATE pesanan_ambil SET status = 'batal', alasan = ? WHERE penjualan_id = ?").run(alasan, id);
       if (p.jurnal_id) {
         const asal = db.prepare('SELECT akun_kode, debit, kredit FROM jurnal_baris WHERE jurnal_id = ?').all(p.jurnal_id);
         catatJurnal({ tanggal: hariIni(), keterangan: `Pembatalan penjualan ${p.nomor}`, sumber: 'batal_penjualan', sumberId: id, oleh: sesi.pengguna.id,

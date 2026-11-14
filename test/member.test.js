@@ -252,10 +252,38 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   assert.ok(nota.jurnal_id);
   assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(pid).jumlah, 3);
   assert.match(await dasbor('/member/akun', kuki), badge);
+  const jalurRefund = '/admin/pesanan/pengembalian';
+  const catatRefund = (pesanan, referensi) => {
+    const refund = new FormData();
+    refund.set('_csrf', admin.csrf);
+    refund.set('id', pesanan);
+    refund.set('referensi', referensi);
+    refund.set('alasan', 'Pesanan tidak dapat dipenuhi.');
+    refund.set('cocok', '1');
+    refund.set('tanggal_masuk', '2026-11-14');
+    refund.set('bukti', data.get('bukti'));
+    return minta(jalurRefund, { method: 'POST', headers: { cookie: admin.kuki }, body: refund });
+  };
+  assert.equal((await catatRefund(idTerlambat, 'REF-UJI-1')).status, 303);
+  assert.equal(db.prepare('SELECT nominal FROM pengembalian_pesanan WHERE pesanan_id = ?').get(idTerlambat).nominal, 12000);
+  assert.equal((await catatRefund(idTerlambat, 'REF-UJI-1')).status, 303);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM pengembalian_pesanan WHERE pesanan_id = ?').get(idTerlambat).n, 1);
+  assert.match(await html(), /Dana Dikembalikan/);
+  const buktiRefund = '/member/pesanan/pengembalian?id=' + idTerlambat;
+  assert.equal((await minta(buktiRefund, { headers: { cookie: kuki } })).headers.get('cache-control'), 'no-store');
+  assert.equal((await minta(buktiRefund)).headers.get('location'), '/member/masuk');
   await tindakan('selesai');
   assert.doesNotMatch(await dasbor('/member/akun', kuki), badge);
   assert.doesNotMatch(await dasbor('/admin/pesanan', admin.kuki), /Alat uji/);
   assert.match(await dasbor('/admin/pesanan?status=selesai&cari=081234567898', admin.kuki), /Sudah Diambil/);
   assert.match(await dasbor('/admin/pesanan?status=semua&cari=tidak-ada', admin.kuki), /Tidak ada pesanan yang cocok/);
+  const siap = db.prepare(`INSERT INTO pesanan_ambil (token, member_id, produk_id, jumlah, dibuat, status, harga, penjualan_id)
+    VALUES (?, ?, ?, 2, ?, 'siap', 12000, ?)`);
+  db.prepare('UPDATE pesanan_ambil SET penjualan_id = NULL WHERE id = ?').run(id);
+  const idSiap = Number(siap.run('b'.repeat(48), o.member_id, pid, Date.now(), nota.id).lastInsertRowid);
+  await catatRefund(idSiap, 'REF-UJI-2');
+  assert.equal(db.prepare('SELECT batal FROM penjualan WHERE id = ?').get(nota.id).batal, 1);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(pid).jumlah, 5);
+  assert.equal(db.prepare("SELECT SUM(debit - kredit) n FROM jurnal_baris WHERE akun_kode = '2-104'").get().n, 0);
   assert.match(await html(), /Sudah Diambil/);
 });

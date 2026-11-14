@@ -1,7 +1,7 @@
 'use strict';
 
 const { randomBytes } = require('node:crypto');
-const { db, transaksi, log, DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan } = require('../db');
+const { db, transaksi, log, catatJurnal, DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan } = require('../db');
 const { samaAman } = require('../http');
 const { halaman } = require('../views/tata-letak');
 const { esc, rupiah } = require('../views/util');
@@ -39,7 +39,9 @@ const batasWib = batas => formatBatas.format(batas) + ' WIB';
 function drafAdmin(o, apotek) {
   const acuan = `pesanan AMB-${o.id}`;
   let isi;
-  if (o.status === 'bayar' && o.alasan) {
+  if (o.dana_kembali) {
+    isi = `Dana untuk ${acuan} sebesar ${rupiah(o.dana_kembali)} sudah dikembalikan. Bukti tersedia di menu Pesanan dan Pembayaran.`;
+  } else if (o.status === 'bayar' && o.alasan) {
     isi = `Bukti transfer untuk ${acuan} belum dapat kami terima. Alasan: ${o.alasan} Silakan periksa kembali dan unggah bukti pengganti dari menu Pesanan dan Pembayaran sebelum ${batasWib(o.batas_bayar)}.`;
   } else if (o.status === 'bayar') {
     isi = `Stok untuk ${acuan} sudah dikonfirmasi. Total yang perlu dibayar adalah ${rupiah(o.harga * o.jumlah)}. Silakan buka menu Pesanan dan Pembayaran untuk melihat instruksi transfer dan mengunggah bukti sebelum ${batasWib(o.batas_bayar)}.`;
@@ -60,8 +62,8 @@ function akses(req, res, post = false) {
   return null;
 }
 
-const daftarSql = `SELECT o.*, p.nama, p.harga_jual, m.whatsapp FROM pesanan_ambil o
-  JOIN produk p ON p.id = o.produk_id JOIN member m ON m.id = o.member_id`;
+const daftarSql = `SELECT o.*, p.nama, p.harga_jual, m.whatsapp, r.nominal AS dana_kembali, r.tanggal AS tanggal_kembali FROM pesanan_ambil o
+  JOIN produk p ON p.id = o.produk_id JOIN member m ON m.id = o.member_id LEFT JOIN pengembalian_pesanan r ON r.pesanan_id = o.id`;
 
 function daftar(id) {
   return db.prepare(daftarSql + ' WHERE o.member_id = ? ORDER BY o.id DESC').all(id);
@@ -83,14 +85,14 @@ function antrean(query) {
     kondisi.push("(instr('AMB-' || o.id, upper(?)) > 0 OR instr(lower(p.nama), lower(?)) > 0 OR (? != '' AND instr(m.whatsapp, ?) > 0))");
     nilai.push(cari, cari, nomor, nomor);
   }
-  const dari = ' FROM pesanan_ambil o JOIN produk p ON p.id = o.produk_id JOIN member m ON m.id = o.member_id';
+  const dari = daftarSql.slice(daftarSql.indexOf(' FROM pesanan_ambil'));
   const where = kondisi.length ? ' WHERE ' + kondisi.join(' AND ') : '';
   const total = db.prepare('SELECT COUNT(*) n' + dari + where).get(...nilai).n;
   const batas = 20;
   const akhir = Math.max(1, Math.ceil(total / batas));
   const diminta = Number(query.get('halaman'));
   const halaman = Number.isSafeInteger(diminta) ? Math.max(1, Math.min(akhir, diminta)) : 1;
-  const data = db.prepare('SELECT o.*, p.nama, p.harga_jual, m.whatsapp' + dari + where +
+  const data = db.prepare(daftarSql + where +
     " ORDER BY CASE WHEN o.status IN ('baru','periksa') THEN 0 WHEN o.status IN ('bayar','siap') THEN 1 ELSE 2 END, o.id DESC LIMIT ? OFFSET ?")
     .all(...nilai, batas, (halaman - 1) * batas);
   const tautan = n => '/admin/pesanan?' + new URLSearchParams({ status: filter, cari, halaman: n });
@@ -99,7 +101,8 @@ function antrean(query) {
 
 function kartu(o, isi) {
   return `<article class="m-transaksi adm-panel"><div>
-<h3>AMB-${o.id} · ${esc(o.nama)}</h3><p>Jumlah ${o.jumlah} · ${label[o.status]}</p>
+<h3>AMB-${o.id} · ${esc(o.nama)}</h3><p>Jumlah ${o.jumlah} · ${o.dana_kembali ? 'Dana Dikembalikan' : label[o.status]}</p>
+${o.dana_kembali ? `<p>Dana kembali <strong>${rupiah(o.dana_kembali)}</strong> · ${esc(o.tanggal_kembali)}</p>` : ''}
 ${o.harga ? `<p><strong>${rupiah(o.harga * o.jumlah)}</strong></p>` : ''}
 ${o.status === 'bayar' ? `<p>Batas unggah bukti transfer <strong>${batasWib(o.batas_bayar)}</strong></p>` : ''}
 ${o.alasan ? `<p>${esc(o.alasan)}</p>` : ''}</div>${isi}</article>`;
@@ -136,6 +139,7 @@ ${katalog.length ? `<form class="m-form" method="post" action="/member/pesanan">
 <label>Bukti Transfer<input type="file" name="bukti" accept="image/jpeg,image/png,image/webp" required></label>
 <button class="s-tombol s-tombol--primer">Unggah Bukti</button></form>` :
   o.penjualan_id && o.status !== 'batal' ? `<a class="s-tombol s-tombol--sekunder" href="/member/nota?id=${o.penjualan_id}">Lihat dan Simpan Nota</a>` : '') +
+  (o.dana_kembali ? `<a class="s-tombol s-tombol--sekunder" href="/member/pesanan/pengembalian?id=${o.id}">Lihat Bukti Pengembalian</a>` : '') +
   tautanWhatsApp(apotek.whatsapp, `Halo, saya membutuhkan bantuan terkait pesanan AMB-${o.id}. Mohon bantuannya. Terima kasih.`, 'Tanya Pesanan via WhatsApp', 's-tombol s-tombol--sekunder')
 )).join('') || '<p>Belum ada pesanan.</p>'}</section>`, 200, true);
 }
@@ -180,6 +184,22 @@ function unggah(req, res) {
   arah(res, '/member/pesanan', 'Bukti dikirim untuk diperiksa.');
 }
 
+function formPengembalian(o, sesi) {
+  if (o.dana_kembali) return `<a class="tombol tombol--sekunder" href="/admin/pesanan/pengembalian?id=${o.id}">Lihat Bukti Pengembalian</a>`;
+  if (!o.harga || !['bayar', 'periksa', 'siap', 'batal'].includes(o.status)) return '';
+  return `<details><summary>Catat Pengembalian Dana</summary>
+<form class="formulir" method="post" action="/admin/pesanan/pengembalian" enctype="multipart/form-data"
+data-konfirmasi="Catat pengembalian dana yang sudah ditransfer dan batalkan pesanan ini?">
+<input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="id" value="${o.id}">
+<p>Pastikan dana masuk dan pengembalian sejumlah ${rupiah(o.harga * o.jumlah)} sudah cocok dengan mutasi bank. Bukti akan terlihat oleh Customer.</p>
+${!o.penjualan_id ? '<label class="medan">Tanggal Dana Masuk<input type="date" name="tanggal_masuk" required></label>' : ''}
+<label class="medan">Alasan Pengembalian<textarea name="alasan" maxlength="160" required></textarea></label>
+<label class="medan">Referensi Mutasi Pengembalian<input name="referensi" maxlength="80" required></label>
+<label class="medan">Bukti Pengembalian<input type="file" name="bukti" accept="image/jpeg,image/png,image/webp" required></label>
+<label><input type="checkbox" name="cocok" value="1" required> Mutasi penerimaan dan pengembalian sudah diperiksa.</label>
+<button class="tombol tombol--primer">Catat Pengembalian Dana</button></form></details>`;
+}
+
 function admin(req, res, sesi) {
   kedaluwarsakanPesanan();
   const apotek = profil();
@@ -195,6 +215,7 @@ ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}
 <p>${hasil.total} pesanan</p>
 ${hasil.data.map(o => kartu(o, `<div><p>WhatsApp ${esc(o.whatsapp)}</p>
 ${drafAdmin(o, apotek.nama)}
+${formPengembalian(o, sesi)}
 ${o.bukti ? `<a class="tombol tombol--sekunder" href="/admin/pesanan/bukti?id=${o.id}">Lihat Bukti Transfer</a>` : ''}
 ${['baru','bayar','periksa','siap'].includes(o.status) ? `<form class="formulir" method="post" action="/admin/pesanan" data-konfirmasi="Simpan tindakan untuk pesanan ini?">
 <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="id" value="${o.id}">
@@ -262,4 +283,71 @@ function proses(req, res, sesi) {
   res.alih('/admin/pesanan?status=semua&cari=AMB-' + Number(k.id) + '&pesan=' + encodeURIComponent('Pesanan diperbarui.'));
 }
 
-module.exports = { dipesan, bolehPesan, customer, ajukan, unggah, admin, bukti, proses };
+function pengembalian(req, res, sesi) {
+  const { kolom: k, berkas } = req.form;
+  const id = Number(k.id);
+  const kembali = '/admin/pesanan?status=semua&cari=AMB-' + id + '&pesan=';
+  const alasan = String(k.alasan || '').trim();
+  const referensi = String(k.referensi || '').trim();
+  let foto;
+  try {
+    transaksi(() => {
+      const o = db.prepare('SELECT * FROM pesanan_ambil WHERE id = ?').get(id);
+      if (!o?.harga || !['bayar', 'periksa', 'siap', 'batal'].includes(o.status)) throw new Error('Pesanan tidak dapat dikembalikan.');
+      if (db.prepare('SELECT 1 FROM pengembalian_pesanan WHERE pesanan_id = ? OR referensi = ?').get(id, referensi)) {
+        throw new Error('Pengembalian atau referensi ini sudah tercatat.');
+      }
+      if (k.cocok !== '1' || !alasan || alasan.length > 160 || !referensi || referensi.length > 80) {
+        throw new Error('Periksa mutasi dan lengkapi alasan serta referensi pengembalian.');
+      }
+      const tanggal = hariIni();
+      const nominal = o.harga * o.jumlah;
+      const jurnal = (sumber, keterangan, baris, sumberId = id, tanggalJurnal = tanggal) => catatJurnal({ tanggal: tanggalJurnal, sumber, keterangan: keterangan + ' AMB-' + id, sumberId, oleh: sesi.pengguna.id, baris });
+      foto = simpanFoto(berkas.bukti);
+      if (!foto) throw new Error('Unggah bukti pengembalian.');
+      if (o.penjualan_id) {
+        const p = db.prepare('SELECT id, total, jurnal_id, batal FROM penjualan WHERE id = ?').get(o.penjualan_id);
+        if (!p || p.batal || p.total !== nominal || !p.jurnal_id || o.status !== 'siap') {
+          throw new Error('Penjualan perlu direkonsiliasi sebelum pengembalian dapat dicatat.');
+        }
+        for (const b of db.prepare('SELECT batch_id, jumlah FROM penjualan_baris WHERE penjualan_id = ?').all(p.id)) {
+          db.prepare('UPDATE batch SET jumlah = jumlah + ? WHERE id = ?').run(b.jumlah, b.batch_id);
+        }
+        const asal = db.prepare('SELECT akun_kode, debit, kredit FROM jurnal_baris WHERE jurnal_id = ?').all(p.jurnal_id);
+        jurnal('batal_penjualan', 'Pembatalan penjualan pesanan', asal.map(b => ({
+          akun: b.akun_kode === '1-102' ? '2-104' : b.akun_kode, debit: b.kredit, kredit: b.debit,
+        })), p.id);
+        db.prepare('UPDATE penjualan SET batal = 1, alasan_batal = ? WHERE id = ?').run(alasan, p.id);
+      } else {
+        const masuk = String(k.tanggal_masuk || '');
+        const waktu = new Date(masuk + 'T00:00:00Z');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(masuk) || !Number.isFinite(waktu.getTime()) ||
+            waktu.toISOString().slice(0, 10) !== masuk || masuk > tanggal) {
+          throw new Error('Isi tanggal dana masuk sesuai mutasi bank.');
+        }
+        jurnal('penerimaan_pesanan', 'Penerimaan transfer pesanan', [{ akun: '1-102', debit: nominal }, { akun: '2-104', kredit: nominal }], id, masuk);
+      }
+      jurnal('pengembalian_pesanan', 'Pengembalian dana pesanan', [{ akun: '2-104', debit: nominal }, { akun: '1-102', kredit: nominal }]);
+      db.prepare('INSERT INTO pengembalian_pesanan VALUES (?, ?, ?, ?, ?, ?)').run(id, nominal, alasan, referensi, foto, tanggal);
+      db.prepare("UPDATE pesanan_ambil SET status = 'batal', alasan = ? WHERE id = ?").run(alasan, id);
+      log(sesi.pengguna.id, 'pesanan.pengembalian', { id, nominal });
+    });
+  } catch (e) {
+    hapusFoto(foto);
+    return res.alih(kembali + encodeURIComponent(e.message));
+  }
+  res.alih(kembali + encodeURIComponent('Pengembalian dana tercatat.'));
+}
+
+function buktiPengembalian(req, res, admin = false) {
+  const s = admin ? null : akses(req, res);
+  if (!admin && !s) return;
+  const sql = `SELECT r.bukti FROM pengembalian_pesanan r JOIN pesanan_ambil o ON o.id = r.pesanan_id
+    WHERE o.id = ?`;
+  const id = Number(req.query.get('id'));
+  const data = admin ? db.prepare(sql).get(id) : db.prepare(sql + ' AND o.member_id = ?').get(id, s.member_id);
+  if (!data) return res.html('Bukti pengembalian tidak ditemukan.', 404);
+  kirimFoto(req, res, data.bukti, 'no-store');
+}
+
+module.exports = { pengembalian, buktiPengembalian, dipesan, bolehPesan, customer, ajukan, unggah, admin, bukti, proses };
