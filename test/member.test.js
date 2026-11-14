@@ -287,3 +287,44 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   assert.equal(db.prepare("SELECT SUM(debit - kredit) n FROM jurnal_baris WHERE akun_kode = '2-104'").get().n, 0);
   assert.match(await html(), /Sudah Diambil/);
 });
+
+
+test('unggah bukti pesanan menolak akses Customer lain dan CSRF yang salah', async () => {
+  const daftar = await ambilForm('/member/daftar');
+  const registrasi = async (whatsapp) => {
+    const f = await ambilForm('/member/daftar');
+    const hasil = await kirim('/member/daftar', f.cookie, {
+      _csrf: f.csrf, whatsapp, jenis_kelamin: 'perempuan',
+      sandi, konfirmasi: sandi, setuju: 'ya',
+    });
+    assert.equal(hasil.status, 303);
+    const kuki = cookie(hasil);
+    const html = await (await minta('/member/pesanan', { headers: { cookie: kuki } })).text();
+    return { kuki, csrf: token(html) };
+  };
+  const pemilik = await registrasi('081234567881');
+  const lain = await registrasi('081234567882');
+  const pemilikId = db.prepare("SELECT id FROM member WHERE whatsapp = '+6281234567881'").get().id;
+  const produkId = Number(db.prepare("INSERT INTO produk (nama, golongan, tampil, harga_jual) VALUES ('Tes Akses Bukti', 'non_obat', 1, 10000)").run().lastInsertRowid);
+  db.prepare('INSERT INTO batch (produk_id, jumlah, harga_beli) VALUES (?, 5, 5000)').run(produkId);
+  const id = Number(db.prepare(`INSERT INTO pesanan_ambil
+    (token, member_id, produk_id, jumlah, dibuat, status, harga, instruksi, batas_bayar)
+    VALUES (?, ?, ?, 1, ?, 'bayar', 10000, 'Transfer uji', ?)`)
+    .run('c'.repeat(48), pemilikId, produkId, Date.now(), Date.now() + 3600000).lastInsertRowid);
+  const gambar = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yP6sAAAAASUVORK5CYII=', 'base64');
+  const unggah = (akun, csrf) => {
+    const body = new FormData();
+    body.set('_csrf', csrf);
+    body.set('id', String(id));
+    body.set('bukti', new Blob([gambar], { type: 'image/png' }), 'bukti.png');
+    return minta('/member/pesanan/bukti', { method: 'POST', headers: { cookie: akun.kuki }, body });
+  };
+  assert.equal((await unggah(lain, lain.csrf)).status, 303);
+  assert.equal(db.prepare('SELECT status, bukti FROM pesanan_ambil WHERE id = ?').get(id).bukti, null);
+  assert.equal((await unggah(pemilik, 'csrf-salah')).status, 403);
+  assert.equal(db.prepare('SELECT status FROM pesanan_ambil WHERE id = ?').get(id).status, 'bayar');
+  assert.equal((await unggah(pemilik, pemilik.csrf)).status, 303);
+  assert.equal(db.prepare('SELECT status FROM pesanan_ambil WHERE id = ?').get(id).status, 'periksa');
+  assert.equal((await unggah(pemilik, pemilik.csrf)).status, 303);
+  assert.equal(db.prepare('SELECT status FROM pesanan_ambil WHERE id = ?').get(id).status, 'periksa');
+});
