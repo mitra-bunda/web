@@ -283,7 +283,8 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   const idSiap = Number(siap.run('b'.repeat(48), o.member_id, pid, Date.now(), nota.id).lastInsertRowid);
   await catatRefund(idSiap, 'REF-UJI-2');
   assert.equal(db.prepare('SELECT batal FROM penjualan WHERE id = ?').get(nota.id).batal, 1);
-  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(pid).jumlah, 5);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(pid).jumlah, 3);
+  assert.equal(db.prepare("SELECT SUM(jumlah) n FROM karantina_retur WHERE sumber = 'pesanan' AND sumber_id = ? AND status = 'karantina'").get(idSiap).n, 2);
   assert.equal(db.prepare("SELECT SUM(debit - kredit) n FROM jurnal_baris WHERE akun_kode = '2-104'").get().n, 0);
   assert.match(await html(), /Sudah Diambil/);
 });
