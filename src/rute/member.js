@@ -158,6 +158,14 @@ function akun(req, res) {
     WHERE m.member_id = ? ORDER BY p.id DESC`).all(data.member_id);
   const galat = req.query.get('galat');
   const label = { ditinjau: 'Menunggu Verifikasi', diterima: 'Bukti Diterima', ditolak: 'Bukti Ditolak' };
+  const filter = { belum: 'Belum Unggah Bukti', ...label, batal: 'Transaksi Dibatalkan' };
+  const cari = (req.query.get('cari') || '').trim().slice(0, 80);
+  const pilihan = req.query.get('status');
+  const status = Object.hasOwn(filter, pilihan) ? pilihan : '';
+  const cocok = daftar.filter(p => {
+    const statusBukti = p.batal ? 'batal' : p.cara === 'transfer' ? (p.status || 'belum') : '';
+    return (!status || statusBukti === status) && p.nomor.toLowerCase().includes(cari.toLowerCase());
+  });
   halaman(res, 'Dashboard Customer', `<p class="m-pembuka">Selamat datang, ${sapaan(data)}.</p>
 <nav class="m-navigasi" aria-label="Dashboard Customer"><a href="#transaksi">Riwayat Pembelian</a><a href="/#produk">Lihat Produk</a><a href="#profil">Profil</a></nav>
 <section class="m-ringkasan" aria-label="Ringkasan pembelian">
@@ -166,7 +174,13 @@ function akun(req, res) {
 </section>
 <section id="transaksi"><h2>Riwayat Pembelian</h2>
 ${galat ? `<p class="m-galat" role="alert">${esc(galat)}</p>` : ''}
-${daftar.length ? daftar.map(p => `<article class="m-transaksi">
+${daftar.length ? `<form method="get" action="/member/akun#transaksi" class="m-form m-filter">
+<label>Nomor Nota<input name="cari" type="search" value="${esc(cari)}" maxlength="80"></label>
+<label>Status Transaksi<select name="status"><option value="">Semua Status</option>${Object.entries(filter).map(([k, nama]) => `<option value="${k}"${status === k ? ' selected' : ''}>${nama}</option>`).join('')}</select></label>
+<button class="s-tombol s-tombol--primer">Cari Transaksi</button>
+${cari || status ? '<a class="s-tombol s-tombol--sekunder" href="/member/akun#transaksi">Hapus Filter</a>' : ''}
+</form>` : ''}
+${cocok.length ? cocok.map(p => `<article class="m-transaksi">
 <div><h3>${esc(p.nomor)}</h3><p>${tgl(p.tanggal)} · ${{tunai:'Tunai',transfer:'Transfer',qris:'QRIS'}[p.cara]}</p></div>
 <div><strong>${rupiah(p.total)}</strong><p>${p.batal ? 'Dibatalkan' : 'Tercatat di Kasir'}${!p.batal && p.status ? ' · ' + label[p.status] : ''}</p></div>
 ${!p.batal ? `<a class="s-tombol s-tombol--sekunder" href="/member/nota?id=${p.id}">Lihat dan Simpan Nota</a>` : ''}
@@ -175,7 +189,7 @@ ${!p.batal && p.cara === 'transfer' && (!p.status || p.status === 'ditolak') ? `
 <input type="hidden" name="_csrf" value="${data.csrf}"><input type="hidden" name="id" value="${p.id}">
 <label>Bukti Transfer <input type="file" name="bukti" accept="image/jpeg,image/png,image/webp" required></label>
 <button class="s-tombol s-tombol--sekunder">Unggah Bukti</button></form>` : ''}
-</article>`).join('') : '<p class="m-pembuka">Belum ada transaksi yang ditautkan ke akun Anda. Hubungi apotek jika pembelian Anda belum muncul.</p>'}</section>
+</article>`).join('') : daftar.length ? '<p class="m-pembuka">Tidak ada transaksi yang cocok.</p>' : '<p class="m-pembuka">Belum ada transaksi yang ditautkan ke akun Anda. Hubungi apotek jika pembelian Anda belum muncul.</p>'}</section>
 <section id="profil"><h2>Profil</h2><dl class="m-data"><div><dt>Nomor WhatsApp</dt><dd>${esc(data.whatsapp)}</dd></div></dl>
 <form method="post" action="/member/keluar" class="m-form"><input type="hidden" name="_csrf" value="${data.csrf}"><button class="s-tombol s-tombol--sekunder">Keluar</button></form></section>`, 200, true);
 }

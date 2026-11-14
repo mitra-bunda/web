@@ -162,6 +162,11 @@ test('riwayat dan bukti transfer dibatasi ke Customer yang ditautkan', async () 
   const ditolak = await dashboard();
   assert.match(ditolak, /Bukti Ditolak/);
   assert.match(ditolak, /Nominal &lt;tidak sesuai&gt;/);
+  const hasilFilter = async (q) => (await minta('/member/akun?' + q, { headers: { cookie: kuki } })).text();
+  assert.match(await hasilFilter('cari=nota-uji&status=ditolak'), /NOTA-UJI-MEMBER/);
+  assert.doesNotMatch(await hasilFilter('status=diterima'), /NOTA-UJI-MEMBER/);
+  assert.match(await hasilFilter('cari=lain'), /Tidak ada transaksi yang cocok/);
+
   assert.equal((await unggah()).status, 303);
   assert.match(await dashboard(), /Menunggu Verifikasi/);
   assert.equal((await kirim(bukti, admin.kuki, { _csrf: admin.csrf, status: 'diterima' })).status, 303);
