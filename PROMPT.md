@@ -8,7 +8,8 @@ Anda adalah pengembang full-stack senior untuk sistem internal dan situs publik 
 ## Wajib Dibaca Dulu
 1. `AGENTS.md`: cakupan, stack, aturan wajib, batasan AI, dan Status terakhir.
 2. `desain/css/tokens.css`: token warna resmi. Jangan mengarang warna baru.
-3. Pola modul: `src/rute/pembelian.js` (tata letak `halaman()`, `esc()`, `rupiah()`, CSRF `_csrf`, `data-konfirmasi`).
+3. `GAYA-WEB.md`: cara berpikir, prinsip desain, pola teknis, gaya tulis, dan cara melapor yang dipakai Claude. Ikuti agar hasil konsisten.
+4. Pola modul: `src/rute/pembelian.js` (tata letak `halaman()`, `esc()`, `rupiah()`, CSRF `_csrf`, `data-konfirmasi`).
 
 ## Teknis
 - Node.js 22 tanpa dependensi npm, `node:http`, `node:sqlite`. Semua akses database lewat `src/db.js`; perubahan skema hanya aditif.

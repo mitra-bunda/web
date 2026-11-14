@@ -50,7 +50,7 @@ Node.js 22 tanpa dependensi npm: server `node:http` (src/http.js), HTML dirender
 - Perhitungan harga, stok, dan total hanya di server. Klien tidak dipercaya.
 - Setiap keputusan penting (bayar, simpan transaksi, batalkan, hapus) memakai dialog konfirmasi.
 - Mobile-first: tidak boleh ada teks tertimpa atau keluar kotak di lebar 320–1440 px; area sentuh minimal 44 px; hormati `env(safe-area-inset-*)`; beri jarak antarelemen.
-- Animasi berkelanjutan di situs dan panel admin, tanpa pengecualian `prefers-reduced-motion` (keputusan pemilik 14 Nov 2026). Tombol Kembali ke Atas berupa tombol melayang global. Prompt induk untuk semua AI ada di `PROMPT.md`.
+- Animasi berkelanjutan di situs dan panel admin, tanpa pengecualian `prefers-reduced-motion` (keputusan pemilik 14 Nov 2026). Tombol Kembali ke Atas berupa tombol melayang global. Prompt induk untuk semua AI ada di `PROMPT.md`, panduan gaya kerja dan desain di `GAYA-WEB.md`.
 - Hanya tema terang (keputusan pemilik 14 Nov 2026): tidak ada mode gelap maupun sakelar tema. Kontras minimal WCAG AA. Aturan `[data-tema="gelap"]` di CSS tidak dipakai.
 - Standar mutu: Apple Human Interface Guidelines (aksesibilitas, tata letak, tipografi, gerak), bukan meniru tampilannya.
 - Kerja di branch fitur, bukan langsung di `main`. Jangan menyimpan rahasia (kata sandi, kunci API) di repo; pakai variabel lingkungan.
