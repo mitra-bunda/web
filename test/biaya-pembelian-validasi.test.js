@@ -1,0 +1,18 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { alokasi } = require('../src/biaya-pembelian');
+
+test('alokasi menjaga jumlah rupiah dengan pembulatan sisa terbesar', () => {
+  assert.deepEqual(alokasi(10, [1, 1, 1]), [4, 3, 3]);
+  assert.deepEqual(alokasi(0, [0, 0]), [0, 0]);
+  assert.equal(alokasi(999, [1, 2, 3]).reduce((a, b) => a + b, 0), 999);
+});
+
+test('alokasi menolak angka negatif, pecahan, tidak aman, dan bobot kosong', () => {
+  for (const [total, bobot] of [
+    [-1, [1]], [1.5, [1]], [Number.MAX_SAFE_INTEGER + 1, [1]],
+    [1, [-1, 2]], [1, [0.5, 1]], [1, [NaN]], [1, []],
+  ]) assert.throws(() => alokasi(total, bobot), /Alokasi biaya/);
+  assert.throws(() => alokasi(1, [0, 0]), /nilai pembelian positif/);
+});
