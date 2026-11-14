@@ -10,7 +10,10 @@ test('impor katalog, situs publik menampilkan produk bebas saja, toggle tampil',
   const r = await minta('/admin/produk/impor-katalog', { method: 'POST', body: form({ _csrf: csrf }), headers: { cookie: kuki } });
   assert.strictEqual(r.status, 303);
   const n = db.prepare('SELECT COUNT(*) n FROM produk').get().n;
-  assert.ok(n >= 80);
+  assert.ok(n >= 300);
+  assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM produk WHERE tampil = 1').get().n, 0); // hasil impor tersembunyi
+  assert.doesNotMatch(await (await minta('/?q=Panadol')).text(), /Panadol Biru/);
+  db.prepare('UPDATE produk SET tampil = 1').run(); // admin menampilkan
   await minta('/admin/produk/impor-katalog', { method: 'POST', body: form({ _csrf: csrf }), headers: { cookie: kuki } });
   assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM produk').get().n, n); // tidak dobel
   const h = await (await minta('/?q=Panadol')).text(); const awal = await (await minta('/')).text(); assert.match(awal, /Cek Kolesterol Total/);
