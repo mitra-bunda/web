@@ -9,7 +9,7 @@ after(tutup);
 
 const token = (html) => /name="_csrf" value="([^"]+)"/.exec(html)[1];
 const cookie = (res) => res.headers.getSetCookie()[0].split(';')[0];
-const sandi = 'kata-sandi-khusus-uji';
+const sandi = 'Sandi-khusus-2026';
 
 async function ambilForm(jalur) {
   const res = await minta(jalur);
@@ -90,7 +90,7 @@ test('foto lokasi dipublikasikan lewat admin dan hanya foto aktif tersedia untuk
   assert.equal((await minta(jalur, { method: 'POST', body: data })).headers.get('location'), '/admin/masuk');
 
   const simpan = () => minta(jalur, { method: 'POST', body: data, headers: { cookie: admin.kuki } });
-  const fotoPublik = async () => /src="(\/gambar\/lokasi\/[^"]+)"/.exec(await (await minta('/')).text())?.[1];
+  const fotoPublik = async () => /src="(\/gambar\/lokasi\/[^"]+)"/.exec(await (await minta('/lokasi')).text())?.[1];
   assert.equal(await fotoPublik(), undefined);
   assert.equal((await simpan()).status, 303);
   const foto = await fotoPublik();
@@ -132,7 +132,7 @@ test('admin mereset sandi, membuat draf sapaan Bapak, dan Customer mengganti san
   const ganti = '/member/kata-sandi';
   const html = await (await minta(ganti, { headers: { cookie: kuki } })).text();
   assert.equal((await minta('/member/akun', { headers: { cookie: kuki } })).headers.get('location'), ganti);
-  const sandiBaru = 'kata-sandi-pengganti-uji';
+  const sandiBaru = 'Sandi-pengganti-2027';
   assert.equal((await kirim(ganti, kuki, { _csrf: token(html), sandi: sandiBaru, konfirmasi: sandiBaru })).headers.get('location'), '/member/akun');
   assert.equal((await login(sementara)).status, 401);
   assert.equal((await login(sandiBaru)).headers.get('location'), '/member/akun');

@@ -8,7 +8,7 @@ before(siap); after(tutup);
 
 const token = (html) => /name="_csrf" value="([^"]+)"/.exec(html)[1];
 const cookie = (res) => res.headers.getSetCookie()[0].split(';')[0];
-const sandi = 'kata-sandi-dasbor-uji';
+const sandi = 'Sandi-dasbor-2026';
 const kirim = (jalur, kuki, data) => minta(jalur, { method: 'POST', headers: { cookie: kuki }, body: form(data) });
 const halaman = async (jalur, kuki) => (await minta(jalur, { headers: { cookie: kuki } })).text();
 
@@ -60,7 +60,7 @@ test('Customer dapat mengganti kata sandi dengan kata sandi saat ini', async () 
   const h = await halaman('/member/kata-sandi', kuki);
   assert.match(h, /Kata Sandi Saat Ini/);
   const csrf = token(h);
-  const baru = 'kata-sandi-baru-dasbor';
+  const baru = 'Sandi-baru-2027';
   const salah = await kirim('/member/kata-sandi', kuki, { _csrf: csrf, lama: 'bukan-sandi-ini', sandi: baru, konfirmasi: baru });
   assert.equal(salah.status, 400);
   assert.match(await salah.text(), /Kata sandi saat ini tidak sesuai/);

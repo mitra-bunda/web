@@ -50,3 +50,10 @@
 .kp-daftar { margin-top: 20px; padding: 16px 20px; border-radius: 16px; background: var(--mb-biru-muda); }
 .kp-daftar ol { margin: 8px 0 0; }
 .kp-daftar a { display: inline-flex; align-items: center; min-height: 36px; }
+
+/* Syarat kata sandi */
+.m-syarat { list-style: none; margin: -4px 0 4px; padding: 0; display: grid; gap: 8px; }
+.m-syarat li { display: flex; align-items: center; gap: 10px; color: var(--warna-teks); font-size: .9375rem; }
+.m-syarat li::before { content: ''; flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--mb-abu); background: var(--mb-putih); transition: background-color 150ms ease, border-color 150ms ease; }
+.m-syarat li.ok { color: var(--warna-sukses); font-weight: 600; }
+.m-syarat li.ok::before { border-color: var(--warna-sukses); background: var(--warna-sukses) radial-gradient(circle, var(--mb-putih) 2.5px, transparent 3px); }
