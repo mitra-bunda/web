@@ -310,9 +310,9 @@ function pengembalian(req, res, sesi) {
         if (!p || p.batal || p.total !== nominal || !p.jurnal_id || o.status !== 'siap') {
           throw new Error('Penjualan perlu direkonsiliasi sebelum pengembalian dapat dicatat.');
         }
-        for (const b of db.prepare('SELECT batch_id, jumlah FROM penjualan_baris WHERE penjualan_id = ?').all(p.id)) {
-          db.prepare('UPDATE batch SET jumlah = jumlah + ? WHERE id = ?').run(b.jumlah, b.batch_id);
-        }
+        require('./karantina').catat('pesanan', id,
+          db.prepare('SELECT batch_id, jumlah FROM penjualan_baris WHERE penjualan_id = ?').all(p.id),
+          alasan, sesi.pengguna.id);
         const asal = db.prepare('SELECT akun_kode, debit, kredit FROM jurnal_baris WHERE jurnal_id = ?').all(p.jurnal_id);
         jurnal('batal_penjualan', 'Pembatalan penjualan pesanan', asal.map(b => ({
           akun: b.akun_kode === '1-102' ? '2-104' : b.akun_kode, debit: b.kredit, kredit: b.debit,
