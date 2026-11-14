@@ -29,7 +29,7 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
   <form class="adm-panel masuk-admin__kartu" method="post" action="/admin/masuk" novalidate>
     <img class="masuk-admin__logo" src="/aset/img/logo-512.png" alt="" width="88" height="88">
     <h1>Apotek Mitra Bunda</h1>
-    <p class="petunjuk">Login ke Panel Admin</p>
+    <p class="petunjuk">Masukkan nama pengguna dan kata sandi untuk mengelola apotek.</p>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <label class="medan"><span>Nama Pengguna</span><input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(email)}" autofocus></label>
     <label class="medan"><span>Kata Sandi</span><input type="password" name="sandi" autocomplete="current-password" required minlength="10"></label>
@@ -112,14 +112,9 @@ r.get('/admin/akuntansi', (req, res, sesi) => akuntansi.tampil(req, res, sesi));
 r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan));
 r.get('/admin/akuntansi/:laporan/ekspor.csv', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan, true));
 
-// modul berikutnya: halaman sementara agar navigasi tidak buntu
-const SEGERA = { invoice: 'Invoice' };
-r.get('/admin/:modul', (req, res, sesi, p) => {
-  if (!SEGERA[p.modul]) return null;
-  res.html(halaman({ judul: SEGERA[p.modul], kini: '/admin/' + p.modul, sesi, isi: `
-    <div class="adm-judul"><h1>${SEGERA[p.modul]}</h1></div>
-    <section class="adm-panel"><div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Sedang Dibangun</h3><p>Modul ${SEGERA[p.modul].toLowerCase()} akan tersedia pada tahap berikutnya.</p><a class="tombol tombol--primer" href="/admin">Kembali ke Dashboard</a></div></section>` }));
-});
+// Invoice diterbitkan dari rincian transaksi penjualan.
+r.get('/admin/invoice', (req, res) => res.alih('/admin/penjualan/riwayat'));
+
 r.get('/admin/pengaturan', (req, res) => res.alih('/admin/pengaturan/apotek'));
 r.get('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.halamanProfil(req, res, sesi));
 r.post('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.simpanProfil(req, res, sesi));

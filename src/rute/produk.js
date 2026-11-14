@@ -92,7 +92,7 @@ function daftar(req, res, sesi) {
       </span>
       <span class="produk__angka"><strong>${rupiah(p.harga_jual)}</strong><small>Stok ${p.stok} ${esc(p.satuan)}</small></span>
  <span class="produk__aksi">
-        ${bolehTampil(p) ? `<form method="post" action="/admin/produk/${p.id}/tampil"><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="filter" value="${esc(filter.toString())}"><button class="tombol tombol--sekunder tombol--kecil" type="submit" aria-pressed="${p.tampil ? 'true' : 'false'}">${p.tampil ? 'Sembunyikan' : 'Tampilkan'}</button></form>` : ''}
+        ${bolehTampil(p) ? `<form method="post" action="/admin/produk/${p.id}/tampil" data-konfirmasi="${esc(p.tampil ? `Sembunyikan ${p.nama} dari katalog publik?` : `Tampilkan ${p.nama} di katalog publik?`)}"><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="filter" value="${esc(filter.toString())}"><button class="tombol tombol--sekunder tombol--kecil" type="submit" aria-pressed="${p.tampil ? 'true' : 'false'}">${p.tampil ? 'Sembunyikan' : 'Tampilkan'}</button></form>` : ''}
         <a class="adm-kotak" href="/admin/produk/${p.id}" aria-label="Ubah ${esc(p.nama)}">${ikon('edit')}</a>
         <form method="post" action="/admin/produk/${p.id}/hapus" data-konfirmasi="Hapus produk ${esc(p.nama)}? Riwayat transaksinya tetap tersimpan.">
           <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
@@ -106,13 +106,13 @@ function daftar(req, res, sesi) {
       <h1 id="awal-produk" tabindex="-1">Produk <span>${baris.length}</span></h1>
       <div class="baris-aksi">
         <a class="tombol tombol--sekunder" href="/admin/produk/ekspor.csv">Ekspor Excel</a>
-        <form method="post" action="/admin/produk/impor-katalog" data-konfirmasi="Tambahkan katalog produk umum apotek (±330 produk) dengan perkiraan harga pasar? Produk yang namanya sudah ada dilewati. Stok awal 0 dan semua produk disembunyikan dari situs; periksa harga, lalu tampilkan satu per satu."><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><button class="tombol tombol--sekunder" type="submit">Impor Katalog Umum</button></form>
+        <form method="post" action="/admin/produk/impor-katalog" data-konfirmasi="Impor sekitar 330 produk? Produk baru masuk dengan stok 0 dan tersembunyi dari situs. Periksa harga sebelum menampilkannya."><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><button class="tombol tombol--sekunder" type="submit">Impor Katalog Umum</button></form>
         <a class="tombol tombol--primer" href="/admin/produk/baru">${ikon('plus')}Tambah Produk</a>
       </div>
     </div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}
     <form class="adm-panel saringan saringan-produk" method="get" action="/admin/produk" role="search">
-      <label class="medan medan--cari"><span class="sr">Cari produk</span>${ikon('search')}<input type="search" name="q" value="${esc(q)}" placeholder="Cari nama atau kode produk" autocomplete="off"></label>
+      <label class="medan medan--cari"><span class="sr">Cari produk</span>${ikon('search')}<input type="search" name="q" value="${esc(q)}" placeholder="Cari nama atau kode…" autocomplete="off"></label>
       <label class="medan"><span class="sr">Kategori</span><select name="kategori"><option value="">Semua Kategori</option>${kategori.map(k => `<option value="${k.id}"${k.id === kat ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>
       <label class="medan"><span class="sr">Saring</span><select name="saring"><option value="">Semua Stok</option><option value="tipis"${saring === 'tipis' ? ' selected' : ''}>Stok Menipis</option><option value="ed"${saring === 'ed' ? ' selected' : ''}>Hampir Kedaluwarsa</option></select></label>
       <label class="medan"><span class="sr">Status Tampil di Situs</span><select name="visibilitas">
@@ -125,7 +125,7 @@ function daftar(req, res, sesi) {
     <section class="adm-panel">
       ${baris.length ? `<ul class="daftar-produk">${kartu}</ul>` : `
       <div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${q || kat || saring || visibilitas ? 'Produk tidak ditemukan' : 'Belum ada produk'}</h3>
-      <p>${q || kat || saring || visibilitas ? 'Ubah kata kunci atau saringan.' : 'Tambahkan produk pertama beserta foto, harga, dan stok awalnya.'}</p>
+      <p>${q || kat || saring || visibilitas ? 'Coba kata kunci lain atau ubah filter.' : 'Tambahkan produk untuk mulai mencatat stok.'}</p>
       <a class="tombol tombol--primer" href="/admin/produk/baru">Tambah Produk</a></div>`}
     </section>
     <button class="fab produk-ke-atas" type="button" aria-label="Kembali ke Atas" title="Kembali ke Atas" hidden>${ikon('down')}</button>`;

@@ -48,18 +48,38 @@
   var bR=document.getElementById('ciutkan'),adm=document.querySelector('.adm');
   if(bR)bR.addEventListener('click',function(){var r=adm.classList.toggle('ringkas');bR.setAttribute('aria-label',r?'Lebarkan menu':'Ringkas menu');});
 
-  /* dialog konfirmasi untuk semua formulir bertanda data-konfirmasi */
+  /* Admin meninjau tindakan sebelum mengirim formulir perubahan. */
   var dlg=document.getElementById('dialog-konfirmasi');
-  document.querySelectorAll('form[data-konfirmasi]').forEach(function(f){f.addEventListener('submit',function(e){
-    if(f.dataset.lolos==='1'||!dlg||!dlg.showModal)return;
+  var disetujui=null, menunggu=null;
+  document.addEventListener('submit',function(e){
+    var f=e.target;
+    if(!(f instanceof HTMLFormElement)||f.method!=='post'||e.defaultPrevented)return;
+    if(disetujui===f)return;
     e.preventDefault();
-    var t=f.dataset.konfirmasi;
-    document.getElementById('teks-konfirmasi').textContent=t==='keluar'?'Sesi Anda akan diakhiri di perangkat ini.':t;
-    document.getElementById('judul-konfirmasi').textContent=t==='keluar'?'Logout dari Panel Admin?':'Konfirmasi';
-    document.getElementById('ya-konfirmasi').textContent=t==='keluar'?'Logout':'Lanjutkan';
-    dlg.returnValue='';dlg.showModal();
-    dlg.addEventListener('close',function h(){dlg.removeEventListener('close',h);if(dlg.returnValue==='ya'){f.dataset.lolos='1';f.requestSubmit?f.requestSubmit():f.submit();}});
-  });});
+    var submitter=e.submitter;
+    var aksi=submitter&&(submitter.getAttribute('aria-label')||submitter.textContent.trim())||'Simpan Perubahan';
+    var keluar=f.dataset.konfirmasi==='keluar';
+    var pesan=keluar?'Sesi di perangkat ini akan berakhir.':f.dataset.konfirmasi||'Periksa isian, lalu konfirmasi untuk menerapkan perubahan.';
+    function kirim(){
+      disetujui=f;
+      try{f.requestSubmit(submitter||undefined);}finally{disetujui=null;}
+    }
+    if(!dlg||typeof dlg.showModal!=='function'){
+      if(window.confirm(aksi+'? '+pesan))kirim();
+      return;
+    }
+    if(menunggu)return;
+    menunggu=f;
+    document.getElementById('judul-konfirmasi').textContent=aksi+'?';
+    document.getElementById('teks-konfirmasi').textContent=pesan;
+    document.getElementById('ya-konfirmasi').textContent=keluar?'Logout':'Ya, Lanjutkan';
+    dlg.returnValue='';
+    dlg.showModal();
+    dlg.addEventListener('close',function(){
+      menunggu=null;
+      if(dlg.returnValue==='ya')kirim();
+    },{once:true});
+  });
 
   /* pratinjau foto produk */
   var mf=document.getElementById('masukan-foto'),pf=document.getElementById('pratinjau-foto');

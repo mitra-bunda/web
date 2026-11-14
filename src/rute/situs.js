@@ -87,7 +87,7 @@ function beranda(req, res) {
 
 <section class="s-bagian s-bagian--lembut" id="produk" aria-labelledby="judul-produk">
   <div class="s-wadah">
-    <h2 id="judul-produk">Produk Tersedia</h2>
+    <h2 id="judul-produk">Katalog Produk</h2>
     <p class="s-lead">Obat bebas, vitamin, herbal, perawatan ibu dan bayi, serta alat kesehatan. Obat keras hanya dilayani dengan resep dokter.</p>
     <form class="s-cari" method="get" action="/#produk" role="search">
       <label class="sr" for="cari">Cari produk</label><input id="cari" type="search" name="q" value="${esc(q)}" placeholder="Cari produk, misalnya vitamin C">
@@ -104,12 +104,12 @@ function beranda(req, res) {
           <span class="s-produk__kat">${esc(p.kategori || 'Lainnya')}</span>
           <h3>${esc(p.nama)}</h3>
           <div class="s-produk__bawah"><strong>${rupiah(p.harga_jual)}</strong><span class="s-stok ${p.stok > 0 ? 's-stok--ada' : ''}">${p.stok > 0 ? 'Tersedia' : 'Tanyakan stok'}</span></div>
-          ${P.whatsapp ? `<a class="s-tanya" href="${esc(tanyaProduk(p.nama))}" rel="noopener" target="_blank">Tanya Lewat WhatsApp</a>` : ''}
+          ${P.whatsapp ? `<a class="s-tanya" href="${esc(tanyaProduk(p.nama))}" rel="noopener" target="_blank">Tanya Ketersediaan</a>` : ''}
         </div>
       </li>`).join('')}</ul>
     <p class="s-jumlah">Menampilkan ${produk.length} dari ${cocok.length} produk</p>
-    ${lagi ? `<div class="s-lagi"><a class="s-tombol s-tombol--sekunder" href="${esc(urlLagi)}">Muat Lebih Banyak</a></div>` : ''}` : `<p class="s-kosong">${q || kat ? 'Produk tidak ditemukan. Coba kata lain atau tanyakan langsung lewat WhatsApp.' : 'Katalog sedang disiapkan.'}</p>`}
-    <p class="s-catatan">Harga dapat berubah sewaktu-waktu. Gambar adalah ilustrasi, bukan foto kemasan asli.</p>
+    ${lagi ? `<div class="s-lagi"><a class="s-tombol s-tombol--sekunder" href="${esc(urlLagi)}">Muat Lebih Banyak</a></div>` : ''}` : `<p class="s-kosong">${q || kat ? 'Kami belum menemukan produk yang cocok. Coba kata lain atau tanyakan lewat WhatsApp.' : 'Katalog belum tersedia. Anda bisa bertanya lewat WhatsApp.'}</p>`}
+    <p class="s-catatan">Konfirmasikan harga dan stok lewat WhatsApp. Gambar produk berupa ilustrasi.</p>
   </div>
 </section>
 

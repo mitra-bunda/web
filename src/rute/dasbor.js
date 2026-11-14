@@ -60,7 +60,7 @@ function dasbor(req, res, sesi) {
           <button class="hero-jeda" type="button" data-jeda-gerak hidden>Jeda Animasi</button>
         </div>
         <h1 id="judul-dasbor">Selamat Datang, ${esc(sesi.pengguna.nama.split(' ')[0])}</h1>
-        <p>Pantau penjualan dan kelola persediaan hari ini.</p>
+        <p>Mulai penjualan atau periksa stok apotek.</p>
         <div class="baris-aksi">
           <a class="tombol tombol--primer" href="/admin/penjualan">Buka Kasir</a>
           <a class="tombol tombol--sekunder" href="/admin/produk">Kelola Produk</a>
@@ -91,7 +91,7 @@ function dasbor(req, res, sesi) {
         <p class="peringkat__info">${TARGET_BULANAN ? `Penjualan bulan ini <b>${rupiah(penjualanBulan)}</b> dari ${rupiah(TARGET_BULANAN)}` : `Total produk aktif: <b>${produk.length}</b>`}</p>
         <ul class="tugas">
           <li class="${kelasPersen(persenStok)}"><span class="tugas__ikon">${ikon('box')}</span><span><b>Stok Aman</b><small>${tipis ? `${tipis} produk perlu diisi ulang` : 'Semua stok di atas minimum'}</small></span><em>${persenStok}%</em></li>
-          <li class="${kelasPersen(persenEd)}"><span class="tugas__ikon">${ikon('clock')}</span><span><b>Bebas Kedaluwarsa Dekat</b><small>${ed ? `${ed} produk ED ≤ 90 hari` : 'Tidak ada ED dekat'}</small></span><em>${persenEd}%</em></li>
+          <li class="${kelasPersen(persenEd)}"><span class="tugas__ikon">${ikon('clock')}</span><span><b>Stok dengan Masa Simpan Aman</b><small>${ed ? `${ed} produk mendekati kedaluwarsa` : 'Tidak ada produk mendekati kedaluwarsa'}</small></span><em>${persenEd}%</em></li>
         </ul>
         <div class="baris-aksi"><a class="tombol tombol--sekunder tombol--penuh" href="/admin/produk?saring=tipis">Lihat Stok Menipis</a></div>
       </section>
@@ -104,7 +104,7 @@ function dasbor(req, res, sesi) {
         <section class="adm-panel" aria-labelledby="judul-transaksi">
           <div class="kartu__kepala"><h2 id="judul-transaksi">Jurnal Terbaru</h2><a class="tautan-kecil" href="/admin/akuntansi">Lihat Semua</a></div>
           ${terbaru.length ? `<ul class="transaksi">${terbaru.map(j => { const [ik, kl] = ikonSumber[j.sumber] || ['book', '']; return `<li><span class="transaksi__gbr ${kl}">${ikon(ik)}</span><span><b>${esc(j.keterangan)}</b><small>${tgl(j.tanggal)}</small></span><strong>${rupiah(j.nilai)}</strong></li>`; }).join('')}</ul>`
-            : '<p class="petunjuk">Belum ada transaksi. Jurnal terisi otomatis saat Anda menambah stok, membeli, atau menjual.</p>'}
+            : '<p class="petunjuk">Jurnal akan terisi setelah Anda mencatat stok, pembelian, atau penjualan.</p>'}
         </section>
       </div>
     </div>`;

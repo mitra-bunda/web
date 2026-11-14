@@ -4,11 +4,10 @@ const { ikon } = require('./ikon');
 
 const MENU = [
   ['/admin', 'home', 'Dashboard'],
+  ['/admin/penjualan', 'cart', 'Kasir'],
   ['/admin/produk', 'box', 'Produk'],
   ['/admin/pembelian', 'truck', 'Pembelian'],
-  ['/admin/penjualan', 'cart', 'Penjualan'],
   ['/admin/konsinyasi', 'hand', 'Konsinyasi'],
-  ['/admin/invoice', 'doc', 'Invoice'],
   ['/admin/keuangan', 'wallet', 'Keuangan'],
   ['/admin/akuntansi', 'book', 'Akuntansi'],
 ];
@@ -81,9 +80,9 @@ ${sisi(kini, 'sub-pengaturan-hp', sesi.csrf)}
 ${BAWAH.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`).join('')}
 </div></nav>
 <div class="toast" role="status" aria-live="polite"></div>
-<dialog class="dialog" id="dialog-konfirmasi" aria-labelledby="judul-konfirmasi">
+<dialog class="dialog" id="dialog-konfirmasi" aria-labelledby="judul-konfirmasi" aria-describedby="teks-konfirmasi">
   <h2 id="judul-konfirmasi">Konfirmasi</h2><p id="teks-konfirmasi"></p>
-  <form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal">Batal</button><button class="tombol tombol--primer" value="ya" id="ya-konfirmasi">Lanjutkan</button></form>
+  <form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal" autofocus>Batal</button><button class="tombol tombol--primer" value="ya" id="ya-konfirmasi">Lanjutkan</button></form>
 </dialog>
 </body>
 </html>`;
