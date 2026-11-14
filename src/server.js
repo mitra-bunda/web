@@ -12,6 +12,7 @@ const penjualan = require('./rute/penjualan');
 const invoice = require('./rute/invoice');
 const opname = require('./rute/opname');
 const deadStock = require('./rute/dead-stock');
+const { buatXlsx, uraiCsv } = require('./xlsx');
 const pengaturan = require('./rute/pengaturan');
 const konsinyasi = require('./rute/konsinyasi');
 const kontak = require('./rute/kontak');
@@ -179,6 +180,14 @@ const server = http.createServer(async (req, res) => {
       if (kirimStatis(res, AKAR_ASET, url.pathname.slice(6))) return;
     }
     if (url.pathname === '/sehat') return res.json({ ok: true });
+    // Ekspor Excel: setiap laporan .csv di /admin juga tersedia sebagai .xlsx lewat konversi di server.
+    if (req.method === 'GET' && url.pathname.startsWith('/admin/') && url.pathname.endsWith('.xlsx')) {
+      url.pathname = url.pathname.slice(0, -5) + '.csv';
+      const asli = res.unduh;
+      res.unduh = (isi, nama, tipe) => (/^text\/csv/.test(tipe)
+        ? asli(buatXlsx(uraiCsv(isi), nama.replace(/\.csv$/, '').slice(0, 31)), nama.replace(/\.csv$/, '.xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        : asli(isi, nama, tipe));
+    }
 
     const cocok = r.cari(req.method, url.pathname);
     if (!cocok) { res.html(halamanPolos({ judul: 'Tidak ditemukan', isi: '<main class="masuk-admin"><div class="adm-panel masuk-admin__kartu"><h1>Halaman Tidak Ditemukan</h1><a class="tombol tombol--primer" href="/">Kembali ke Beranda</a></div></main>' }), 404); return; }

@@ -54,6 +54,7 @@ function halaman({ judul, kini, sesi, isi, kepala = '' }) {
 <link rel="stylesheet" href="/aset/css/halaman.css">
 <script src="/aset/js/tema.js"></script>
 <script src="/aset/js/admin.js" defer></script>
+<script src="/aset/js/ekspor.js" defer></script>
 <script src="/aset/js/ke-atas.js" defer></script>
 ${kepala}
 </head>
