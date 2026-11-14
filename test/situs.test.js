@@ -39,6 +39,11 @@ test('hero publik memakai logo resmi dan navigasi publik', async () => {
     assert.equal(merek.match(/<img\b/g).length, 1);
     assert.match(html, /situs\.css\?v=logo-2/);
   }
+  assert.match(h, /Jadi Member Apotek Mitra Bunda/);
+  assert.match(h, /Kunjungi Kami/);
+  assert.match(h, /Hubungi Kami/);
+  assert.doesNotMatch(h, /Harga Spesial Member|Poin & Reward|mailto:/);
+  assert.equal((await minta('/aset/img/keluarga-member.webp')).headers.get('content-type'), 'image/webp');
   assert.match(h, /hero-apoteker\.webp/);
   assert.doesNotMatch(h, /—|&mdash;/);
   assert.doesNotMatch(h, /data-jeda-gerak|<figcaption>|Masuk Admin/);

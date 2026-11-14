@@ -38,6 +38,7 @@ function beranda(req, res) {
   const lagi = cocok.length > produk.length;
   const urlLagi = '/?' + new URLSearchParams({ ...(q ? { q } : {}), ...(kat ? { kategori: kat } : {}), hal: hal + 1 }) + '#produk';
   const wa = waLink(P.whatsapp, 'Halo Apotek Mitra Bunda, saya ingin bertanya.');
+  const peta = P.alamat ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(P.nama + ' ' + P.alamat) : '';
   const tanyaProduk = (n) => waLink(P.whatsapp, `Halo Apotek Mitra Bunda, apakah ${n} tersedia?`);
 
   const isi = `<!doctype html>
@@ -51,9 +52,9 @@ function beranda(req, res) {
 <script src="/aset/js/situs.js" defer></script></head>
 <body>
 <a class="sr" href="#isi">Langsung ke konten</a>
-<header class="s-atas"><div class="s-wadah s-atas__isi">
+<header class="s-atas" id="beranda"><div class="s-wadah s-atas__isi">
   <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
-  <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
+  <nav class="s-nav" aria-label="Navigasi"><a href="#beranda">Beranda</a><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
   <div class="s-akun">
     <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Customer</a>
     <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
@@ -114,15 +115,16 @@ function beranda(req, res) {
   </div>
 </section>
 
-<section class="s-bagian" aria-labelledby="judul-member">
+<section class="s-bagian" id="member" aria-labelledby="judul-member">
   <div class="s-wadah"><div class="s-member" data-muncul>
-    <div>
-      <h2 id="judul-member">Akun Member Mitra Bunda</h2>
-      <p class="s-lead">Daftar dengan nomor WhatsApp Anda. Sudah terdaftar? Masuk untuk melihat profil member.</p>
-    </div>
-    <div class="s-aksi">
-      <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
-      <a class="s-tombol s-tombol--sekunder" href="/member/masuk">Masuk Customer</a>
+    <img class="s-member__foto" src="/aset/img/keluarga-member.webp" alt="" width="960" height="720" loading="lazy">
+    <div class="s-member__teks">
+      <h2 id="judul-member">Jadi Member Apotek Mitra Bunda</h2>
+      <p class="s-lead">Daftar dengan nomor WhatsApp dan buat kata sandi untuk mengakses akun Anda.</p>
+      <div class="s-aksi">
+        <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
+        <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Customer</a>
+      </div>
     </div>
   </div></div>
 </section>
@@ -131,18 +133,32 @@ function beranda(req, res) {
   <div class="s-wadah s-lokasi${P.foto_lokasi ? ' s-lokasi--foto' : ''}">
     <div>
       <h2 id="judul-lokasi">${ikonSitus('lokasi')} Kunjungi Kami</h2>
-      ${P.alamat ? `<p class="s-alamat">${esc(P.alamat)}</p>` : ''}
-      ${P.jam_buka ? `<p><b>Jam buka:</b> ${esc(P.jam_buka)}</p>` : ''}
-      ${P.whatsapp ? `<p><b>WhatsApp:</b> <a href="${esc(wa)}" rel="noopener" target="_blank">${esc(P.whatsapp)}</a></p>` : ''}
-      ${P.apoteker ? `<p><b>Apoteker penanggung jawab:</b> ${esc(P.apoteker)}${P.sipa ? `<br><small>SIPA ${esc(P.sipa)}</small>` : ''}</p>` : ''}
-      <div class="s-aksi">${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Kirim Pesan WhatsApp</a>` : ''}${P.alamat ? `<a class="s-tombol s-tombol--sekunder" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(P.nama + ' ' + P.alamat)}" rel="noopener" target="_blank">Buka Peta</a>` : ''}</div>
+      <p class="s-lead">Kunjungi apotek untuk menebus resep, cek kesehatan, atau berkonsultasi dengan apoteker.</p>
+      ${P.apoteker ? `<p><b>Apoteker Penanggung Jawab</b><br>${esc(P.apoteker)}${P.sipa ? `<br><small>SIPA ${esc(P.sipa)}</small>` : ''}</p>` : ''}
+    </div>
+    <div class="s-lokasi__kontak">
+      ${P.alamat ? `<p><b>Alamat</b><br>${esc(P.alamat)}</p>` : ''}
+      ${P.jam_buka ? `<div class="s-jam"><h3>Jam Operasional</h3><p>${esc(P.jam_buka)}</p></div>` : ''}
+      ${wa || peta ? `<div class="s-aksi">
+        ${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Hubungi Lewat WhatsApp</a>` : ''}
+        ${peta ? `<a class="s-tombol s-tombol--sekunder" href="${esc(peta)}" rel="noopener" target="_blank">${ikonSitus('lokasi')} Buka Google Maps</a>` : ''}
+      </div>` : ''}
     </div>
     ${P.foto_lokasi ? `<img class="s-foto-lokasi" src="/gambar/lokasi/${esc(P.foto_lokasi)}" alt="Tampak depan Apotek Mitra Bunda" width="720" height="540" loading="lazy">` : ''}
   </div>
 </section>
 </main>
 
-<footer class="s-kaki"><div class="s-wadah"><p>© ${new Date().getFullYear()} ${esc(P.nama)}${P.nib ? ` · NIB ${esc(P.nib)}` : ''}</p><a href="#isi">Kembali ke Atas</a></div></footer>
+<footer class="s-kaki"><div class="s-wadah s-kaki__isi">
+  <div class="s-kaki__merek"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230" loading="lazy"></div>
+  <nav aria-label="Menu footer"><h2>Menu</h2><a href="#beranda">Beranda</a><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#member">Akun Member</a></nav>
+  <div><h2>Hubungi Kami</h2>
+    ${P.alamat ? `<p>${esc(P.alamat)}</p>` : ''}
+    ${wa ? `<a href="${esc(wa)}" rel="noopener" target="_blank">WhatsApp ${esc(P.whatsapp)}</a>` : ''}
+    ${peta ? `<a href="${esc(peta)}" rel="noopener" target="_blank">Lihat Lokasi</a>` : ''}
+  </div>
+  <div class="s-kaki__bawah"><p>© ${new Date().getFullYear()} ${esc(P.nama)}${P.nib ? ` · NIB ${esc(P.nib)}` : ''}</p><a href="#beranda">Kembali ke Atas</a></div>
+</div></footer>
 ${wa ? `<a class="s-wa-melayang" href="${esc(wa)}" rel="noopener" target="_blank" aria-label="Kirim pesan WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.4a.5.5 0 000-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>` : ''}
 </body></html>`;
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...require('../http').HEADER_AMAN });
