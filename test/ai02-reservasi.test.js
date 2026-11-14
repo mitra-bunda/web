@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
 const { siap, tutup, minta, masuk, form } = require('./bantu');
-const { db } = require('../src/db');
+const { db, transaksi, catatJurnal } = require('../src/db');
 const { dipesan } = require('../src/rute/pesanan');
 
 before(siap);
@@ -99,4 +99,43 @@ test('pembatalan kasir dua kali tidak menggandakan stok atau jurnal', async () =
   assert.equal((await batal()).status, 303);
   assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 3);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM jurnal WHERE sumber = 'batal_penjualan' AND sumber_id = ?").get(id).n, jumlahJurnal);
+});
+
+test('dua permintaan kasir bersamaan tidak menjual stok terakhir dua kali', async () => {
+  const { kuki, csrf } = await masuk();
+  const produkId = Number(db.prepare(
+    "INSERT INTO produk (nama, harga_beli, harga_jual, golongan, konsinyasi) VALUES ('Uji Balapan Stok AI02', 1000, 1500, 'bebas', 0)"
+  ).run().lastInsertRowid);
+  db.prepare("INSERT INTO batch (produk_id, kedaluwarsa, jumlah, harga_beli) VALUES (?, '2030-01-01', 1, 1000)").run(produkId);
+  const kirim = () => {
+    const body = new URLSearchParams({
+      _csrf: csrf, cara: 'tunai', diskon: '0', pelanggan: 'Customer Uji', dibayar: '10000',
+    });
+    body.append('produk_id[]', String(produkId));
+    body.append('jumlah[]', '1');
+    return minta('/admin/penjualan', { method: 'POST', body, headers: { cookie: kuki } });
+  };
+  const hasil = await Promise.all([kirim(), kirim()]);
+  assert.deepEqual(hasil.map(r => r.status).sort(), [303, 422]);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM penjualan_baris WHERE produk_id = ?').get(produkId).n, 1);
+});
+
+test('rollback SQLite memulihkan batch dan jurnal saat transaksi gagal', () => {
+  const produkId = Number(db.prepare(
+    "INSERT INTO produk (nama, harga_beli, harga_jual, golongan, konsinyasi) VALUES ('Uji Rollback AI02', 1000, 1500, 'bebas', 0)"
+  ).run().lastInsertRowid);
+  const batchId = Number(db.prepare(
+    "INSERT INTO batch (produk_id, kedaluwarsa, jumlah, harga_beli) VALUES (?, '2030-01-01', 2, 1000)"
+  ).run(produkId).lastInsertRowid);
+  const sebelum = db.prepare('SELECT COUNT(*) n FROM jurnal').get().n;
+  assert.throws(() => transaksi(() => {
+    db.prepare('UPDATE batch SET jumlah = jumlah - 1 WHERE id = ?').run(batchId);
+    catatJurnal({ tanggal: '2026-11-14', keterangan: 'Uji rollback', sumber: 'uji_ai02',
+      baris: [{ akun: '1-101', debit: 1500 }, { akun: '4-101', kredit: 1500 }] });
+    throw new Error('simulasi gagal setelah jurnal');
+  }), /simulasi gagal/);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE id = ?').get(batchId).jumlah, 2);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM jurnal').get().n, sebelum);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM jurnal WHERE sumber = 'uji_ai02'").get().n, 0);
 });
