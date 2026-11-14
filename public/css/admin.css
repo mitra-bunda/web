@@ -120,10 +120,10 @@
 .fab svg{width:22px;height:22px}
 
 /* laci menu HP */
-.laci{position:fixed;inset:0;z-index:40;pointer-events:none}
+.laci{position:fixed;inset:0;z-index:40;pointer-events:none;visibility:hidden;transition:visibility 0s linear var(--durasi-3)}
 .laci__tirai{position:absolute;inset:0;background:rgba(7,26,61,.45);opacity:0;transition:opacity var(--durasi-2)}
 .laci .adm-sisi{display:flex;position:absolute;top:0;bottom:0;left:0;width:min(300px,84vw);transform:translateX(-102%);transition:transform var(--durasi-3) var(--pegas);box-shadow:var(--adm-bayangan)}
-.laci.buka{pointer-events:auto}
+.laci.buka{pointer-events:auto;visibility:visible;transition:visibility 0s}
 .laci.buka .laci__tirai{opacity:1}
 .laci.buka .adm-sisi{transform:none}
 

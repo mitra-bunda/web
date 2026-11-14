@@ -51,3 +51,9 @@ test('menu admin tidak memuat entri ganda', () => {
   const href = [...menu.matchAll(/\['(\/admin[^']*)'/g)].map(m => m[1]);
   assert.equal(new Set(href).size, href.length);
 });
+
+test('laci menu HP yang tertutup tidak dapat difokus keyboard', () => {
+  const css = baca('public/css/admin.css');
+  assert.match(css, /\.laci\{[^}]*visibility:hidden/);
+  assert.match(css, /\.laci\.buka\{[^}]*visibility:visible/);
+});
