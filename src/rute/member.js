@@ -219,7 +219,11 @@ function unggahBukti(req, res) {
   try {
     foto = simpanFoto(req.form.berkas.bukti);
     if (!foto) return res.alih('/member/akun?galat=Pilih%20gambar%20bukti%20transfer.#transaksi');
-    db.prepare("UPDATE penjualan_member SET bukti = ?, status = 'ditinjau', alasan_tolak = NULL WHERE penjualan_id = ?").run(foto, id);
+    const hasil = db.prepare(`UPDATE penjualan_member SET bukti = ?, status = 'ditinjau', alasan_tolak = NULL
+      WHERE penjualan_id = ? AND member_id = ? AND (status IS NULL OR status = 'ditolak')
+      AND EXISTS (SELECT 1 FROM penjualan WHERE id = ? AND batal = 0 AND cara = 'transfer')`)
+      .run(foto, id, data.member_id, id);
+    if (!hasil.changes) throw new Error('Transaksi berubah. Muat ulang halaman.');
   } catch {
     hapusFoto(foto);
     return res.alih('/member/akun?galat=Gunakan%20gambar%20JPG%2C%20PNG%2C%20atau%20WebP%20hingga%205%20MB.#transaksi');
