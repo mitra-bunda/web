@@ -281,8 +281,8 @@ function dokumen(req, res, sesi, id, jenis, kembali = `/admin/penjualan/${id}`, 
     ? db.prepare('SELECT status FROM penjualan_member WHERE penjualan_id = ?').get(id)
     : null;
   const statusPembayaran = customer && jenis === 'invoice'
-    ? (p.cara === 'tunai' || p.cara === 'qris' || pembayaranCustomer?.status === 'diterima'
-      ? 'Pembayaran tercatat' : 'Menunggu verifikasi pembayaran')
+    ? (p.cara === 'tunai' || pembayaranCustomer?.status === 'diterima'
+      ? 'Pembayaran tercatat' : p.cara === 'qris' ? 'Transaksi QRIS tercatat di kasir' : 'Menunggu verifikasi pembayaran')
     : null;
   const PROFIL = profil();
   const kop = `<header class="dok__kop"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(PROFIL.nama)}</b>${PROFIL.alamat ? `<span>${esc(PROFIL.alamat)}</span>` : ''}${PROFIL.telepon ? `<span>Telp. ${esc(PROFIL.telepon)}</span>` : ''}${PROFIL.apoteker ? `<span>Apoteker: ${esc(PROFIL.apoteker)}</span>` : ''}${PROFIL.sipa ? `<span>SIPA ${esc(PROFIL.sipa)}</span>` : ''}</div></header>`;
