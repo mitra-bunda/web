@@ -141,16 +141,33 @@ test('riwayat dan bukti transfer dibatasi ke Customer yang ditautkan', async () 
   const admin = await masuk();
   assert.equal((await kirim(`/admin/penjualan/${id}/member`, admin.kuki, { _csrf: admin.csrf, whatsapp: nomor })).status, 303);
   assert.match(await dashboard(), /NOTA-UJI-MEMBER/);
+  const nota = `/member/nota?id=${id}`;
+  const dokumen = await minta(nota, { headers: { cookie: kuki } });
+  assert.equal(dokumen.status, 200);
+  assert.match(await dokumen.text(), /NOTA PENJUALAN/);
+  assert.equal((await minta(nota)).headers.get('location'), '/member/masuk');
+  const lain = await ambilForm('/member/daftar');
+  const akunLain = await kirim('/member/daftar', lain.cookie, {
+    _csrf: lain.csrf, whatsapp: '081234567897', jenis_kelamin: 'perempuan', sandi, konfirmasi: sandi, setuju: 'ya',
+  });
+  assert.equal((await minta(nota, { headers: { cookie: cookie(akunLain) } })).status, 404);
   assert.equal((await unggah()).status, 303);
   const bukti = `/admin/penjualan/${id}/bukti-transfer`;
   assert.equal((await minta(bukti, { headers: { cookie: kuki } })).headers.get('location'), '/admin/masuk');
   assert.equal((await minta(bukti, { headers: { cookie: admin.kuki } })).headers.get('content-type'), 'image/png');
   assert.match(await dashboard(), /Menunggu Verifikasi/);
   assert.equal((await kirim(bukti, admin.kuki, { _csrf: admin.csrf, status: 'ditolak' })).status, 303);
-  assert.match(await dashboard(), /Bukti Ditolak/);
+  assert.match(await dashboard(), /Menunggu Verifikasi/);
+  assert.equal((await kirim(bukti, admin.kuki, { _csrf: admin.csrf, status: 'ditolak', alasan: 'Nominal <tidak sesuai>' })).status, 303);
+  const ditolak = await dashboard();
+  assert.match(ditolak, /Bukti Ditolak/);
+  assert.match(ditolak, /Nominal &lt;tidak sesuai&gt;/);
   assert.equal((await unggah()).status, 303);
   assert.match(await dashboard(), /Menunggu Verifikasi/);
   assert.equal((await kirim(bukti, admin.kuki, { _csrf: admin.csrf, status: 'diterima' })).status, 303);
   assert.match(await dashboard(), /Bukti Diterima/);
+  assert.doesNotMatch(await dashboard(), /Nominal &lt;tidak sesuai&gt;/);
+  db.prepare('UPDATE penjualan SET batal = 1 WHERE id = ?').run(id);
+  assert.equal((await minta(nota, { headers: { cookie: kuki } })).status, 404);
   assert.equal((await unggah()).status, 404);
 });

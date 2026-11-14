@@ -332,6 +332,7 @@ CREATE TABLE IF NOT EXISTS log_aktivitas (
 
 // kolom tambahan untuk basis data lama
 const kolomAda = (t, k) => db.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === k);
+if (!kolomAda('penjualan_member', 'alasan_tolak')) db.exec('ALTER TABLE penjualan_member ADD COLUMN alasan_tolak TEXT');
 if (!kolomAda('produk', 'agen_id')) db.exec('ALTER TABLE produk ADD COLUMN agen_id INTEGER REFERENCES agen(id)');
 if (!kolomAda('penjualan', 'pelanggan_alamat')) db.exec('ALTER TABLE penjualan ADD COLUMN pelanggan_alamat TEXT');
 if (!kolomAda('produk', 'tampil')) db.exec('ALTER TABLE produk ADD COLUMN tampil INTEGER NOT NULL DEFAULT 1');
@@ -399,3 +400,4 @@ function setelPengaturan(kunci, nilai) {
 }
 
 module.exports = { db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
+

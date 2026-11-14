@@ -45,6 +45,7 @@ r.post('/member/daftar', member.daftar);
 r.get('/member/masuk', member.formMasuk);
 r.post('/member/masuk', member.masuk);
 r.get('/member/akun', member.akun);
+r.get('/member/nota', member.nota);
 r.post('/member/bukti', member.unggahBukti);
 r.post('/member/keluar', member.keluar);
 r.get('/member/kata-sandi', (req, res) => member.tampilGanti(req, res));
@@ -150,7 +151,7 @@ r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const PUBLIK = new Set(['/admin/masuk', '/']);
-const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/bukti', '/member/keluar', '/member/kata-sandi']);
+const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/nota', '/member/bukti', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
   bantu(req, res);
@@ -193,3 +194,4 @@ pengaturan.siapkanTtd();
 const PORT = Number(process.env.PORT || 3000);
 server.listen(PORT, () => console.log(`Mitra Bunda berjalan di port ${PORT}`));
 module.exports = server;
+

@@ -175,7 +175,7 @@ function rincian(req, res, sesi, id) {
   const rincianHpp = db.prepare(`SELECT pr.nama, b.no_batch, x.jumlah, x.hpp_satuan
     FROM penjualan_baris x JOIN produk pr ON pr.id = x.produk_id JOIN batch b ON b.id = x.batch_id
     WHERE x.penjualan_id = ? ORDER BY x.id`).all(id);
-  const terkait = db.prepare(`SELECT m.whatsapp, pm.bukti, pm.status FROM penjualan_member pm
+  const terkait = db.prepare(`SELECT m.whatsapp, pm.bukti, pm.status, pm.alasan_tolak FROM penjualan_member pm
     JOIN member m ON m.id = pm.member_id WHERE pm.penjualan_id = ?`).get(id);
   const akunMember = p.batal ? '' : terkait ? `
     <section class="adm-panel"><h2 class="sub-judul">Akun Customer</h2><p>${esc(terkait.whatsapp)}</p>
@@ -183,7 +183,8 @@ function rincian(req, res, sesi, id) {
     ${terkait.status === 'ditinjau' ? `<form method="post" action="/admin/penjualan/${id}/bukti-transfer" data-konfirmasi="Simpan hasil pemeriksaan bukti transfer?">
     <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
     <label class="medan"><span>Hasil Pemeriksaan Bukti</span><select name="status" required><option value="">Pilih Hasil</option><option value="diterima">Terima Bukti</option><option value="ditolak">Tolak Bukti</option></select></label>
-    <button class="tombol tombol--primer">Simpan Hasil</button></form>` : terkait.status ? `<p>Bukti ${esc(terkait.status)}.</p>` : ''}
+    <label class="medan"><span>Alasan Penolakan (Wajib Jika Ditolak)</span><textarea name="alasan" maxlength="160"></textarea></label>
+    <button class="tombol tombol--primer">Simpan Hasil</button></form>` : terkait.status ? `<p>Bukti ${esc(terkait.status)}.</p>${terkait.alasan_tolak ? `<p>${esc(terkait.alasan_tolak)}</p>` : ''}` : ''}
     </section>` : `<form class="adm-panel formulir" method="post" action="/admin/penjualan/${id}/member" data-konfirmasi="Tautkan transaksi ke akun Customer ini?">
     <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
     <h2 class="sub-judul">Tautkan Akun Customer</h2>
@@ -233,7 +234,7 @@ const terbilang = (n) => {
   return (t ? t[0].toUpperCase() + t.slice(1) : 'Nol') + ' rupiah';
 };
 
-function dokumen(req, res, sesi, id, jenis) {
+function dokumen(req, res, sesi, id, jenis, kembali = `/admin/penjualan/${id}`) {
   const p = ambil(id);
   if (!p) return res.alih('/admin/penjualan/riwayat');
   if ((jenis === 'invoice' || jenis === 'kuitansi') && !p.pelanggan) return formPihak(res, sesi, p, jenis);
@@ -266,7 +267,7 @@ function dokumen(req, res, sesi, id, jenis) {
       ${tabel}${jenis === 'invoice' ? `<p class="dok__kecil">Terbilang: ${esc(terbilang(p.total))}</p>${ttd}` : '<p class="dok__kecil dok__tengah">Terima kasih. Semoga lekas sehat.</p>'}${catatanPajak}`;
   }
   res.html(halamanPolos({ judul: `${judulJenis} ${p.nomor}`, isi: `
-    <div class="dok-bilah"><a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+    <div class="dok-bilah"><a class="tombol tombol--sekunder" href="${esc(kembali)}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
     <article class="dok dok--${jenis}${p.batal ? ' dok--batal' : ''}">${p.batal ? '<p class="dok__cap">DIBATALKAN</p>' : ''}${tubuh}</article>
     <script src="/aset/js/cetak.js"></script>`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">' }));
 }
@@ -429,3 +430,4 @@ function simpanTutup(req, res, sesi) {
 }
 
 module.exports = { simpanPihak, kasir, simpan, rincian, dokumen, batal, riwayat, bukuResep, resepCsv, tutup, simpanTutup, terbilang };
+
