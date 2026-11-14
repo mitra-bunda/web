@@ -103,6 +103,7 @@ Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kar
 - 2026-11-14: Customer dapat melihat dan menyimpan nota dari transaksi aktif miliknya. Admin wajib mengisi alasan penolakan bukti transfer, yang tampil hingga bukti dikirim ulang. 23 uji otomatis lulus.
 - 2026-11-14: riwayat pembelian Customer mendukung pencarian nomor nota dan filter status tanpa mengubah ringkasan akun. 23 uji otomatis lulus.
 - 2026-11-14: pesanan ambil untuk satu produk non-obat per pengajuan. Admin mengonfirmasi harga dan stok, meninjau bukti, lalu memakai pencatatan kasir dan jurnal yang sama saat transfer diverifikasi. 24 uji otomatis lulus; uji visual masih tertunda.
+- 2026-11-14: indikator tindakan pesanan di menu Customer dan admin mengikuti status, termasuk pada menu admin HP. 24 uji otomatis lulus.
 - Berikutnya: Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → cadangan ke Google Drive.
 
 ## Batasan dan aturan kerja AI

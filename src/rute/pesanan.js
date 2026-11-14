@@ -37,7 +37,7 @@ function daftar(id) {
   const sql = `SELECT o.*, p.nama, m.whatsapp FROM pesanan_ambil o
     JOIN produk p ON p.id = o.produk_id JOIN member m ON m.id = o.member_id`;
   return id === undefined
-    ? db.prepare(sql + " ORDER BY CASE WHEN status IN ('baru','periksa') THEN 0 ELSE 1 END, o.id DESC LIMIT 100").all()
+    ? db.prepare(sql + " ORDER BY CASE WHEN status IN ('baru','periksa') THEN 0 WHEN status IN ('bayar','siap') THEN 1 ELSE 2 END, o.id DESC LIMIT 100").all()
     : db.prepare(sql + ' WHERE o.member_id = ? ORDER BY o.id DESC').all(id);
 }
 

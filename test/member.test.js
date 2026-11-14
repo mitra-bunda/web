@@ -195,8 +195,14 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   assert.equal(hasil().length, 1);
   const id = hasil()[0].id;
   const admin = await masuk();
+  const dasbor = async (jalur, sesi) => (await minta(jalur, { headers: { cookie: sesi } })).text();
+  const badge = /aria-label="1 pesanan menunggu tindakan"/;
+  assert.match(await dasbor('/admin', admin.kuki), badge);
+  assert.doesNotMatch(await dasbor('/member/akun', kuki), badge);
   const tindakan = (aksi, extra) => kirim('/admin/pesanan', admin.kuki, { _csrf: admin.csrf, id, aksi, ...extra });
   await tindakan('konfirmasi', { instruksi: 'Transfer ke rekening uji.' });
+  assert.doesNotMatch(await dasbor('/admin', admin.kuki), badge);
+  assert.match(await dasbor('/member/akun', kuki), badge);
   assert.match(await html(), /Rp24\.000/);
   db.prepare('UPDATE produk SET harga_jual = 14000 WHERE id = ?').run(pid);
   const data = new FormData();
@@ -206,8 +212,11 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   const unggah = () => minta('/member/pesanan/bukti', { method: 'POST', headers: { cookie: kuki }, body: data });
   assert.equal((await unggah()).status, 303);
   assert.equal((await minta('/admin/pesanan/bukti?id=' + id, { headers: { cookie: kuki } })).headers.get('location'), '/admin/masuk');
+  assert.match(await dasbor('/admin', admin.kuki), badge);
+  assert.doesNotMatch(await dasbor('/member/akun', kuki), badge);
   await tindakan('tolak', { alasan: 'Nominal belum cocok.' });
   assert.match(await html(), /Nominal belum cocok/);
+  assert.match(await dasbor('/member/akun', kuki), badge);
   await unggah();
   await tindakan('terima');
   await tindakan('terima');
@@ -217,6 +226,8 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   assert.equal(nota.total, 24000);
   assert.ok(nota.jurnal_id);
   assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(pid).jumlah, 3);
+  assert.match(await dasbor('/member/akun', kuki), badge);
   await tindakan('selesai');
+  assert.doesNotMatch(await dasbor('/member/akun', kuki), badge);
   assert.match(await html(), /Sudah Diambil/);
 });

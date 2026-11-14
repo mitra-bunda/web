@@ -35,3 +35,6 @@
 @media (min-width: 760px) {
   .m-filter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; align-items: end; }
 }
+
+.pesanan-badge { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; padding-inline: 5px; border-radius: 999px; background: #C8135F; color: #fff; font-size: .75rem; font-weight: 700; line-height: 1; }
+.m-navigasi a { gap: 6px; }

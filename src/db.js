@@ -416,5 +416,12 @@ function setelPengaturan(kunci, nilai) {
   db.prepare('INSERT INTO pengaturan (kunci, nilai) VALUES (?, ?) ON CONFLICT(kunci) DO UPDATE SET nilai = excluded.nilai').run(kunci, nilai);
 }
 
-module.exports = { db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
+function jumlahTindakanPesanan(memberId) {
+  if (memberId === undefined) {
+    return db.prepare("SELECT COUNT(*) n FROM pesanan_ambil WHERE status IN ('baru', 'periksa')").get().n;
+  }
+  return db.prepare("SELECT COUNT(*) n FROM pesanan_ambil WHERE member_id = ? AND status IN ('bayar', 'siap')").get(memberId).n;
+}
+
+module.exports = { jumlahTindakanPesanan, db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
 
