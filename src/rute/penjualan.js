@@ -66,6 +66,7 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
           <label class="medan"><span>Cara Bayar</span><select name="cara" id="cara">${Object.entries(LABEL_BAYAR).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
           <label class="medan" id="medan-dibayar"><span>Uang Diterima (Rp)</span><input name="dibayar" inputmode="numeric" id="dibayar"></label>
           <label class="medan"><span>Nama Customer (Opsional)</span><input name="pelanggan" maxlength="80" list="daftar-pelanggan"></label>
+          <label class="medan"><span>Nomor WhatsApp Customer Terdaftar (Opsional)</span><input name="member_wa" type="tel" maxlength="24" inputmode="tel"></label>
           <datalist id="daftar-pelanggan">${db.prepare('SELECT nama FROM pelanggan WHERE aktif = 1 ORDER BY nama').all().map(c => `<option value="${esc(c.nama)}">`).join('')}</datalist>
         </div>
         <dl class="ringkas-total ringkas-total--kasir"><dt>Total</dt><dd id="total">Rp0</dd><dt>Kembalian</dt><dd id="kembali">Rp0</dd></dl>
@@ -126,6 +127,13 @@ function simpan(req, res, sesi) {
                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
         .run(nomor, tanggal, jamWib(), subtotal, diskon, total, hpp, cara, dibayar, String(k.pelanggan || '').trim().slice(0, 80) || null, sesi.pengguna.id);
       const jid = Number(r.lastInsertRowid);
+      const waMember = String(k.member_wa || '').trim();
+      if (waMember) {
+        const nomorWa = require('./member').nomorWhatsApp(waMember);
+        const m = nomorWa ? db.prepare('SELECT id FROM member WHERE whatsapp = ?').get(nomorWa) : null;
+        if (!m) throw new Error('Nomor WhatsApp Customer tidak terdaftar sebagai member.');
+        db.prepare('UPDATE penjualan SET member_id = ? WHERE id = ?').run(m.id, jid);
+      }
       const kurangi = db.prepare('UPDATE batch SET jumlah = jumlah - ? WHERE id = ? AND jumlah >= ?');
       const ins = db.prepare('INSERT INTO penjualan_baris (penjualan_id, produk_id, batch_id, jumlah, harga, hpp_satuan, konsinyasi) VALUES (?, ?, ?, ?, ?, ?, ?)');
       for (const b of baris) {

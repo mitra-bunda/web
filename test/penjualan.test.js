@@ -95,3 +95,15 @@ test('surat pesanan reguler & prekursor, kartu stok saldo cocok', async () => {
   const d = await (await minta(r.headers.get('location'), { headers: { cookie: kuki } })).text();
   assert.match(d, /SURAT PESANAN PREKURSOR FARMASI/); assert.match(d, /Dua/); assert.match(d, /SP-PREK/);
 });
+
+test('penjualan ditautkan ke Customer terdaftar lewat nomor WhatsApp; nomor tak terdaftar ditolak', async () => {
+  const { kuki, csrf } = await masuk();
+  const mid = Number(db.prepare("INSERT INTO member (whatsapp, jenis_kelamin, hash, terdaftar) VALUES ('+6281200001111', 'perempuan', 'x', 0)").run().lastInsertRowid);
+  const id = produk('Vitamin Uji Member', { jual: 5000, batch: [[5, '2030-01-01', 3000]] });
+  const salah = await jual(kuki, csrf, [[id, 1]], { dibayar: '5000', member_wa: '081299999999' });
+  assert.notStrictEqual(salah.status, 303);
+  const r = await jual(kuki, csrf, [[id, 1]], { dibayar: '5000', member_wa: '0812-0000-1111' });
+  assert.strictEqual(r.status, 303);
+  assert.strictEqual(db.prepare('SELECT member_id FROM penjualan ORDER BY id DESC').get().member_id, mid);
+  assert.strictEqual(db.prepare('SELECT SUM(jumlah) n FROM batch WHERE produk_id = ?').get(id).n, 4); // gagal tidak mengurangi stok
+});

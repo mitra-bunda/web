@@ -159,6 +159,7 @@ function akun(req, res) {
 <input type="hidden" name="_csrf" value="${data.csrf}">
 <label>Nama Lengkap<input name="nama" maxlength="80" autocomplete="name" value="${esc(profilMember(data).nama || '')}" required></label>
 <button class="s-tombol s-tombol--primer" type="submit">Simpan Profil</button></form>
+${riwayat(data.member_id)}
 <form method="post" action="/member/keluar" class="m-form">
 <input type="hidden" name="_csrf" value="${data.csrf}">
 <button class="s-tombol s-tombol--sekunder" type="submit">Keluar</button></form>`);
@@ -172,6 +173,14 @@ function keluar(req, res) {
   }
   db.prepare('DELETE FROM sesi_member WHERE id = ?').run(data.id);
   res.alih('/', kuki(KUKI_SESI, '', 0));
+}
+
+function riwayat(memberId) {
+  const daftar = db.prepare(`SELECT p.id, p.nomor, p.tanggal, p.total, (SELECT GROUP_CONCAT(pr.nama, ', ') FROM penjualan_baris b JOIN produk pr ON pr.id = b.produk_id WHERE b.penjualan_id = p.id) AS isi
+    FROM penjualan p WHERE p.member_id = ? AND p.batal = 0 ORDER BY p.id DESC LIMIT 30`).all(memberId);
+  const rp = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
+  return `<section class="m-riwayat"><h2>Riwayat Belanja</h2>${daftar.length ? `<ul class="m-daftar">${daftar.map(x => `<li><strong>${esc(x.nomor)}</strong> <span>${esc(x.tanggal)} · ${rp(x.total)}</span><small>${esc(x.isi || '')}</small></li>`).join('')}</ul>`
+    : '<p>Belum ada belanja yang tercatat. Sebutkan nomor WhatsApp terdaftar Anda kepada kasir saat berbelanja.</p>'}</section>`;
 }
 
 const profilMember = (data) => db.prepare('SELECT nama FROM member WHERE id = ?').get(data.member_id) || {};
@@ -257,4 +266,4 @@ function resetAdmin(req, res, sesiAdmin) {
   adminMember(req, res, sesiAdmin, { hasil: { ...data, tautan: `https://wa.me/${nomor.slice(1)}?text=${encodeURIComponent(pesan)}` } });
 }
 
-module.exports = { simpanProfil, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };
+module.exports = { nomorWhatsApp, simpanProfil, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };
