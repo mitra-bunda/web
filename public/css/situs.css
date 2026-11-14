@@ -252,3 +252,50 @@ a{color:var(--warna-tautan)}
 .m-tombol-aksi .s-tombol{min-height:48px;justify-content:center;text-align:center}
 .s-layanan__harga{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:999px;background:var(--mb-biru-muda,#E6F3FF);color:var(--mb-navy,#0B3D91);font-weight:800;font-size:.9375rem}
 .s-layanan__harga--gratis{background:var(--mb-pink-muda,#FFE9F4);color:#C8135F}
+
+/* ---- Beranda versi member (mengikuti rancangan pemilik) ---- */
+.s-hero--member{padding:20px 0 0;background:none}
+.s-banner{display:grid;gap:20px;align-items:center;background:linear-gradient(120deg,#E6F3FF,#F3F8FF 55%,#E6F3FF);border:1px solid #D6E7FB;border-radius:24px;overflow:hidden;padding:0 0 24px}
+.s-banner__foto{position:relative;margin:0;align-self:stretch;min-height:240px;overflow:hidden}
+.s-banner__foto img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;object-position:center top;display:block;animation:apung-hero 6s ease-in-out infinite}
+.s-banner__lingkar{position:absolute;left:-60px;top:38%;width:220px;height:220px;border-radius:50%;background:#C8135F;z-index:0;animation:denyut-hijau 4s ease-in-out infinite}
+.s-banner__teks,.s-banner__manfaat{padding:0 20px}
+.s-banner__teks h1{font-size:clamp(1.75rem,4.2vw,2.75rem);line-height:1.12;color:#0B3D91;margin:12px 0}
+.s-banner__teks p{color:#374151;max-width:52ch}
+.s-banner__manfaat{list-style:none;margin:0;display:grid;gap:18px}
+.s-banner__manfaat li{display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:center}
+.s-banner__manfaat b{display:block;color:#0B3D91;font-size:1.0625rem}
+.s-banner__manfaat small{color:#4B5563;font-size:.875rem}
+.s-banner__ikon{width:56px;height:56px;border-radius:16px;background:#FFE9F4;color:#C8135F;display:grid;place-items:center;animation:apung-kartu 5s ease-in-out infinite}
+.s-banner__manfaat li:nth-child(2) .s-banner__ikon{animation-delay:-1.6s}.s-banner__manfaat li:nth-child(3) .s-banner__ikon{animation-delay:-3.2s}
+.s-banner__ikon svg{width:28px;height:28px}
+@media (min-width:900px){
+  .s-banner{grid-template-columns:minmax(260px,1fr) 1.25fr minmax(260px,1fr);padding:0}
+  .s-banner__foto{min-height:340px}
+  .s-banner__teks{padding:24px 0}
+  .s-banner__manfaat{border-left:1px solid #C9DCF3;padding:24px 28px}
+}
+.s-kunjungi{display:grid;gap:24px;align-items:center}
+.s-kunjungi h2{font-size:clamp(1.6rem,3.4vw,2.25rem);color:#0B3D91;margin:12px 0}
+.s-kunjungi__judul p{color:#4B5563}
+.s-kontak{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.s-kontak li{display:grid;gap:2px;padding-left:16px;border-left:3px solid #FF5BA7;overflow-wrap:anywhere}
+.s-kontak b{color:#0B3D91}
+.s-kontak a{color:#0B3D91;min-height:44px;display:inline-flex;align-items:center}
+.s-jam{display:grid;gap:12px}
+.s-jam__kartu{background:#E6F3FF;border-radius:18px;padding:16px 18px}
+.s-jam__kartu b{color:#0B3D91}
+.s-jam__kartu p{margin:6px 0 0;white-space:pre-line}
+.s-kunjungi .s-foto-lokasi{width:100%;aspect-ratio:5/4;object-fit:cover;border-radius:20px;box-shadow:0 12px 30px rgba(11,61,145,.16);animation:apung-hero 7s ease-in-out infinite}
+@media (min-width:1000px){.s-kunjungi{grid-template-columns:1.1fr 1fr 1fr 1fr}}
+@media (min-width:640px) and (max-width:999px){.s-kunjungi{grid-template-columns:1fr 1fr}}
+.s-kaki--navy{background:#0B3D91;color:#fff;border-top:0;padding:40px 0 calc(24px + env(safe-area-inset-bottom))}
+.s-kaki--navy .s-wadah{display:block}
+.s-kaki__kolom{display:grid;gap:28px}
+@media (min-width:760px){.s-kaki__kolom{grid-template-columns:1.4fr 1fr 1.2fr 1.4fr}}
+.s-kaki__kolom>*{display:grid;gap:4px;align-content:start}
+.s-kaki__kolom b{font-size:1.0625rem;margin-bottom:6px}
+.s-kaki--navy a,.s-kaki--navy span,.s-kaki--navy p{color:#E6F3FF;overflow-wrap:anywhere}
+.s-kaki--navy a{min-height:44px;display:inline-flex;align-items:center}
+.s-merek--putih span,.s-merek--putih small{color:#fff}
+.s-kaki__hak{border-top:1px solid rgba(255,255,255,.25);margin-top:24px;padding-top:16px;font-size:.875rem}

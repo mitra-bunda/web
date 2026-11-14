@@ -47,7 +47,7 @@ function beranda(req, res) {
 <a class="sr" href="#isi">Langsung ke konten</a>
 <header class="s-atas"><div class="s-wadah s-atas__isi">
   <a class="s-merek" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
-  <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#member">Customer</a><a href="#lokasi">Lokasi</a></nav>
+  <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="/member/daftar">Member</a><a href="#lokasi">Lokasi</a></nav>
   <div class="s-akun">
     <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Customer</a>
     <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
@@ -55,25 +55,21 @@ function beranda(req, res) {
 </div></header>
 
 <main id="isi">
-<section class="s-hero" aria-labelledby="judul-hero">
-  <span class="s-gelembung s-gelembung--a" aria-hidden="true"></span><span class="s-gelembung s-gelembung--b" aria-hidden="true"></span><span class="s-gelembung s-gelembung--c" aria-hidden="true"></span>
-  <div class="s-wadah s-hero__isi">
-    <div class="s-hero__teks">
-      <span class="s-chip-hero"><i aria-hidden="true"></i>Apoteker Siap Melayani Keluarga Anda</span>
-      <h1 id="judul-hero">Sehat Bersama Keluarga, Dimulai dari <em>Apotek Mitra Bunda</em></h1>
-      <p>Obat, vitamin, dan alat kesehatan lengkap. Cek kolesterol, gula darah, asam urat, dan tensi, serta konsultasi obat gratis dengan apoteker.</p>
-      <div class="s-aksi">
-        ${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Hubungi Lewat WhatsApp</a>` : ''}
-        <a class="s-tombol s-tombol--sekunder" href="#produk">Lihat Produk</a>
-      </div>
-      <ul class="s-poin"><li>Obat Resmi dari PBF</li><li>Konsultasi Gratis</li><li>Pasar Jembatan Lima, Tambora</li></ul>
+<section class="s-hero s-hero--member" aria-labelledby="judul-hero">
+  <div class="s-wadah"><div class="s-banner">
+    <figure class="s-banner__foto"><span class="s-banner__lingkar" aria-hidden="true"></span><img src="/aset/img/hero-member.webp" alt="Keluarga bahagia: ayah, bunda, dan anak" width="428" height="330" fetchpriority="high"></figure>
+    <div class="s-banner__teks">
+      <span class="s-chip-hero">Member ${esc(P.nama)}</span>
+      <h1 id="judul-hero">Jadi Member, Banyak Keuntungannya!</h1>
+      <p>Daftar gratis sebagai member ${esc(P.nama)} dan nikmati kemudahan berbelanja, riwayat belanja, serta informasi kesehatan untuk Anda dan keluarga.</p>
+      <div class="s-aksi"><a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Sekarang</a><a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk</a></div>
     </div>
-    <figure class="s-hero__ilustrasi">
-      <img src="/aset/img/hero-keluarga.svg" alt="Ilustrasi keluarga bahagia (ayah, bunda, dan anak) bersama apoteker Apotek Mitra Bunda berjas putih di dalam apotek" width="800" height="600" fetchpriority="high">
-      <span class="s-kartu-melayang s-kartu-melayang--a"><b>Cek Gula Darah</b><small>Hasil dalam hitungan menit</small></span>
-      <span class="s-kartu-melayang s-kartu-melayang--b"><b>Tanya Apoteker</b><small>Gratis setiap hari</small></span>
-    </figure>
-  </div>
+    <ul class="s-banner__manfaat">
+      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></svg></span><div><b>Riwayat Belanja</b><small>Semua nota tercatat rapi di akun Anda.</small></div></li>
+      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 9h16v12H4zM2 5h20v4H2zM12 5v16M12 5S10 1 7.5 2 9 5 12 5zm0 0s2-4 4.5-3S15 5 12 5z"/></svg></span><div><b>Tebus Resep Lebih Cepat</b><small>Kirim foto resep lewat WhatsApp, obat disiapkan apoteker.</small></div></li>
+      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 16V11a6 6 0 1112 0v5l2 2H4l2-2zM10 21h4"/></svg></span><div><b>Info Kesehatan dan Promo</b><small>Tips kesehatan dan info promo terbaru dari apotek.</small></div></li>
+    </ul>
+  </div></div>
   <div class="s-pita" aria-hidden="true"><div class="s-pita__isi">${Array(2).fill('<span>Obat Bebas</span><span>Vitamin dan Suplemen</span><span>Perawatan Ibu dan Bayi</span><span>Alat Kesehatan</span><span>Herbal</span><span>Cek Kesehatan</span><span>Tebus Resep</span><span>Konsultasi Gratis</span>').join('')}</div></div>
 </section>
 
@@ -114,36 +110,37 @@ function beranda(req, res) {
   </div>
 </section>
 
-<section class="s-bagian" id="member" aria-labelledby="judul-member">
-  <div class="s-wadah"><div class="s-member" data-muncul>
-    <div>
-      <h2 id="judul-member">Akun Customer Mitra Bunda</h2>
-      <p class="s-lead">Daftar gratis dengan nomor WhatsApp, lalu nikmati kemudahan berikut.</p>
-      <ul class="s-manfaat"><li>Riwayat Belanja dan Nota Digital</li><li>Daftar Obat Rutin Keluarga</li><li>Tanya Stok Produk Lebih Cepat</li><li>Informasi Promo Member</li></ul>
-    </div>
-    <div class="s-aksi">
-      <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
-      <a class="s-tombol s-tombol--sekunder" href="/member/masuk">Masuk Customer</a>
-    </div>
-  </div></div>
-</section>
-
 <section class="s-bagian s-bagian--lokasi" id="lokasi" aria-labelledby="judul-lokasi">
-  <div class="s-wadah s-lokasi${P.foto_lokasi ? ' s-lokasi--foto' : ''}">
-    <div>
-      <h2 id="judul-lokasi">${ikonSitus('lokasi')} Kunjungi Kami</h2>
-      ${P.alamat ? `<p class="s-alamat">${esc(P.alamat)}</p>` : ''}
-      ${P.jam_buka ? `<p><b>Jam buka:</b> ${esc(P.jam_buka)}</p>` : ''}
-      ${P.whatsapp ? `<p><b>WhatsApp:</b> <a href="${esc(wa)}" rel="noopener" target="_blank">${esc(P.whatsapp)}</a></p>` : ''}
-      ${P.apoteker ? `<p><b>Apoteker penanggung jawab:</b> ${esc(P.apoteker)}${P.sipa ? `<br><small>SIPA ${esc(P.sipa)}</small>` : ''}</p>` : ''}
-      <div class="s-aksi">${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Kirim Pesan WhatsApp</a>` : ''}${P.alamat ? `<a class="s-tombol s-tombol--sekunder" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(P.nama + ' ' + P.alamat)}" rel="noopener" target="_blank">Buka Peta</a>` : ''}</div>
+  <div class="s-wadah s-kunjungi">
+    <div class="s-kunjungi__judul">
+      <span class="s-chip-hero">${ikonSitus('lokasi')} Kunjungi Kami</span>
+      <h2 id="judul-lokasi">${esc(P.nama)} Siap Melayani Anda</h2>
+      <p>Datang langsung ke apotek kami untuk mendapatkan obat, vitamin, kebutuhan kesehatan, dan konsultasi singkat bersama apoteker kami.</p>
     </div>
-    ${P.foto_lokasi ? `<img class="s-foto-lokasi" src="/gambar/lokasi/${esc(P.foto_lokasi)}" alt="Tampak depan Apotek Mitra Bunda" width="720" height="540" loading="lazy">` : ''}
+    <ul class="s-kontak">
+      ${P.alamat ? `<li><b>Alamat</b><span>${esc(P.alamat)}</span></li>` : ''}
+      ${P.telepon ? `<li><b>Telepon</b><a href="tel:${esc(P.telepon.replace(/[^\d+]/g, ''))}">${esc(P.telepon)}</a></li>` : ''}
+      ${P.whatsapp ? `<li><b>WhatsApp</b><a href="${esc(wa)}" rel="noopener" target="_blank">${esc(P.whatsapp)}</a></li>` : ''}
+      ${P.apoteker ? `<li><b>Apoteker Penanggung Jawab</b><span>${esc(P.apoteker)}${P.sipa ? ` · SIPA ${esc(P.sipa)}` : ''}</span></li>` : ''}
+    </ul>
+    <div class="s-jam">
+      <div class="s-jam__kartu"><b>Jam Operasional</b><p>${P.jam_buka ? esc(P.jam_buka) : 'Hubungi kami lewat WhatsApp untuk jam buka.'}</p></div>
+      ${P.alamat ? `<a class="s-tombol s-tombol--sekunder" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(P.nama + ' ' + P.alamat)}" rel="noopener" target="_blank">${ikonSitus('lokasi')} Lihat Lokasi di Google Maps</a>` : ''}
+    </div>
+    <img class="s-foto-lokasi" src="${P.foto_lokasi ? `/gambar/lokasi/${esc(P.foto_lokasi)}` : '/aset/img/toko-contoh.webp'}" alt="Tampak depan ${esc(P.nama)}" width="640" height="520" loading="lazy">
   </div>
 </section>
 </main>
 
-<footer class="s-kaki"><div class="s-wadah"><p>© ${new Date().getFullYear()} ${esc(P.nama)}${P.nib ? ` · NIB ${esc(P.nib)}` : ''}</p></div></footer>
+<footer class="s-kaki s-kaki--navy"><div class="s-wadah">
+  <div class="s-kaki__kolom">
+    <div><a class="s-merek s-merek--putih" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="44" height="44"><span><small>Apotek</small>Mitra Bunda</span></a><p>Apotek keluarga dengan layanan ramah, lengkap, dan terpercaya untuk kesehatan Anda dan keluarga.</p></div>
+    <nav aria-label="Menu kaki"><b>Menu</b><a href="/">Beranda</a><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="/member/daftar">Daftar Member</a><a href="#lokasi">Lokasi</a></nav>
+    <div><b>Layanan Kami</b>${LAYANAN().slice(0, 5).map(l => `<span>${esc(l.nama)}</span>`).join('')}</div>
+    <div><b>Hubungi Kami</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.telepon ? `<span>Telp. ${esc(P.telepon)}</span>` : ''}${P.whatsapp ? `<a href="${esc(wa)}" rel="noopener" target="_blank">WhatsApp ${esc(P.whatsapp)}</a>` : ''}</div>
+  </div>
+  <p class="s-kaki__hak">© ${new Date().getFullYear()} ${esc(P.nama)}. Seluruh hak cipta dilindungi.${P.nib ? ` NIB ${esc(P.nib)}.` : ''}</p>
+</div></footer>
 ${wa ? `<a class="s-wa-melayang" href="${esc(wa)}" rel="noopener" target="_blank" aria-label="Kirim pesan WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.4a.5.5 0 000-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>` : ''}
 </body></html>`;
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...require('../http').HEADER_AMAN });

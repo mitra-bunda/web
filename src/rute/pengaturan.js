@@ -60,7 +60,7 @@ function halamanProfil(req, res, sesi, galat = '') {
       </div>
       <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Simpan Profil</button></div>
     </form>
-    <form class="adm-panel formulir" method="post" action="/admin/pengaturan/apotek/foto-lokasi" enctype="multipart/form-data" data-konfirmasi="Publikasikan foto ini di bagian Kunjungi Kami?">
+    <form class="adm-panel formulir" id="foto-lokasi" method="post" action="/admin/pengaturan/apotek/foto-lokasi" enctype="multipart/form-data" data-konfirmasi="Publikasikan foto ini di bagian Kunjungi Kami?">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       <h2 class="sub-judul">Foto Lokasi Apotek</h2>
       <p class="petunjuk">Ambil foto terbaru saat berada di apotek atau pilih foto dari perangkat. Foto yang disimpan akan tampil untuk pengunjung situs. Gunakan JPG, PNG, atau WebP hingga 5 MB.</p>
