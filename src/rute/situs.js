@@ -100,6 +100,8 @@ function beranda(req, res) {
   <div class="s-wadah">
     <h2 id="judul-produk">Produk Tersedia</h2>
     <p class="s-lead">Obat bebas, vitamin, herbal, perawatan ibu dan bayi, serta alat kesehatan. Obat keras hanya dilayani dengan resep dokter.</p>
+    <details class="s-produk-filter"${q || kat ? ' open' : ''}>
+      <summary>Filter produk</summary>
     <form class="s-cari" method="get" action="/#produk" role="search">
       <label class="sr" for="cari">Cari produk</label><input id="cari" type="search" name="q" value="${esc(q)}" placeholder="Cari produk, misalnya vitamin C">
       ${kat ? `<input type="hidden" name="kategori" value="${kat}">` : ''}<button class="s-tombol s-tombol--primer" type="submit">Cari</button>
@@ -108,6 +110,7 @@ function beranda(req, res) {
       <a href="/#produk"${kat ? '' : ' aria-current="page"'}>Semua</a>
       ${kategori.map(([id, n]) => `<a href="/?kategori=${id}#produk"${kat === id ? ' aria-current="page"' : ''}>${esc(n)}</a>`).join('')}
     </nav>
+    </details>
     ${produk.length ? `<ul class="s-produk">${produk.map(p => `
       <li class="s-produk__kartu">
         <img src="${esc(gambarProduk(p))}" alt="" loading="lazy" width="400" height="400">

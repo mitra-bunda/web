@@ -310,3 +310,6 @@
 .adm-isi :is(.grafik,.chart,canvas,svg){max-width:100%}
 .adm-isi :is(.grafik,.chart){min-width:0}
 @media(max-width:767px){.adm-isi :is(.tabel-wrap,.table-wrap,.table-responsive){margin-inline:-4px;padding-inline:4px}}
+
+.adm-filter-produk { margin-block: 16px; }
+.adm-filter-produk > summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }

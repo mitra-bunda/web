@@ -113,6 +113,8 @@ function daftar(req, res, sesi) {
       </div>
     </div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}
+    <details class="adm-filter-produk"${q || kat || saring || visibilitas ? ' open' : ''}>
+      <summary>Filter produk</summary>
     <form class="adm-panel saringan saringan-produk" method="get" action="/admin/produk" role="search">
       <label class="medan medan--cari"><span class="sr">Cari produk</span>${ikon('search')}<input type="search" name="q" value="${esc(q)}" placeholder="Cari nama atau kode produk" autocomplete="off"></label>
       <label class="medan"><span class="sr">Kategori</span><select name="kategori"><option value="">Semua Kategori</option>${kategori.map(k => `<option value="${k.id}"${k.id === kat ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>
@@ -124,6 +126,7 @@ function daftar(req, res, sesi) {
       </select></label>
       <button class="tombol tombol--sekunder" type="submit">Terapkan</button>
     </form>
+    </details>
     <section class="adm-panel">
       ${baris.length ? `<ul class="daftar-produk">${kartu}</ul>` : `
       <div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${q || kat || saring || visibilitas ? 'Produk tidak ditemukan' : 'Belum ada produk'}</h3>

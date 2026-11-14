@@ -374,3 +374,6 @@ a{color:var(--warna-tautan)}
   html{scroll-behavior:auto}
   .s-hero *, .s-bagian *, .s-kaki *, .s-hero *::before,.s-bagian *::before,.s-hero *::after,.s-bagian *::after{animation:none!important;transition:none!important}
 }
+
+.s-produk-filter { margin-block: 16px; }
+.s-produk-filter > summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }
