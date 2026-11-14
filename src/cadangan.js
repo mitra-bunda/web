@@ -6,6 +6,8 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
 const { db, pengaturan, setelPengaturan } = require('./db');
 
 const env = (k) => String(process.env[k] || '').trim();
@@ -16,7 +18,15 @@ function buatSalinan() {
   const f = path.join(os.tmpdir(), `mitra-bunda-${stempel()}-${process.pid}.db`);
   try { fs.unlinkSync(f); } catch {}
   db.prepare('VACUUM INTO ?').run(f);
-  return f;
+  try {
+    const salinan = new DatabaseSync(f);
+    try {
+      const hasil = salinan.prepare('PRAGMA integrity_check').all();
+      const fk = salinan.prepare('PRAGMA foreign_key_check').all();
+      if (hasil.length !== 1 || hasil[0].integrity_check !== 'ok' || fk.length) throw new Error('Integritas salinan SQLite gagal.');
+    } finally { salinan.close(); }
+    return f;
+  } catch (e) { try { fs.unlinkSync(f); } catch {} throw e; }
 }
 
 async function tokenAkses() {
@@ -34,8 +44,9 @@ async function unggahDrive() {
   const f = buatSalinan();
   try {
     const isi = fs.readFileSync(f);
+    const checksum = crypto.createHash('sha256').update(isi).digest('hex');
     const nama = path.basename(f).replace(`-${process.pid}`, '');
-    const meta = { name: nama, mimeType: 'application/x-sqlite3', ...(env('GDRIVE_FOLDER_ID') ? { parents: [env('GDRIVE_FOLDER_ID')] } : {}) };
+    const meta = { name: nama, mimeType: 'application/x-sqlite3', description: `sha256:${checksum}; bytes:${isi.length}`, appProperties: { sha256: checksum, bytes: String(isi.length) }, ...(env('GDRIVE_FOLDER_ID') ? { parents: [env('GDRIVE_FOLDER_ID')] } : {}) };
     const batas = 'mb' + Date.now().toString(36);
     const tubuh = Buffer.concat([
       Buffer.from(`--${batas}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${batas}\r\nContent-Type: application/octet-stream\r\n\r\n`),
@@ -45,10 +56,14 @@ async function unggahDrive() {
       method: 'POST', headers: { Authorization: 'Bearer ' + await tokenAkses(), 'Content-Type': `multipart/related; boundary=${batas}` }, body: tubuh,
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(`Unggah ke Google Drive gagal (${r.status}${j.error?.message ? ': ' + j.error.message : ''}).`);
+    if (!r.ok || typeof j.id !== 'string' || !j.id.trim() || typeof j.name !== 'string' || !j.name.trim()) throw new Error(`Konfirmasi unggah Google Drive tidak sah (${r.status}).`);
+    if (j.size !== undefined && Number(j.size) !== isi.length) throw new Error('Ukuran unggahan Google Drive tidak cocok.');
+    // Simpan tanda terima sebelum status: kegagalan metadata lokal tidak membatalkan objek yang sudah diterima Drive.
+    const hasil = { id: j.id, name: j.name, bytes: isi.length, sha256: checksum, waktu: new Date().toISOString() };
+    setelPengaturan('cadangan.tanda_terima', JSON.stringify(hasil));
     catat('berhasil', `${j.name} (${Math.round(isi.length / 1024)} KB)`);
-    return j;
-  } catch (e) { catat('gagal', e.message); throw e; } finally { try { fs.unlinkSync(f); } catch {} }
+    return hasil;
+  } catch (e) { try { catat('gagal', e.message); } catch {} throw e; } finally { try { fs.unlinkSync(f); } catch {} }
 }
 
 function catat(status, pesan) {
@@ -66,8 +81,9 @@ function mulaiJadwal() {
     if (sedangBerjalan || wib.getUTCHours() < jam || pengaturan('cadangan.tanggal', '') === tgl) return;
     sedangBerjalan = true;
     try {
-      await unggahDrive();
-      // Catat tanggal hanya setelah unggah berhasil. Kegagalan akan dicoba kembali pada pemeriksaan berikutnya.
+      const tandaTerima = (() => { try { return JSON.parse(pengaturan('cadangan.tanda_terima', 'null')); } catch { return null; } })();
+      if (!tandaTerima || !tandaTerima.waktu || new Date(new Date(tandaTerima.waktu).getTime() + 7 * 3600e3).toISOString().slice(0, 10) !== tgl) await unggahDrive();
+      // Retry penulisan tanggal tanpa upload ulang jika tanda terima sebelumnya sudah tersimpan.
       setelPengaturan('cadangan.tanggal', tgl);
     } catch {
       // Status kegagalan sudah dicatat oleh unggahDrive; jangan tampilkan secret ke log.
