@@ -104,3 +104,20 @@ test('surat pesanan reguler & prekursor, kartu stok saldo cocok', async () => {
   const d = await (await minta(r.headers.get('location'), { headers: { cookie: kuki } })).text();
   assert.match(d, /SURAT PESANAN PREKURSOR FARMASI/); assert.match(d, /Dua/); assert.match(d, /SP-PREK/);
 });
+
+test('pembelian tanpa nomor faktur Supplier memakai nomor internal unik', async () => {
+  const { kuki, csrf } = await masuk();
+  const id = produk('Barang Pembelian Tanpa Faktur');
+  const b = new URLSearchParams({
+    _csrf: csrf, pemasok_baru: 'Supplier Tanpa Faktur Uji', tanggal: hariIni(),
+    no_faktur: '', cara_bayar: 'tunai', mode_ppn: 'termasuk',
+  });
+  b.append('produk_id[]', String(id));
+  b.append('jumlah[]', '2');
+  b.append('harga[]', '1000');
+  const res = await minta('/admin/pembelian/baru', { method: 'POST', body: b, headers: { cookie: kuki } });
+  assert.strictEqual(res.status, 303, await res.text());
+  const pembelian = db.prepare('SELECT no_faktur FROM pembelian ORDER BY id DESC LIMIT 1').get();
+  assert.match(pembelian.no_faktur, /^INT-[a-f0-9]{24}$/);
+  seimbang();
+});
