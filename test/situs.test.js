@@ -29,3 +29,12 @@ test('impor katalog, situs publik menampilkan produk bebas saja, toggle tampil',
   // foto produk tersembunyi tidak bisa diakses publik
   assert.strictEqual((await minta(`/gambar/produk/${id}`)).status, 404);
 });
+
+test('hero publik memakai logo resmi dan kontrol jeda animasi', async () => {
+  const h = await (await minta('/')).text();
+  assert.match(h, /Apotek untuk Kebutuhan Kesehatan Keluarga/);
+  assert.match(h, /logo-hero-resmi\.png/);
+  assert.match(h, /hero-apoteker\.webp/);
+  assert.match(h, /data-jeda-gerak/);
+  assert.match(h, /href="#layanan">Lihat Layanan/);
+});
