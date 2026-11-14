@@ -62,6 +62,13 @@ function daftar(req, res, sesi) {
   const q = String(req.query.get('q') || '').trim();
   const kat = Number(req.query.get('kategori')) || 0;
   const saring = req.query.get('saring') || '';
+  const pilihanVisibilitas = req.query.get('visibilitas');
+  const visibilitas = ['ditampilkan', 'disembunyikan'].includes(pilihanVisibilitas) ? pilihanVisibilitas : '';
+  const filter = new URLSearchParams();
+  if (q) filter.set('q', q);
+  if (kat) filter.set('kategori', kat);
+  if (saring) filter.set('saring', saring);
+  if (visibilitas) filter.set('visibilitas', visibilitas);
   let sql = SQL_DAFTAR; const arg = [];
   if (q) { sql += ' AND (p.nama LIKE ? OR p.kode LIKE ?)'; arg.push(`%${q}%`, `%${q}%`); }
   if (kat) { sql += ' AND p.kategori_id = ?'; arg.push(kat); }
@@ -69,6 +76,9 @@ function daftar(req, res, sesi) {
   let baris = db.prepare(sql).all(...arg);
   if (saring === 'tipis') baris = baris.filter(p => p.stok <= p.stok_minimum);
   if (saring === 'ed') baris = baris.filter(p => status(p).some(t => t[0] === 'ed' || t[1] === 'Ada batch kedaluwarsa'));
+  if (visibilitas) {
+    baris = baris.filter(p => Boolean(p.tampil && bolehTampil(p)) === (visibilitas === 'ditampilkan'));
+  }
   const kategori = db.prepare('SELECT * FROM kategori ORDER BY nama').all();
   const pesan = req.query.get('pesan');
 
@@ -82,7 +92,7 @@ function daftar(req, res, sesi) {
       </span>
       <span class="produk__angka"><strong>${rupiah(p.harga_jual)}</strong><small>Stok ${p.stok} ${esc(p.satuan)}</small></span>
  <span class="produk__aksi">
-        ${bolehTampil(p) ? `<form method="post" action="/admin/produk/${p.id}/tampil"><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><button class="tombol tombol--sekunder tombol--kecil" type="submit" aria-pressed="${p.tampil ? 'true' : 'false'}">${p.tampil ? 'Sembunyikan' : 'Tampilkan'}</button></form>` : ''}
+        ${bolehTampil(p) ? `<form method="post" action="/admin/produk/${p.id}/tampil"><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="filter" value="${esc(filter.toString())}"><button class="tombol tombol--sekunder tombol--kecil" type="submit" aria-pressed="${p.tampil ? 'true' : 'false'}">${p.tampil ? 'Sembunyikan' : 'Tampilkan'}</button></form>` : ''}
         <a class="adm-kotak" href="/admin/produk/${p.id}" aria-label="Ubah ${esc(p.nama)}">${ikon('edit')}</a>
         <form method="post" action="/admin/produk/${p.id}/hapus" data-konfirmasi="Hapus produk ${esc(p.nama)}? Riwayat transaksinya tetap tersimpan.">
           <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
@@ -101,16 +111,21 @@ function daftar(req, res, sesi) {
       </div>
     </div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}
-    <form class="adm-panel saringan" method="get" action="/admin/produk" role="search">
+    <form class="adm-panel saringan saringan-produk" method="get" action="/admin/produk" role="search">
       <label class="medan medan--cari"><span class="sr">Cari produk</span>${ikon('search')}<input type="search" name="q" value="${esc(q)}" placeholder="Cari nama atau kode produk" autocomplete="off"></label>
       <label class="medan"><span class="sr">Kategori</span><select name="kategori"><option value="">Semua Kategori</option>${kategori.map(k => `<option value="${k.id}"${k.id === kat ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>
       <label class="medan"><span class="sr">Saring</span><select name="saring"><option value="">Semua Stok</option><option value="tipis"${saring === 'tipis' ? ' selected' : ''}>Stok Menipis</option><option value="ed"${saring === 'ed' ? ' selected' : ''}>Hampir Kedaluwarsa</option></select></label>
+      <label class="medan"><span class="sr">Status Tampil di Situs</span><select name="visibilitas">
+        <option value="">Semua Status Situs</option>
+        <option value="ditampilkan"${visibilitas === 'ditampilkan' ? ' selected' : ''}>Ditampilkan</option>
+        <option value="disembunyikan"${visibilitas === 'disembunyikan' ? ' selected' : ''}>Disembunyikan</option>
+      </select></label>
       <button class="tombol tombol--sekunder" type="submit">Terapkan</button>
     </form>
     <section class="adm-panel">
       ${baris.length ? `<ul class="daftar-produk">${kartu}</ul>` : `
-      <div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${q || kat || saring ? 'Produk tidak ditemukan' : 'Belum ada produk'}</h3>
-      <p>${q || kat || saring ? 'Ubah kata kunci atau saringan.' : 'Tambahkan produk pertama beserta foto, harga, dan stok awalnya.'}</p>
+      <div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${q || kat || saring || visibilitas ? 'Produk tidak ditemukan' : 'Belum ada produk'}</h3>
+      <p>${q || kat || saring || visibilitas ? 'Ubah kata kunci atau saringan.' : 'Tambahkan produk pertama beserta foto, harga, dan stok awalnya.'}</p>
       <a class="tombol tombol--primer" href="/admin/produk/baru">Tambah Produk</a></div>`}
     </section>
     <button class="fab produk-ke-atas" type="button" aria-label="Kembali ke Atas" title="Kembali ke Atas" hidden>${ikon('down')}</button>`;
@@ -242,7 +257,14 @@ function tampil(req, res, sesi, id) {
   db.prepare('UPDATE produk SET tampil = 1 - tampil WHERE id = ?').run(id);
   log(sesi.pengguna.id, 'produk.tampil', { id });
   const p = db.prepare('SELECT nama, tampil FROM produk WHERE id = ?').get(id);
-  res.alih('/admin/produk?pesan=' + encodeURIComponent(p ? `${p.nama} ${p.tampil ? 'ditampilkan di' : 'disembunyikan dari'} situs.` : 'Produk tidak ditemukan.'));
+  const kiriman = new URLSearchParams(req.form.kolom.filter || '');
+  const kembali = new URLSearchParams();
+  for (const nama of ['q', 'kategori', 'saring', 'visibilitas']) {
+    const nilai = kiriman.get(nama);
+    if (nilai) kembali.set(nama, nilai);
+  }
+  kembali.set('pesan', p ? `${p.nama} ${p.tampil ? 'ditampilkan di' : 'disembunyikan dari'} situs.` : 'Produk tidak ditemukan.');
+  res.alih('/admin/produk?' + kembali);
 }
 
 function imporKatalog(req, res, sesi) {

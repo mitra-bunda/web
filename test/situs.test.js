@@ -38,3 +38,30 @@ test('hero publik memakai logo resmi dan kontrol jeda animasi', async () => {
   assert.match(h, /data-jeda-gerak/);
   assert.match(h, /href="#layanan">Lihat Layanan/);
 });
+
+test('daftar Produk menyaring visibilitas publik dan mempertahankan filter setelah perubahan', async () => {
+  const { kuki, csrf } = await masuk();
+  const headers = { cookie: kuki };
+  const buat = db.prepare('INSERT INTO produk (nama, golongan, tampil) VALUES (?, ?, ?)');
+  const id = buat.run('Visibilitas Uji A', 'bebas', 1).lastInsertRowid;
+  buat.run('Visibilitas Uji B', 'bebas', 0);
+  buat.run('Visibilitas Uji C', 'keras', 1);
+  const query = 'q=Visibilitas+Uji&saring=tipis&visibilitas=';
+  const ambil = async (status) => (await minta('/admin/produk?' + query + status, { headers })).text();
+  const publik = await ambil('ditampilkan');
+  assert.match(publik, /Visibilitas Uji A/);
+  assert.doesNotMatch(publik, /Visibilitas Uji [BC]/);
+  const tersembunyi = await ambil('disembunyikan');
+  assert.match(tersembunyi, /Visibilitas Uji B/);
+  assert.match(tersembunyi, /Visibilitas Uji C/);
+  assert.doesNotMatch(tersembunyi, /Visibilitas Uji A/);
+  const respons = await minta(`/admin/produk/${id}/tampil`, {
+    method: 'POST', headers, body: form({ _csrf: csrf, filter: query + 'ditampilkan' }),
+  });
+  assert.strictEqual(respons.status, 303);
+  const kembali = new URL(respons.headers.get('location'), 'http://localhost');
+  assert.strictEqual(kembali.searchParams.get('visibilitas'), 'ditampilkan');
+  assert.strictEqual(kembali.searchParams.get('saring'), 'tipis');
+  assert.strictEqual(kembali.searchParams.get('q'), 'Visibilitas Uji');
+  assert.match(await ambil('ditampilkan'), /Produk tidak ditemukan/);
+});
