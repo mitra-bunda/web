@@ -16,3 +16,16 @@ test('alokasi menolak angka negatif, pecahan, tidak aman, dan bobot kosong', () 
   ]) assert.throws(() => alokasi(total, bobot), /Alokasi biaya/);
   assert.throws(() => alokasi(1, [0, 0]), /nilai pembelian positif/);
 });
+
+test('alokasi mempertahankan presisi untuk bobot besar dan urutan seri', () => {
+  const besar = Number.MAX_SAFE_INTEGER;
+  assert.deepEqual(alokasi(3, [besar, besar]), [2, 1]);
+  assert.deepEqual(alokasi(1, [1, 1, 1]), [1, 0, 0]);
+  assert.deepEqual(alokasi(7, [0, 3, 4]), [0, 3, 4]);
+});
+
+test('alokasi menolak bobot non-array dan nilai tidak terbatas', () => {
+  assert.throws(() => alokasi(1, null), /Alokasi biaya/);
+  assert.throws(() => alokasi(Infinity, [1]), /Alokasi biaya/);
+  assert.throws(() => alokasi(1, [Infinity]), /Alokasi biaya/);
+});
