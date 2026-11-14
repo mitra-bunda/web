@@ -46,7 +46,7 @@
 .adm-kotak .titik{top:8px;right:9px;box-shadow:0 0 0 2px var(--adm-panel)}
 .adm-pilih{display:none;align-items:center;gap:10px;height:var(--sentuh-min);padding:0 12px 0 16px;border:1px solid var(--adm-garis);border-radius:14px;background:var(--adm-panel);color:var(--adm-teks);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
 .adm-pilih svg{width:14px;height:14px;opacity:.6}
-.adm-merek-hp{display:flex;min-height:var(--sentuh-min);min-width:var(--sentuh-min);align-items:center;gap:8px;font-weight:800;color:var(--adm-teks);text-decoration:none;min-width:0}
+.adm-merek-hp{display:flex;min-height:var(--sentuh-min);min-width:var(--sentuh-min);align-items:center;gap:8px;font-weight:800;color:var(--adm-teks);text-decoration:none;justify-content:center}
 .adm-merek-hp img{width:30px;height:30px}
 .adm-merek-hp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adm-kanan-atas{margin-left:auto;display:flex;align-items:center;gap:8px}
