@@ -101,8 +101,19 @@ r.post('/admin/penjualan/:id/pihak', (req, res, sesi, p) => penjualan.simpanPiha
 r.get('/admin/kontak', (req, res, sesi) => kontak.halamanKontak(req, res, sesi));
 r.post('/admin/kontak', (req, res, sesi) => kontak.simpanKontak(req, res, sesi));
 
+const keuangan = require('./rute/keuangan');
+const akuntansi = require('./rute/akuntansi');
+r.get('/admin/keuangan', (req, res, sesi) => keuangan.daftar(req, res, sesi));
+r.get('/admin/keuangan/ekspor.csv', (req, res, sesi) => keuangan.daftar(req, res, sesi, true));
+r.get('/admin/keuangan/baru', (req, res, sesi) => keuangan.formulir(req, res, sesi, { jenis: req.query.get('jenis') }));
+r.post('/admin/keuangan/baru', (req, res, sesi) => keuangan.simpan(req, res, sesi));
+r.get('/admin/keuangan/bukti/:id', (req, res, sesi, p) => keuangan.bukti(req, res, sesi, Number(p.id)));
+r.get('/admin/akuntansi', (req, res, sesi) => akuntansi.tampil(req, res, sesi));
+r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan));
+r.get('/admin/akuntansi/:laporan/ekspor.csv', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan, true));
+
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
-const SEGERA = { invoice: 'Invoice', keuangan: 'Keuangan', akuntansi: 'Akuntansi' };
+const SEGERA = { invoice: 'Invoice' };
 r.get('/admin/:modul', (req, res, sesi, p) => {
   if (!SEGERA[p.modul]) return null;
   res.html(halaman({ judul: SEGERA[p.modul], kini: '/admin/' + p.modul, sesi, isi: `
@@ -157,6 +168,6 @@ const server = http.createServer(async (req, res) => {
 
 auth.siapkanPemilik();
 pengaturan.siapkanTtd();
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT || 3000);
 server.listen(PORT, () => console.log(`Mitra Bunda berjalan di port ${PORT}`));
 module.exports = server;

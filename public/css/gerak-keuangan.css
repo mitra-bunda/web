@@ -1,0 +1,51 @@
+/* Filter dan navigasi laporan langsung menampilkan hasil. */
+.adm-isi.masuk > * {
+  animation: none;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .adm-isi .tombol,
+  #dialog-konfirmasi .tombol {
+    transition: transform 120ms cubic-bezier(.215, .61, .355, 1);
+  }
+
+  .adm-isi .tombol:active,
+  #dialog-konfirmasi .tombol:active {
+    transform: scale(.97);
+  }
+
+  #dialog-konfirmasi[open] {
+    animation: dialog-keuangan 200ms cubic-bezier(.215, .61, .355, 1);
+  }
+
+  #dialog-konfirmasi[open]::backdrop {
+    animation: tirai-keuangan 200ms cubic-bezier(.215, .61, .355, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-isi .tombol,
+  #dialog-konfirmasi .tombol {
+    transition: none;
+  }
+
+  .adm-isi .tombol:active,
+  #dialog-konfirmasi .tombol:active {
+    transform: none;
+  }
+
+  #dialog-konfirmasi[open],
+  #dialog-konfirmasi[open]::backdrop {
+    animation: none;
+  }
+}
+
+@keyframes dialog-keuangan {
+  from { opacity: 0; transform: scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tirai-keuangan {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
