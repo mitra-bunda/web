@@ -55,7 +55,7 @@ test('fixture transaksi sintetis tetap identik setelah VACUUM INTO dan restore',
     fs.copyFileSync(backup, restore);
     const restored = new DatabaseSync(restore);
     try {
-      assert.deepEqual(restored.prepare('PRAGMA integrity_check').all(), [{ integrity_check: 'ok' }]);
+      assert.deepEqual(restored.prepare('PRAGMA integrity_check').all().map(row => row.integrity_check), ['ok']);
       assert.deepEqual(restored.prepare('PRAGMA foreign_key_check').all(), []);
       assert.equal(crypto.createHash('sha256').update(fs.readFileSync(restore)).digest('hex'), checksum);
       assert.deepEqual(dump(restored), sebelum);
