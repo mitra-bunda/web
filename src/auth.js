@@ -61,10 +61,10 @@ function masuk(email, sandi, ip) {
 
 function ambilSesi(id) {
   if (!id) return null;
-  const s = db.prepare(`SELECT s.id, s.csrf, s.kedaluwarsa, p.id pid, p.nama, p.email, p.peran
+  const s = db.prepare(`SELECT s.id, s.csrf, s.kedaluwarsa, s.uji, p.id pid, p.nama, p.email, p.peran
                         FROM sesi s JOIN pengguna p ON p.id = s.pengguna_id WHERE s.id = ? AND p.aktif = 1`).get(id);
   if (!s || s.kedaluwarsa < Date.now()) return null;
-  return { id: s.id, csrf: s.csrf, pengguna: { id: s.pid, nama: s.nama, email: s.email, peran: s.peran } };
+  return { id: s.id, csrf: s.csrf, uji: s.uji === 1, pengguna: { id: s.pid, nama: s.nama, email: s.email, peran: s.peran } };
 }
 function keluar(id) { db.prepare('DELETE FROM sesi WHERE id = ?').run(id); }
 

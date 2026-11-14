@@ -298,3 +298,10 @@
 
 .adm-filter-produk { margin-block: 16px; }
 .adm-filter-produk > summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }
+
+/* Mode Uji Coba: pita peringatan di panel admin dan tanda pada dokumen cetak */
+.pita-uji{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px;padding:12px 16px;border-radius:16px;background:var(--mb-pink-muda);border:2px dashed var(--mb-pink-tua);color:var(--mb-navy)}
+.pita-uji p{margin:0;flex:1 1 220px}
+.pita-uji .tombol{flex:0 0 auto}
+.tanda-uji{margin:0 0 12px;padding:10px 14px;border:2px dashed var(--mb-pink-tua);border-radius:10px;background:var(--mb-pink-muda);color:var(--mb-navy);font-weight:700;text-align:center}
+@media print{.tanda-uji{display:block!important;border-color:#000;background:none;color:#000}}
