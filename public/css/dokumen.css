@@ -26,11 +26,11 @@
 .dok--nota{max-width:380px;font-size:.875rem}
 @media (max-width:420px){.dok{padding:20px 14px;border-radius:0;box-shadow:none}.dok__tabel th,.dok__tabel td{padding:6px 3px}}
 @media print{
-  @page{margin:12mm}
+  @page{size:A4 portrait;margin:12mm}
   body{background:#fff!important}
   .dok-bilah{display:none}
   .dok{box-shadow:none;margin:0;padding:0;max-width:none}
-  .dok--nota{max-width:80mm}
+  .dok--nota{max-width:none;font-size:inherit}
 }
 @media screen and (max-width:380px){
   .dok{font-size:.8125rem}
@@ -54,3 +54,16 @@
 .dok--lebar{max-width:900px}
 .dok__gulir{overflow-x:auto}
 @media screen and (max-width:380px){.dok--lebar .dok__tabel th:nth-child(3),.dok--lebar .dok__tabel td:nth-child(3){display:table-cell}}
+/* etiket: beberapa label per lembar A4 */
+.etiket-lembar{display:grid;grid-template-columns:repeat(auto-fill,minmax(88mm,1fr));gap:6mm;max-width:190mm;margin:0 auto 24px}
+.etiket{border:2px solid #0B3D91;border-radius:8px;padding:10px 12px;background:#fff;color:#111827;font-size:.875rem;break-inside:avoid;display:grid;gap:4px}
+.etiket--luar{border-color:#0D6EFD;background:#E6F3FF}
+.etiket__kop{display:flex;gap:8px;align-items:center;border-bottom:1px solid currentColor;padding-bottom:4px}
+.etiket__kop img{width:28px;height:28px}
+.etiket__kop b{color:#0B3D91}
+.etiket__aturan{font-size:1.0625rem;font-weight:800;text-align:center;margin:4px 0}
+.etiket__jenis{font-weight:800;text-align:center;letter-spacing:.06em}
+@media print{.etiket--luar{background:#E6F3FF!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.dok__resep{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
+.dok__resep li{position:relative;padding:8px 48px 8px 0;border-bottom:1px dashed #9CA3AF}
+.dok__resep em{position:absolute;right:0;top:8px;font-weight:700;font-style:italic}

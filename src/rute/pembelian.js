@@ -234,7 +234,8 @@ function rincian(req, res, sesi, id) {
   const [k, t] = statusBayar(b);
   const pesan = req.query.get('pesan'), galat = req.query.get('galat');
   const isi = `
-    <div class="adm-judul"><h1>${esc(b.pemasok)} <span>${esc(b.no_faktur)}</span></h1><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a></div>
+    <div class="adm-judul"><h1>${esc(b.pemasok)} <span>${esc(b.no_faktur)}</span></h1><div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/pembelian/${b.id}/retur">Retur ke Supplier</a><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a></div></div>
+    ${(() => { const rr = db.prepare('SELECT id, nomor, tanggal, total FROM retur_pemasok WHERE pembelian_id = ? ORDER BY id').all(b.id); return rr.length ? `<p class="pemberitahuan">Retur: ${rr.map(x => `<a href="/admin/retur/${x.id}/cetak">${esc(x.nomor)}</a> (${tgl(x.tanggal)}, ${rupiah(x.total)})`).join(', ')}</p>` : ''; })()}
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <div class="stat3">
       <section class="adm-panel adm-stat"><span>Total Faktur</span><b>${rupiah(b.total)}</b><small>${tgl(b.tanggal)} · ${LABEL_BAYAR[b.cara_bayar]}</small></section>

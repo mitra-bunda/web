@@ -151,7 +151,9 @@ function kartuStok(req, res, sesi, id) {
       FROM titipan_retur r JOIN batch b ON b.id = r.batch_id WHERE r.produk_id = ?
     UNION ALL SELECT o.dibuat, o.tanggal, CASE o.jenis WHEN 'musnah' THEN 'Pemusnahan ' ELSE 'Stok opname ' END || o.nomor, b.no_batch, b.kedaluwarsa, MAX(x.selisih, 0), MAX(-x.selisih, 0)
       FROM opname_baris x JOIN opname o ON o.id = x.opname_id JOIN batch b ON b.id = x.batch_id WHERE x.produk_id = ? AND x.selisih <> 0
-    ORDER BY 1`).all(id, id, id, id, id, id, id);
+    UNION ALL SELECT r.dibuat, r.tanggal, 'Retur ke Supplier ' || r.nomor, b.no_batch, b.kedaluwarsa, 0, x.jumlah
+      FROM retur_pemasok_baris x JOIN retur_pemasok r ON r.id = x.retur_id JOIN batch b ON b.id = x.batch_id WHERE x.produk_id = ?
+    ORDER BY 1`).all(id, id, id, id, id, id, id, id);
   let saldo = 0;
   const baris = m.map(x => { saldo += x.masuk - x.keluar; return { ...x, saldo }; });
   const sistem = db.prepare('SELECT COALESCE(SUM(jumlah),0) n FROM batch WHERE produk_id = ?').get(id).n;

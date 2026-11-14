@@ -130,7 +130,7 @@ function rincian(req, res, sesi, id) {
       <p class="petunjuk">${tgl(v.tanggal)}${v.jatuh_tempo ? ' · Jatuh tempo ' + tgl(v.jatuh_tempo) : ''}</p>
       <ul class="daftar-produk">${v.baris.map(b => `<li class="produk produk--tanpa-foto"><span class="produk__teks"><b>${esc(b.keterangan)}</b><small>${b.jumlah} × ${rupiah(b.harga)}</small></span><span class="produk__angka"><strong>${rupiah(b.jumlah * b.harga)}</strong></span></li>`).join('')}</ul>
       <p><b>Total ${rupiah(v.total)}</b> · Terbayar ${rupiah(v.terbayar)}</p>
-      ${bayar.length ? `<p class="petunjuk">Pembayaran: ${bayar.map(b => `${tgl(b.tanggal)} ${rupiah(b.jumlah)} (${esc(b.cara)})`).join(', ')}</p>` : ''}</section>
+      ${bayar.length ? `<ul class="daftar-produk">${bayar.map((b, i) => `<li class="produk produk--tanpa-foto"><span class="produk__teks"><b>Pembayaran ${i + 1}</b><small>${tgl(b.tanggal)} · ${esc(b.cara)}</small></span><span class="produk__angka"><strong>${rupiah(b.jumlah)}</strong><a class="tautan-kecil" href="/admin/invoice/${v.id}/kuitansi/${b.id}">Kuitansi</a></span></li>`).join('')}</ul>` : ''}</section>
     ${!v.batal && sisa > 0 ? `<form method="post" action="/admin/invoice/${v.id}/bayar" class="adm-panel formulir" data-konfirmasi="Catat pembayaran invoice ini?">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><h2>Catat Pembayaran</h2>
       <div class="baris-2"><label class="medan"><span>Tanggal</span><input type="date" name="tanggal" value="${hariIni()}" required></label>
@@ -204,4 +204,28 @@ function cetak(req, res, sesi, id) {
     <script src="/aset/js/cetak.js"></script>`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">' }));
 }
 
-module.exports = { daftar, formBaru, simpan, rincian, bayar, batal, cetak };
+function kuitansi(req, res, sesi, id, bid) {
+  const v = ambil(id);
+  const bayar = v && db.prepare('SELECT * FROM invoice_manual_bayar WHERE id = ? AND invoice_id = ?').get(bid, id);
+  if (!bayar) return res.alih(`/admin/invoice/${id}`);
+  const ke = db.prepare('SELECT COUNT(*) n FROM invoice_manual_bayar WHERE invoice_id = ? AND id <= ?').get(id, bid).n;
+  const sampai = db.prepare('SELECT COALESCE(SUM(jumlah),0) n FROM invoice_manual_bayar WHERE invoice_id = ? AND id <= ?').get(id, bid).n;
+  const P = profil();
+  const tubuh = `<header class="dok__kop"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(P.nama)}</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.telepon ? `<span>Telp. ${esc(P.telepon)}</span>` : ''}</div></header>
+    <h1>KUITANSI</h1><p class="dok__nomor">No. ${esc(v.nomor)}/K${ke}</p>
+    <dl class="dok__kuitansi"><dt>Telah Terima dari</dt><dd>${esc(v.pihak)}${v.alamat ? `<br><small>${esc(v.alamat)}</small>` : ''}</dd>
+      <dt>Uang Sejumlah</dt><dd>${esc(terbilang(bayar.jumlah))}</dd>
+      <dt>Untuk Pembayaran</dt><dd>${sampai >= v.total ? 'Pelunasan' : `Cicilan ke-${ke}`} Invoice ${esc(v.nomor)} tanggal ${tgl(v.tanggal)}</dd>
+      <dt>Cara Bayar</dt><dd>${esc({ tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS' }[bayar.cara])}</dd>
+      <dt>Sisa Tagihan</dt><dd>${rupiah(Math.max(0, v.total - sampai))}</dd></dl>
+    <p class="dok__nominal">${rupiah(bayar.jumlah)}</p>
+    <div class="dok__ttd"><span>Jakarta, ${tgl(bayar.tanggal)}</span><span>Penerima,</span>
+      <span class="dok__ttd-ruang">${P.ttd ? `<img src="/foto/${esc(P.ttd)}" alt="Tanda tangan ${esc(P.apoteker)}">` : ''}</span>
+      <span class="dok__ttd-nama">${esc(P.apoteker || P.nama)}</span></div>
+    <p class="dok__kecil">Penjual bukan Pengusaha Kena Pajak sehingga tidak memungut PPN.</p>`;
+  res.html(halamanPolos({ judul: `Kuitansi ${v.nomor}`, isi: `
+    <div class="dok-bilah"><a class="tombol tombol--sekunder" href="/admin/invoice/${v.id}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+    <article class="dok dok--kuitansi">${tubuh}</article><script src="/aset/js/cetak.js"></script>`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">' }));
+}
+
+module.exports = { kuitansi, daftar, formBaru, simpan, rincian, bayar, batal, cetak };

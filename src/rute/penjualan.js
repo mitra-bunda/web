@@ -197,6 +197,9 @@ function rincian(req, res, sesi, id) {
         <a class="tombol tombol--primer" href="/admin/penjualan/${p.id}/nota">Nota</a>
         <a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}/invoice">Invoice</a>
         <a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}/kuitansi">Kuitansi</a>
+        <a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}/etiket">Etiket Obat</a>
+        ${p.resep ? `<a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}/salinan-resep">Salinan Resep</a>` : ''}
+        <a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}/surat-jalan">Surat Jalan</a>
       </div>
       <ul class="daftar-batch">${p.baris.map(b => `<li><b>${esc(b.nama)}</b><span>${b.jumlah} ${esc(b.satuan)} × ${rupiah(b.harga)}</span><span>Batch ${esc(b.batch)}</span><strong>${rupiah(b.jumlah * b.harga)}</strong></li>`).join('')}</ul>
       ${p.diskon ? `<p class="petunjuk">Diskon ${rupiah(p.diskon)}</p>` : ''}
@@ -332,7 +335,7 @@ function riwayat(req, res, sesi) {
   const isi = `
     <div class="adm-judul"><h1>Riwayat Penjualan</h1><a class="tombol tombol--primer" href="/admin/penjualan">${ikon('plus')}Transaksi Baru</a></div>
     <form class="adm-panel saringan saringan--tanggal" method="get"><label class="medan"><span>Tanggal</span><input type="date" name="tanggal" value="${tanggal}" max="${hariIni()}"></label><button class="tombol tombol--sekunder" type="submit">Tampilkan</button></form>
-    <nav class="tab" aria-label="Penjualan"><a href="/admin/penjualan/riwayat" aria-current="page">Transaksi</a><a href="/admin/penjualan/resep">Buku Resep</a><a href="/admin/invoice">Invoice Manual</a></nav>
+    <nav class="tab" aria-label="Penjualan"><a href="/admin/penjualan/riwayat" aria-current="page">Transaksi</a><a href="/admin/penjualan/resep">Buku Resep</a><a href="/admin/penjualan/kepatuhan">Prekursor dan Obat Keras</a><a href="/admin/invoice">Invoice Manual</a></nav>
     <div class="stat3">
       <section class="adm-panel adm-stat"><span>Omzet ${tgl(tanggal)}</span><b>${rupiah(jumlah())}</b><small>${sah.length} transaksi</small></section>
       <section class="adm-panel adm-stat"><span>Tunai</span><b>${rupiah(jumlah('tunai'))}</b></section>
@@ -353,7 +356,7 @@ function bukuResep(req, res, sesi) {
     FROM resep r JOIN penjualan p ON p.id = r.penjualan_id ORDER BY p.tanggal DESC, p.id DESC LIMIT 300`).all();
   const isi = `
     <div class="adm-judul"><h1>Buku Resep</h1><a class="tombol tombol--sekunder" href="/admin/penjualan/resep.csv">Ekspor Excel</a></div>
-    <nav class="tab" aria-label="Penjualan"><a href="/admin/penjualan/riwayat">Transaksi</a><a href="/admin/penjualan/resep" aria-current="page">Buku Resep</a><a href="/admin/invoice">Invoice Manual</a></nav>
+    <nav class="tab" aria-label="Penjualan"><a href="/admin/penjualan/riwayat">Transaksi</a><a href="/admin/penjualan/resep" aria-current="page">Buku Resep</a><a href="/admin/penjualan/kepatuhan">Prekursor dan Obat Keras</a><a href="/admin/invoice">Invoice Manual</a></nav>
     <section class="adm-panel">${baris.length ? `<ul class="daftar-produk">${baris.map(r => `
       <li class="produk produk--tanpa-foto"><span class="produk__teks"><a class="tautan-judul" href="/admin/penjualan/${r.pid}"><b>${esc(r.pasien)}</b></a>
         <small>dr. ${esc(r.dokter)} · resep ${tgl(r.tanggal_resep)} · ditebus ${tgl(r.tanggal)} · ${esc(r.nomor)}</small><small>${esc(r.obat || '')}</small>
@@ -421,4 +424,4 @@ function simpanTutup(req, res, sesi) {
   } catch (e) { tutup(req, res, sesi, e.message); }
 }
 
-module.exports = { simpanPihak, kasir, simpan, rincian, dokumen, batal, riwayat, bukuResep, resepCsv, tutup, simpanTutup, terbilang };
+module.exports = { ambil, simpanPihak, kasir, simpan, rincian, dokumen, batal, riwayat, bukuResep, resepCsv, tutup, simpanTutup, terbilang };

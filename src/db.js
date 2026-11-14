@@ -371,6 +371,39 @@ CREATE TABLE IF NOT EXISTS opname_baris (
   harga_beli INTEGER NOT NULL
 );
 
+-- Etiket obat dan surat jalan (Claude)
+CREATE TABLE IF NOT EXISTS etiket (
+  id INTEGER PRIMARY KEY,
+  penjualan_id INTEGER NOT NULL REFERENCES penjualan(id),
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  jenis TEXT NOT NULL CHECK (jenis IN ('dalam','luar')),
+  aturan TEXT NOT NULL,
+  keterangan TEXT,
+  UNIQUE (penjualan_id, produk_id)
+);
+
+-- Retur ke Supplier (Claude)
+CREATE TABLE IF NOT EXISTS retur_pemasok (
+  id INTEGER PRIMARY KEY,
+  nomor TEXT NOT NULL UNIQUE,
+  tanggal TEXT NOT NULL,
+  pembelian_id INTEGER NOT NULL REFERENCES pembelian(id),
+  penyelesaian TEXT NOT NULL CHECK (penyelesaian IN ('potong_utang','tunai','transfer')),
+  alasan TEXT NOT NULL,
+  total INTEGER NOT NULL,
+  jurnal_id INTEGER,
+  dibuat_oleh INTEGER,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS retur_pemasok_baris (
+  id INTEGER PRIMARY KEY,
+  retur_id INTEGER NOT NULL REFERENCES retur_pemasok(id),
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  batch_id INTEGER NOT NULL REFERENCES batch(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  harga INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,

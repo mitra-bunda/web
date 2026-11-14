@@ -12,7 +12,7 @@ const TANGGAL = 'substr(j.tanggal, 1, 10)';
 const NAMA = {
   'jurnal-umum': 'Jurnal Umum', 'buku-besar': 'Buku Besar', 'laba-rugi': 'Laporan Laba Rugi',
   neraca: 'Neraca', 'arus-kas': 'Laporan Arus Kas', calk: 'Catatan atas Laporan Keuangan',
-  margin: 'Margin Penjualan', 'peredaran-bruto': 'Rekap Peredaran Bruto Bulanan',
+  margin: 'Margin Penjualan', 'peredaran-bruto': 'Rekap Peredaran Bruto Bulanan', spt: 'Bahan SPT Tahunan',
 };
 const NILAI = [['Pos'], ['Jumlah (Rp)', 'rp']];
 const DATA_JURNAL = `FROM jurnal j JOIN jurnal_baris b ON b.jurnal_id = j.id JOIN akun a ON a.kode = b.akun_kode`;
@@ -234,15 +234,34 @@ function marginPenjualan({ awal, akhir }, kelompok) {
     catatan: 'Diskon nota dialokasikan berdasarkan nilai jual tiap baris. HPP memakai biaya historis saat penjualan. Transaksi batal dikeluarkan. Pengelompokan memakai kategori produk saat ini.' };
 }
 
+// Bahan SPT Tahunan orang pribadi: peredaran bruto dan perkiraan PPh final per bulan, harta dan utang per 31 Desember.
+function bahanSpt({ tahun }) {
+  const pb = peredaranBruto({ tahun });
+  const akhir = tahun + '-12-31' > hariIni() ? hariIni() : tahun + '-12-31';
+  const saldo = saldoAkun('0001-01-01', akhir).filter(a => a.saldo);
+  const harta = saldo.filter(a => a.jenis === 'aset'), utang = saldo.filter(a => a.jenis === 'liabilitas');
+  const baris = [
+    ...pb.baris.map(r => [`Peredaran bruto ${r[0]}`, r[5]]),
+    ['Jumlah peredaran bruto setahun', pb.total[5]],
+    ...pb.baris.filter(r => r[7]).map(r => [`Perkiraan PPh final ${r[0]}`, r[7]]),
+    ['Jumlah perkiraan PPh final setahun', pb.total[7]],
+    ...harta.map(a => [`Harta: ${a.nama} per ${akhir}`, a.saldo]),
+    ['Jumlah harta usaha', harta.reduce((n, a) => n + a.saldo, 0)],
+    ...utang.map(a => [`Utang: ${a.nama} per ${akhir}`, -a.saldo]),
+    ['Jumlah utang usaha', -utang.reduce((n, a) => n + a.saldo, 0)],
+  ];
+  return { kolom: NILAI, baris, catatan: 'Bahan pengisian SPT Tahunan PPh Orang Pribadi: lampiran peredaran bruto dan PPh final per bulan, serta daftar harta dan utang usaha. Harta dan utang pribadi di luar usaha apotek tidak tercatat di sini dan perlu ditambahkan sendiri. Angka PPh merupakan perkiraan; cocokkan dengan bukti setor.' };
+}
+
 const LAPORAN = {
   'jurnal-umum': jurnalUmum, 'buku-besar': bukuBesar, 'laba-rugi': labaRugi, neraca,
-  'arus-kas': arusKas, calk, margin: marginPenjualan, 'peredaran-bruto': peredaranBruto,
+  'arus-kas': arusKas, calk, margin: marginPenjualan, 'peredaran-bruto': peredaranBruto, spt: bahanSpt,
 };
 
 function tampil(req, res, sesi, nama = 'jurnal-umum', ekspor = false) {
   const judul = NAMA[nama];
   const jalur = DASAR + '/' + nama;
-  const pajak = nama === 'peredaran-bruto';
+  const pajak = nama === 'peredaran-bruto' || nama === 'spt';
   const p = pajak ? { tahun: req.query.get('tahun') ?? hariIni().slice(0, 4) } : laporan.periode(req.query);
   if (!Object.hasOwn(NAMA, nama) || !p || (pajak && !/^(?!0000)\d{4}$/.test(p.tahun))) {
     return res.html(halaman({ judul: 'Akuntansi', kini: DASAR, sesi, isi:
@@ -291,4 +310,4 @@ function tampil(req, res, sesi, nama = 'jurnal-umum', ekspor = false) {
   res.html(halaman({ judul, kini: DASAR, sesi, isi, kepala: laporan.KEPALA }));
 }
 
-module.exports = { tampil };
+module.exports = { tampil, peredaranBruto };

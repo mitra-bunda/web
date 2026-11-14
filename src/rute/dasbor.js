@@ -30,6 +30,11 @@ function perluTindakan(hari) {
   const ed = db.prepare(`SELECT COUNT(*) c, COALESCE(SUM(b.jumlah * b.harga_beli),0) n FROM batch b JOIN produk p ON p.id = b.produk_id
     WHERE p.konsinyasi = 0 AND b.jumlah > 0 AND b.kedaluwarsa IS NOT NULL AND b.kedaluwarsa < ?`).get(hari);
   if (ed.c) item.push({ telat: true, href: '/admin/opname/musnah', judul: 'Obat Kedaluwarsa', ket: `${ed.c} batch menunggu pemusnahan`, nilai: ed.n, ikon: 'clock' });
+  // Pengingat setor PPh final masa bulan lalu (batas tanggal 15). Selesai bila beban 5-205 sudah dijurnal bulan ini.
+  const lalu = new Date(Date.parse(hari.slice(0, 8) + '01T00:00:00Z') - 864e5).toISOString().slice(0, 7);
+  const pph = require('./akuntansi').peredaranBruto({ tahun: lalu.slice(0, 4) }).baris.find(r => r[0] === lalu)?.[7] || 0;
+  const sudah = db.prepare(`SELECT 1 FROM jurnal_baris jb JOIN jurnal j ON j.id = jb.jurnal_id WHERE jb.akun_kode = '5-205' AND jb.debit > 0 AND substr(j.tanggal, 1, 7) = ?`).get(hari.slice(0, 7));
+  if (pph > 0 && !sudah) item.push({ telat: hari.slice(8) > '15', href: '/admin/keuangan/baru', judul: `Setor PPh Final Masa ${lalu}`, ket: `Perkiraan PPh final 0,5%, batas setor tanggal 15. Catat sebagai biaya Beban pajak setelah disetor.`, nilai: pph, ikon: 'wallet' });
   const c = require('../cadangan').terakhir();
   if (c && c.status === 'gagal') item.push({ telat: true, href: '/admin/pengaturan/cadangan', judul: 'Cadangan Gagal', ket: 'Periksa pengaturan Google Drive.', nilai: null, ikon: 'gear' });
   return item.sort((a, b) => b.telat - a.telat);
