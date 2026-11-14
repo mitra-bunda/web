@@ -326,6 +326,16 @@ test('unggah bukti pesanan menolak akses Customer lain dan CSRF yang salah', asy
   assert.equal(db.prepare('SELECT status, bukti FROM pesanan_ambil WHERE id = ?').get(id).bukti, null);
   assert.equal((await unggah(pemilik, 'csrf-salah')).status, 403);
   assert.equal(db.prepare('SELECT status FROM pesanan_ambil WHERE id = ?').get(id).status, 'bayar');
+  const tidakValid = new FormData();
+  tidakValid.set('_csrf', pemilik.csrf);
+  tidakValid.set('id', String(id));
+  tidakValid.set('bukti', new Blob([Buffer.from('<script>alert(1)</script>')], { type: 'image/png' }), 'jahat.png');
+  assert.equal((await minta('/member/pesanan/bukti', { method: 'POST', headers: { cookie: pemilik.kuki }, body: tidakValid })).status, 303);
+  assert.equal(db.prepare('SELECT status FROM pesanan_ambil WHERE id = ?').get(id).status, 'bayar');
+  tidakValid.set('bukti', new Blob([Buffer.alloc(5 * 1024 * 1024 + 1)], { type: 'image/png' }), 'besar.png');
+  const terlaluBesar = await minta('/member/pesanan/bukti', { method: 'POST', headers: { cookie: pemilik.kuki }, body: tidakValid });
+  assert.notEqual(terlaluBesar.status, 200);
+  assert.equal(db.prepare('SELECT status FROM pesanan_ambil WHERE id = ?').get(id).status, 'bayar');
   assert.equal((await unggah(pemilik, pemilik.csrf)).status, 303);
   assert.equal(db.prepare('SELECT status FROM pesanan_ambil WHERE id = ?').get(id).status, 'periksa');
   assert.equal((await unggah(pemilik, pemilik.csrf)).status, 303);
