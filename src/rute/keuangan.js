@@ -12,6 +12,8 @@ const BEBAN = { '5-201': 'Gaji', '5-202': 'Sewa', '5-203': 'Listrik dan air', '5
 const JENIS = {
   biaya: 'Biaya operasional', modal: 'Setoran modal', prive: 'Prive', mutasi: 'Mutasi kas dan bank',
 };
+// Label tab memakai Title Case; nilai JENIS tetap dipakai sebagai kategori data.
+const judulTab = (t) => t.replace(/(^|\s)(\S)/g, (m, s, h) => s + h.toUpperCase()).replace(/ (Dan|Atau|Di|Ke|Dari|Untuk|Yang) /g, (m) => m.toLowerCase());
 const SUMBER = new Map([
   ['penjualan', 'Penjualan'], ['batal_penjualan', 'Pembatalan penjualan'], ['tutup_kasir', 'Tutup kasir'],
   ['pembelian', 'Pembelian'], ['bayar_utang', 'Pembayaran utang'],
@@ -26,7 +28,7 @@ function daftar(req, res, sesi, ekspor = false) {
   const kategori = req.query.get('kategori') ?? '';
   if (!p || !['harian', 'bulanan'].includes(ringkas) || (kategori && ![...Object.values(JENIS), ...SUMBER.values(), 'Lain-lain'].includes(kategori))) {
     return res.html(halaman({ judul: 'Keuangan', kini: DASAR, sesi, isi:
-      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Periode atau kategori tidak valid.</p><a class="tombol tombol--sekunder" href="/admin/keuangan">Kembali ke keuangan</a>' }), 400);
+      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Periode atau kategori tidak valid.</p><a class="tombol tombol--sekunder" href="/admin/keuangan">Kembali ke Keuangan</a>' }), 400);
   }
   const baris = [];
   const ringkasan = new Map();
@@ -68,9 +70,9 @@ function daftar(req, res, sesi, ekspor = false) {
   const pesan = req.query.get('pesan');
   const isi = `
     ${laporan.judulLaporan('Keuangan', cakupan, DASAR + '/ekspor.csv?' + query,
-      `<a href="${DASAR}/baru" class="tombol tombol--primer">Catat transaksi</a>
-        <a href="/admin/akuntansi" class="tombol tombol--sekunder">Laporan akuntansi</a>
-        <a href="${DASAR}/ekspor.csv?${esc(query)}&amp;laporan=ringkasan" class="tombol tombol--sekunder">Unduh CSV ringkasan</a>`)}
+      `<a href="${DASAR}/baru" class="tombol tombol--primer">Catat Transaksi</a>
+        <a href="/admin/akuntansi" class="tombol tombol--sekunder">Laporan Akuntansi</a>
+        <a href="${DASAR}/ekspor.csv?${esc(query)}&amp;laporan=ringkasan" class="tombol tombol--sekunder">Unduh CSV Ringkasan</a>`)}
     ${pesan === 'tersimpan' ? '<p class="pemberitahuan tanpa-cetak" role="status">Transaksi tersimpan dan jurnal telah dicatat.</p>' : ''}
     ${laporan.saring(DASAR, laporan.medanTanggal('awal', 'Dari tanggal', p.awal) +
       laporan.medanTanggal('akhir', 'Sampai tanggal', p.akhir) +
@@ -95,9 +97,9 @@ function formulir(req, res, sesi, k = {}, galat) {
   const akun = (nama, label, data, nilai) =>
     `<label class="medan"><span>${label}</span><select name="${nama}" required>${opsi(data, k[nama] ?? nilai)}</select></label>`;
   const isi = `
-    <div class="adm-judul"><h1>Catat transaksi</h1><a class="tombol tombol--sekunder" href="${DASAR}">Kembali</a></div>
+    <div class="adm-judul"><h1>Catat Transaksi</h1><a class="tombol tombol--sekunder" href="${DASAR}">Kembali</a></div>
     <nav class="tab" aria-label="Jenis transaksi">${Object.entries(JENIS).map(([key, label]) =>
-      `<a href="${DASAR}/baru?jenis=${key}"${key === jenis ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+      `<a href="${DASAR}/baru?jenis=${key}"${key === jenis ? ' aria-current="page"' : ''}>${judulTab(label)}</a>`).join('')}</nav>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <form class="adm-panel formulir" method="post" action="${DASAR}/baru" data-konfirmasi="Simpan transaksi dan catat jurnal otomatis?">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
@@ -112,7 +114,7 @@ function formulir(req, res, sesi, k = {}, galat) {
         <label class="medan"><span>Jumlah (Rp)</span><input name="jumlah" inputmode="numeric" pattern="[0-9]+" maxlength="16" required value="${esc(k.jumlah)}"></label>
         <label class="medan medan--lebar"><span>Catatan (opsional)</span><input name="catatan" maxlength="200" value="${esc(k.catatan)}"></label>
       </div>
-      <div class="formulir__aksi"><button class="tombol tombol--primer">Simpan transaksi</button></div>
+      <div class="formulir__aksi"><button class="tombol tombol--primer">Simpan Transaksi</button></div>
     </form>`;
   res.html(halaman({ judul, kini: DASAR, sesi, isi, kepala: laporan.GERAK }), galat ? 400 : 200);
 }

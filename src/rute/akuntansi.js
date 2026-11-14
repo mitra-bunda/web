@@ -8,9 +8,9 @@ const laporan = require('./laporan-keuangan');
 const DASAR = '/admin/akuntansi';
 const TANGGAL = 'substr(j.tanggal, 1, 10)';
 const NAMA = {
-  'jurnal-umum': 'Jurnal umum', 'buku-besar': 'Buku besar', 'laba-rugi': 'Laporan laba rugi',
-  neraca: 'Neraca', 'arus-kas': 'Laporan arus kas', calk: 'Catatan atas laporan keuangan',
-  'peredaran-bruto': 'Rekap peredaran bruto bulanan',
+  'jurnal-umum': 'Jurnal Umum', 'buku-besar': 'Buku Besar', 'laba-rugi': 'Laporan Laba Rugi',
+  neraca: 'Neraca', 'arus-kas': 'Laporan Arus Kas', calk: 'Catatan atas Laporan Keuangan',
+  'peredaran-bruto': 'Rekap Peredaran Bruto Bulanan',
 };
 const NILAI = [['Pos'], ['Jumlah (Rp)', 'rp']];
 const DATA_JURNAL = `FROM jurnal j JOIN jurnal_baris b ON b.jurnal_id = j.id JOIN akun a ON a.kode = b.akun_kode`;
@@ -193,14 +193,14 @@ function tampil(req, res, sesi, nama = 'jurnal-umum', ekspor = false) {
   const p = pajak ? { tahun: req.query.get('tahun') ?? hariIni().slice(0, 4) } : laporan.periode(req.query);
   if (!Object.hasOwn(NAMA, nama) || !p || (pajak && !/^(?!0000)\d{4}$/.test(p.tahun))) {
     return res.html(halaman({ judul: 'Akuntansi', kini: DASAR, sesi, isi:
-      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Jenis laporan atau periode tidak valid.</p><a class="tombol tombol--sekunder" href="/admin/akuntansi">Kembali ke akuntansi</a>' }), 400);
+      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Jenis laporan atau periode tidak valid.</p><a class="tombol tombol--sekunder" href="/admin/akuntansi">Kembali ke Akuntansi</a>' }), 400);
   }
   const akun = nama === 'buku-besar' ? db.prepare('SELECT * FROM akun ORDER BY kode').all() : [];
   const kode = req.query.get('akun') ?? akun[0]?.kode;
   const pilihan = akun.find(a => a.kode === kode);
   if (nama === 'buku-besar' && !pilihan) {
     return res.html(halaman({ judul, kini: DASAR, sesi, isi:
-      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Akun tidak ditemukan.</p><a class="tombol tombol--sekunder" href="/admin/akuntansi/buku-besar">Kembali ke buku besar</a>' }), 400);
+      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Akun tidak ditemukan.</p><a class="tombol tombol--sekunder" href="/admin/akuntansi/buku-besar">Kembali ke Buku Besar</a>' }), 400);
   }
   const data = LAPORAN[nama](p, pilihan);
   const query = new URLSearchParams(p);

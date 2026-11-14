@@ -5,6 +5,10 @@
 .laporan-tabel { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .laporan-tabel th, .laporan-tabel td { padding: .65rem; border-bottom: 1px solid var(--adm-garis); vertical-align: top; }
 .laporan-tabel th { text-align: start; }
+/* Sel tabel tidak mewarisi pemecahan per huruf dari panel; tabel digulir mendatar di layar sempit. */
+.laporan-tabel th, .laporan-tabel td { overflow-wrap: normal; word-break: normal; min-width: 7ch; }
+.laporan-tabel th { white-space: nowrap; }
+.laporan-angka, .laporan-tabel td:first-child { white-space: nowrap; }
 .laporan-tabel a { display: inline-flex; align-items: center; min-height: var(--sentuh-min); color: inherit; text-decoration: underline; }
 .laporan-tabel tfoot { font-weight: 700; }
 .laporan-angka { text-align: end; }
@@ -27,5 +31,5 @@
   .laporan-gulir { overflow: visible; }
   .laporan-tabel { table-layout: fixed; font-size: 9pt; }
   .laporan-tabel tr { break-inside: avoid; }
-  .laporan-tabel th, .laporan-tabel td { padding: 4px; border-color: #888; overflow-wrap: anywhere; }
+  .laporan-tabel th, .laporan-tabel td { padding: 4px; border-color: #888; overflow-wrap: anywhere; white-space: normal; min-width: 0; }
 }
