@@ -2,7 +2,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
-const { siap, tutup, minta, masuk } = require('./bantu');
+const { siap, tutup, minta, masuk, form } = require('./bantu');
 const { db } = require('../src/db');
 const { dipesan } = require('../src/rute/pesanan');
 
@@ -73,4 +73,30 @@ test('reservasi kedaluwarsa tidak mengunci stok, status periksa tetap mengunci',
   assert.equal(dipesan(produkId), 0);
   buat.run(randomBytes(24).toString('hex'), memberId, produkId, 2, Date.now(), 'periksa', Date.now() - 1000);
   assert.equal(dipesan(produkId), 2);
+});
+
+test('pembatalan kasir dua kali tidak menggandakan stok atau jurnal', async () => {
+  const { kuki, csrf } = await masuk();
+  const produkId = Number(db.prepare(
+    "INSERT INTO produk (nama, harga_beli, harga_jual, golongan, konsinyasi) VALUES ('Uji Batal Ganda AI02', 1000, 1500, 'bebas', 0)"
+  ).run().lastInsertRowid);
+  db.prepare("INSERT INTO batch (produk_id, kedaluwarsa, jumlah, harga_beli) VALUES (?, '2030-01-01', 3, 1000)").run(produkId);
+  const body = new URLSearchParams({
+    _csrf: csrf, cara: 'tunai', diskon: '0', pelanggan: 'Customer Uji', dibayar: '10000',
+  });
+  body.append('produk_id[]', String(produkId));
+  body.append('jumlah[]', '2');
+  const hasil = await minta('/admin/penjualan', { method: 'POST', body, headers: { cookie: kuki } });
+  assert.equal(hasil.status, 303, await hasil.text());
+  const id = Number(hasil.headers.get('location').split('/').pop());
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 1);
+  const batal = () => minta(`/admin/penjualan/${id}/batal`, {
+    method: 'POST', body: form({ _csrf: csrf, alasan: 'Uji pembatalan ganda' }), headers: { cookie: kuki },
+  });
+  assert.equal((await batal()).status, 303);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 3);
+  const jumlahJurnal = db.prepare("SELECT COUNT(*) n FROM jurnal WHERE sumber = 'batal_penjualan' AND sumber_id = ?").get(id).n;
+  assert.equal((await batal()).status, 303);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 3);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM jurnal WHERE sumber = 'batal_penjualan' AND sumber_id = ?").get(id).n, jumlahJurnal);
 });
