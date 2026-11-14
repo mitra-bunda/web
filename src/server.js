@@ -97,6 +97,7 @@ r.get('/admin/produk/:id', (req, res, sesi, p) => {
   const d = require('./db').db.prepare('SELECT * FROM produk WHERE id = ? AND aktif = 1').get(Number(p.id));
   return d ? produk.formulir(res, sesi, d) : res.alih('/admin/produk');
 });
+r.post('/admin/produk/tampil-massal', (req, res, sesi) => produk.tampilMassal(req, res, sesi));
 r.post('/admin/produk/impor-katalog', (req, res, sesi) => produk.imporKatalog(req, res, sesi));
 r.post('/admin/produk/:id', (req, res, sesi, p) => produk.ubah(req, res, sesi, Number(p.id)));
 r.post('/admin/produk/:id/tampil', (req, res, sesi, p) => produk.tampil(req, res, sesi, Number(p.id)));
