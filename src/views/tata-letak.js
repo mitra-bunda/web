@@ -24,7 +24,7 @@ function sisi(kini, sub, csrf) {
     <span class="adm-menu__sorot" aria-hidden="true"></span>
     ${MENU.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`).join('\n    ')}
     <button type="button" class="sakelar-sub" aria-expanded="false" aria-controls="${sub}">${ikon('gear')}Pengaturan${ikon('down', 'panah')}</button>
-    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/pengguna">Pengguna</a><a href="/admin/pengaturan/kategori">Kategori</a><a href="/admin/pengaturan/apotek">Profil apotek</a></div>
+    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil apotek</a><a href="/admin/pengaturan/kategori">Kategori</a></div>
   </nav>
   <form class="adm-menu adm-keluar" method="post" action="/admin/keluar" data-konfirmasi="keluar">
     <input type="hidden" name="_csrf" value="${esc(csrf)}">
@@ -66,7 +66,7 @@ ${sisi(kini, 'sub-pengaturan', sesi.csrf)}
     <div class="adm-kanan-atas">
       <button class="adm-kotak" type="button" id="sakelar-tema" aria-label="Ganti ke tema gelap">${ikon('tema')}</button>
       <a class="adm-kotak" href="/admin" aria-label="Notifikasi">${ikon('bell')}</a>
-      <a class="adm-pengguna" href="/admin/pengaturan/pengguna"><span>${esc(p.nama)}</span><span class="adm-foto"><b>${esc(inisial(p.nama))}</b></span></a>
+      <a class="adm-pengguna" href="/admin/pengaturan/apotek"><span>${esc(p.nama)}</span><span class="adm-foto"><b>${esc(inisial(p.nama))}</b></span></a>
     </div>
   </header>
   <main class="adm-isi masuk" id="isi">
@@ -89,13 +89,13 @@ ${BAWAH.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`)
 </html>`;
 }
 
-function halamanPolos({ judul, isi }) {
+function halamanPolos({ judul, isi, kepala = '' }) {
   return `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B3D91"><title>${esc(judul)} — Apotek Mitra Bunda</title>
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/app.css"><link rel="stylesheet" href="/aset/css/admin.css"><link rel="stylesheet" href="/aset/css/halaman.css">
-<script src="/aset/js/tema.js"></script></head>
+<script src="/aset/js/tema.js"></script>${kepala}</head>
 <body class="adm-body">${isi}</body></html>`;
 }
 

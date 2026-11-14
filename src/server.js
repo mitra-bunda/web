@@ -8,6 +8,8 @@ const { esc } = require('./views/util');
 const produk = require('./rute/produk');
 const { dasbor } = require('./rute/dasbor');
 const pembelian = require('./rute/pembelian');
+const penjualan = require('./rute/penjualan');
+const pengaturan = require('./rute/pengaturan');
 const { halaman } = require('./views/tata-letak');
 
 const PRODUKSI = process.env.NODE_ENV === 'production';
@@ -25,7 +27,7 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
     <h1>Apotek Mitra Bunda</h1>
     <p class="petunjuk">Masuk ke panel admin</p>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
-    <label class="medan"><span>Email</span><input type="email" name="email" autocomplete="username" required value="${esc(email)}" autofocus></label>
+    <label class="medan"><span>Nama pengguna</span><input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(email)}" autofocus></label>
     <label class="medan"><span>Kata sandi</span><input type="password" name="sandi" autocomplete="current-password" required minlength="10"></label>
     <button class="tombol tombol--primer tombol--penuh" type="submit">Masuk</button>
   </form>
@@ -62,6 +64,17 @@ r.get('/admin/pembelian/saran', (req, res, sesi) => pembelian.saran(req, res, se
 r.get('/admin/pembelian/:id', (req, res, sesi, p) => pembelian.rincian(req, res, sesi, Number(p.id)));
 r.post('/admin/pembelian/:id/bayar', (req, res, sesi, p) => pembelian.bayar(req, res, sesi, Number(p.id)));
 
+r.get('/admin/penjualan', (req, res, sesi) => penjualan.kasir(req, res, sesi));
+r.post('/admin/penjualan', (req, res, sesi) => penjualan.simpan(req, res, sesi));
+r.get('/admin/penjualan/riwayat', (req, res, sesi) => penjualan.riwayat(req, res, sesi));
+r.get('/admin/penjualan/resep', (req, res, sesi) => penjualan.bukuResep(req, res, sesi));
+r.get('/admin/penjualan/resep.csv', (req, res) => penjualan.resepCsv(req, res));
+r.get('/admin/penjualan/tutup', (req, res, sesi) => penjualan.tutup(req, res, sesi));
+r.post('/admin/penjualan/tutup', (req, res, sesi) => penjualan.simpanTutup(req, res, sesi));
+r.get('/admin/penjualan/:id', (req, res, sesi, p) => penjualan.rincian(req, res, sesi, Number(p.id)));
+r.get('/admin/penjualan/:id/:jenis', (req, res, sesi, p) => (['nota', 'invoice', 'kuitansi'].includes(p.jenis) ? penjualan.dokumen(req, res, sesi, Number(p.id), p.jenis) : null));
+r.post('/admin/penjualan/:id/batal', (req, res, sesi, p) => penjualan.batal(req, res, sesi, Number(p.id)));
+
 const keuangan = require('./rute/keuangan');
 const akuntansi = require('./rute/akuntansi');
 r.get('/admin/keuangan', (req, res, sesi) => keuangan.daftar(req, res, sesi));
@@ -74,14 +87,19 @@ r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, 
 r.get('/admin/akuntansi/:laporan/ekspor.csv', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan, true));
 
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
-const SEGERA = { penjualan: 'Penjualan', konsinyasi: 'Konsinyasi', invoice: 'Invoice', pengaturan: 'Pengaturan' };
+const SEGERA = { konsinyasi: 'Konsinyasi', invoice: 'Invoice' };
 r.get('/admin/:modul', (req, res, sesi, p) => {
   if (!SEGERA[p.modul]) return null;
   res.html(halaman({ judul: SEGERA[p.modul], kini: '/admin/' + p.modul, sesi, isi: `
     <div class="adm-judul"><h1>${SEGERA[p.modul]}</h1></div>
     <section class="adm-panel"><div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Sedang dibangun</h3><p>Modul ${SEGERA[p.modul].toLowerCase()} akan tersedia pada tahap berikutnya.</p><a class="tombol tombol--primer" href="/admin">Kembali ke dasbor</a></div></section>` }));
 });
-r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan'));
+r.get('/admin/pengaturan', (req, res) => res.alih('/admin/pengaturan/apotek'));
+r.get('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.halamanProfil(req, res, sesi));
+r.post('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.simpanProfil(req, res, sesi));
+r.get('/admin/pengaturan/kategori', (req, res, sesi) => pengaturan.halamanKategori(req, res, sesi));
+r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req, res));
+r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const PUBLIK = new Set(['/admin/masuk', '/']);
 
@@ -121,6 +139,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 auth.siapkanPemilik();
-const PORT = Number(process.env.PORT) || 3000;
+pengaturan.siapkanTtd();
+const PORT = Number(process.env.PORT || 3000);
 server.listen(PORT, () => console.log(`Mitra Bunda berjalan di port ${PORT}`));
 module.exports = server;

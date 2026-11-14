@@ -1,5 +1,1 @@
-'use strict';
-for (const tombol of document.querySelectorAll('[data-cetak]')) {
-  tombol.hidden = false;
-  tombol.addEventListener('click', () => window.print());
-}
+(function(){var b=document.getElementById('cetak');if(b)b.addEventListener('click',function(){window.print();});})();

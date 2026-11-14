@@ -13,7 +13,7 @@ const JENIS = {
   biaya: 'Biaya operasional', modal: 'Setoran modal', prive: 'Prive', mutasi: 'Mutasi kas dan bank',
 };
 const SUMBER = new Map([
-  ['penjualan', 'Penjualan'], ['penjualan_batal', 'Pembatalan penjualan'],
+  ['penjualan', 'Penjualan'], ['batal_penjualan', 'Pembatalan penjualan'], ['tutup_kasir', 'Tutup kasir'],
   ['pembelian', 'Pembelian'], ['bayar_utang', 'Pembayaran utang'],
   ['konsinyasi', 'Konsinyasi'], ['setor_konsinyasi', 'Setoran konsinyasi'],
 ]);

@@ -1,8 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { Server } = require('node:http');
 const { randomUUID } = require('node:crypto');
-const { before, after, test, mock } = require('node:test');
+const { before, after, test } = require('node:test');
 const { siap, tutup, minta, form, masuk } = require('./bantu');
 
 let db, transaksi, catatJurnal, kuki, csrf;
@@ -14,13 +13,7 @@ const DASAR = '/admin/keuangan';
 const AKUNTANSI = '/admin/akuntansi';
 
 before(async () => {
-  // Server produksi memakai 3000 saat PORT=0. Gunakan porta sementara pada uji ini
-  // agar dapat berjalan bersamaan dengan alur.test.js tanpa mengubah server.
-  const listen = Server.prototype.listen;
-  const pendengar = mock.method(Server.prototype, 'listen', function (_, ...opsi) {
-    return listen.call(this, 0, ...opsi);
-  });
-  try { await siap(); } finally { pendengar.mock.restore(); }
+  await siap();
   ({ db, transaksi, catatJurnal } = require('../src/db'));
   ({ kuki, csrf } = await masuk());
 });
@@ -155,7 +148,7 @@ test('seluruh laporan dapat dicetak dan diekspor, dengan akses admin dan filter 
     assert.equal(r.status, 200);
     const html = await r.text();
     assert.match(html, /\/aset\/css\/cetak\.css/);
-    assert.match(html, /\/aset\/js\/cetak\.js/);
+    assert.match(html, /\/aset\/js\/cetak-laporan\.js/);
     assert.match(html, /\/ekspor\.csv\?/);
     assert.doesNotMatch(html, /\sstyle=|\sonclick=|<style[ >]|<script>/);
   }
