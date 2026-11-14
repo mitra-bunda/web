@@ -250,3 +250,5 @@ a{color:var(--warna-tautan)}
 .m-tombol-aksi{display:grid;gap:10px}
 @media (min-width:560px){.m-tombol-aksi{grid-template-columns:1fr 1fr}}
 .m-tombol-aksi .s-tombol{min-height:48px;justify-content:center;text-align:center}
+.s-layanan__harga{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:999px;background:var(--mb-biru-muda,#E6F3FF);color:var(--mb-navy,#0B3D91);font-weight:800;font-size:.9375rem}
+.s-layanan__harga--gratis{background:var(--mb-pink-muda,#FFE9F4);color:#C8135F}

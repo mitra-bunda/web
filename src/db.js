@@ -404,6 +404,17 @@ CREATE TABLE IF NOT EXISTS retur_pemasok_baris (
   harga INTEGER NOT NULL
 );
 
+-- Layanan dan harga jasa (Claude)
+CREATE TABLE IF NOT EXISTS layanan (
+  id INTEGER PRIMARY KEY,
+  nama TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  deskripsi TEXT NOT NULL DEFAULT '',
+  harga INTEGER CHECK (harga IS NULL OR harga >= 0),
+  ikon TEXT NOT NULL DEFAULT 'konsultasi',
+  tampil INTEGER NOT NULL DEFAULT 1,
+  urutan INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
@@ -489,3 +500,15 @@ module.exports = { db, transaksi, catatJurnal, log, pengaturan, setelPengaturan 
 // member_nama_kolom: profil Customer (aditif)
 if (!db.prepare("SELECT 1 FROM pragma_table_info('member') WHERE name = 'nama'").get()) db.exec('ALTER TABLE member ADD COLUMN nama TEXT');
 if (!db.prepare("SELECT 1 FROM pragma_table_info('penjualan') WHERE name = 'member_id'").get()) db.exec('ALTER TABLE penjualan ADD COLUMN member_id INTEGER REFERENCES member(id)');
+
+// Layanan bawaan (harga kosong = belum diatur, 0 = gratis); hanya diisi bila tabel masih kosong.
+if (!db.prepare('SELECT 1 FROM layanan LIMIT 1').get()) {
+  const ins = db.prepare('INSERT INTO layanan (nama, deskripsi, harga, ikon, urutan) VALUES (?, ?, ?, ?, ?)');
+  [['Cek Kolesterol Total', 'Pemeriksaan kadar kolesterol total dengan alat tes cepat, hasil dalam beberapa menit.', null, 'kolesterol'],
+   ['Cek Gula Darah', 'Pemantauan gula darah sewaktu atau puasa untuk membantu mengontrol diabetes.', null, 'glukosa'],
+   ['Cek Asam Urat', 'Pemeriksaan kadar asam urat bagi yang sering nyeri sendi atau ingin memantau.', null, 'urat'],
+   ['Cek Tekanan Darah', 'Pengukuran tensi dengan tensimeter digital, kapan saja selama apotek buka.', null, 'tensi'],
+   ['Konsultasi Obat', 'Tanya apoteker soal pilihan obat, cara pakai, dan swamedikasi untuk keluhan ringan.', 0, 'konsultasi'],
+   ['Tebus Resep Dokter', 'Resep disiapkan dan diperiksa langsung oleh apoteker penanggung jawab.', null, 'resep'],
+  ].forEach((x, i) => ins.run(...x, i + 1));
+}

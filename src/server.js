@@ -14,6 +14,7 @@ const opname = require('./rute/opname');
 const dokJual = require('./rute/dokumen-jual');
 const retur = require('./rute/retur');
 const kepatuhan = require('./rute/kepatuhan');
+const layanan = require('./rute/layanan');
 const deadStock = require('./rute/dead-stock');
 const { buatXlsx, uraiCsv } = require('./xlsx');
 const cadanganRute = require('./rute/cadangan');
@@ -103,6 +104,9 @@ r.get('/admin/retur/:id/cetak', (req, res, sesi, p) => retur.cetak(req, res, ses
 r.get('/admin/pembelian/:id', (req, res, sesi, p) => pembelian.rincian(req, res, sesi, Number(p.id)));
 r.post('/admin/pembelian/:id/bayar', (req, res, sesi, p) => pembelian.bayar(req, res, sesi, Number(p.id)));
 
+r.get('/admin/layanan', (req, res, sesi) => layanan.daftar(req, res, sesi));
+r.post('/admin/layanan', (req, res, sesi) => layanan.simpan(req, res, sesi));
+r.post('/admin/layanan/baru', (req, res, sesi) => layanan.tambah(req, res, sesi));
 r.get('/admin/opname', (req, res, sesi) => opname.daftar(req, res, sesi));
 r.get('/admin/opname/baru', (req, res, sesi) => opname.formOpname(req, res, sesi));
 r.post('/admin/opname', (req, res, sesi) => opname.simpanOpname(req, res, sesi));

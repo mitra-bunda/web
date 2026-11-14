@@ -10,6 +10,7 @@ const MENU = [
   ['/admin/konsinyasi', 'hand', 'Konsinyasi'],
   ['/admin/invoice', 'doc', 'Invoice'],
   ['/admin/opname', 'edit', 'Stok Opname'],
+  ['/admin/layanan', 'pill', 'Layanan dan Harga'],
   ['/admin/keuangan', 'wallet', 'Keuangan'],
   ['/admin/akuntansi', 'book', 'Akuntansi'],
 ];

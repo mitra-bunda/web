@@ -7,14 +7,8 @@ const { profil } = require('./pengaturan');
 const { WAJIB_RESEP, BENTUK, kirimFoto } = require('./produk');
 const gambarProduk = (p) => (p.foto ? `/gambar/produk/${p.id}` : `/aset/img/produk/${BENTUK[p.bentuk] ? p.bentuk : 'tablet'}.svg`);
 
-const LAYANAN = [
-  ['Cek Kolesterol Total', 'Pemeriksaan kadar kolesterol total dengan alat tes cepat, hasil dalam beberapa menit.', 'kolesterol'],
-  ['Cek Gula Darah', 'Pemantauan gula darah sewaktu atau puasa untuk membantu mengontrol diabetes.', 'glukosa'],
-  ['Cek Asam Urat', 'Pemeriksaan kadar asam urat bagi yang sering nyeri sendi atau ingin memantau.', 'urat'],
-  ['Cek Tekanan Darah', 'Pengukuran tensi dengan tensimeter digital, kapan saja selama apotek buka.', 'tensi'],
-  ['Konsultasi Obat Gratis', 'Tanya apoteker soal pilihan obat, cara pakai, dan swamedikasi untuk keluhan ringan.', 'konsultasi'],
-  ['Tebus Resep Dokter', 'Resep disiapkan dan diperiksa langsung oleh apoteker penanggung jawab.', 'resep'],
-];
+const LAYANAN = () => db.prepare('SELECT * FROM layanan WHERE tampil = 1 ORDER BY urutan, id').all();
+const hargaLayanan = (h) => (h === null ? '' : h === 0 ? '<span class="s-layanan__harga s-layanan__harga--gratis">Gratis</span>' : `<span class="s-layanan__harga">Rp${Number(h).toLocaleString('id-ID')}</span>`);
 
 const waLink = (no, teks) => {
   const d = String(no || '').replace(/\D/g, '').replace(/^0/, '62');
@@ -87,7 +81,7 @@ function beranda(req, res) {
   <div class="s-wadah">
     <h2 id="judul-layanan">Layanan Kami</h2>
     <p class="s-lead">Pemeriksaan kesehatan sederhana dan pendampingan obat langsung oleh apoteker.</p>
-    <ul class="s-layanan">${LAYANAN.map(([j, t, g]) => `<li><img class="s-layanan__gambar" src="/aset/img/layanan/${g}.svg" alt="" width="96" height="96" loading="lazy"><div><h3>${esc(j)}</h3><p>${esc(t)}</p></div></li>`).join('')}</ul>
+    <ul class="s-layanan">${LAYANAN().map(l => `<li><img class="s-layanan__gambar" src="/aset/img/layanan/${esc(l.ikon)}.svg" alt="" width="96" height="96" loading="lazy"><div><h3>${esc(l.nama)}</h3><p>${esc(l.deskripsi)}</p>${hargaLayanan(l.harga)}</div></li>`).join('')}</ul>
     <p class="s-catatan">Hasil cek kesehatan bersifat skrining, bukan diagnosis. Untuk hasil di luar batas normal, apoteker akan menyarankan pemeriksaan ke dokter.</p>
   </div>
 </section>
