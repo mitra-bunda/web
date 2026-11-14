@@ -191,7 +191,11 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   assert.match(teks, /Panduan Pesanan/);
   const csrf = token(teks);
   const k = { _csrf: csrf, produk: pid, jumlah: 2, token: /name="token" value="([^"]+)"/.exec(teks)[1] };
-  assert.equal((await kirim('/member/pesanan', kuki, k)).status, 303);
+  assert.equal((await kirim('/member/pesanan', kuki, { ...k, jumlah: 0, harga: 1 })).status, 303);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM pesanan_ambil').get().n, 0);
+  assert.equal((await kirim('/member/pesanan', kuki, { ...k, jumlah: 100, harga: 1 })).status, 303);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM pesanan_ambil').get().n, 0);
+  assert.equal((await kirim('/member/pesanan', kuki, { ...k, harga: 1, status: 'siap', member_id: 999 })).status, 303);
   assert.equal((await kirim('/member/pesanan', kuki, k)).status, 303);
   const hasil = () => db.prepare('SELECT * FROM pesanan_ambil').all();
   assert.equal(hasil().length, 1);
