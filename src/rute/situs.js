@@ -47,12 +47,12 @@ function beranda(req, res) {
 <title>${esc(P.nama)} | Apotek terpercaya di Jembatan Lima, Tambora</title>
 <meta name="description" content="${esc(P.nama)}: obat, vitamin, alat kesehatan, cek kolesterol, gula darah, asam urat, tensi, dan konsultasi apoteker gratis.">
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
-<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css">
+<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css?v=logo-2">
 <script src="/aset/js/situs.js" defer></script></head>
 <body>
 <a class="sr" href="#isi">Langsung ke konten</a>
 <header class="s-atas"><div class="s-wadah s-atas__isi">
-  <a class="s-merek" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
+  <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
   <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
   <div class="s-akun">
     <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Customer</a>

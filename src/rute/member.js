@@ -41,10 +41,10 @@ function halaman(res, judul, isi, status = 200) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${judul} | Apotek Mitra Bunda</title>
 <link rel="icon" href="/aset/img/favicon-32.png">
-<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css">
+<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css?v=logo-2">
 <link rel="stylesheet" href="/aset/css/member.css"><script src="/aset/js/member.js" defer></script></head>
 <body><header class="s-atas"><div class="s-wadah s-atas__isi">
-<a class="s-merek" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
+<a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
 <a class="m-beranda" href="/">Kembali ke Beranda</a></div></header>
 <main class="m-wadah"><section class="m-panel"><h1>${judul}</h1>${isi}</section></main></body></html>`, status);
 }

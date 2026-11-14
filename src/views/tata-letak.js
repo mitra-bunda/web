@@ -19,7 +19,7 @@ const inisial = (n) => String(n || '?').split(/\s+/).slice(0, 2).map(s => s[0]).
 
 function sisi(kini, sub, csrf) {
   return `<aside class="adm-sisi" aria-label="Menu admin">
-  <a class="adm-merek" href="/admin" aria-label="Dashboard Apotek Mitra Bunda"><img class="adm-logo-nama" src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"><img class="adm-logo-ringkas" src="/aset/img/logo-96.png" alt="" width="36" height="36"></a>
+  <a class="adm-merek" href="/admin" aria-label="Dashboard Apotek Mitra Bunda"><img class="adm-logo-nama" src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
   <nav class="adm-menu" aria-label="Navigasi admin">
     <span class="adm-menu__sorot" aria-hidden="true"></span>
     ${MENU.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`).join('\n    ')}
@@ -49,7 +49,7 @@ function halaman({ judul, kini, sesi, isi, kepala = '' }) {
 <link rel="manifest" href="/aset/manifest.webmanifest">
 <link rel="stylesheet" href="/aset/css/tokens.css">
 <link rel="stylesheet" href="/aset/css/app.css">
-<link rel="stylesheet" href="/aset/css/admin.css">
+<link rel="stylesheet" href="/aset/css/admin.css?v=logo-2">
 <link rel="stylesheet" href="/aset/css/halaman.css">
 <script src="/aset/js/tema.js"></script>
 <script src="/aset/js/admin.js" defer></script>
@@ -95,7 +95,7 @@ function halamanPolos({ judul, isi, kepala = '' }) {
 <meta name="theme-color" content="#0B3D91">
 <meta name="color-scheme" content="light"><title>${esc(judul)} | Apotek Mitra Bunda</title>
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
-<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/app.css"><link rel="stylesheet" href="/aset/css/admin.css"><link rel="stylesheet" href="/aset/css/halaman.css">
+<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/app.css"><link rel="stylesheet" href="/aset/css/admin.css?v=logo-2"><link rel="stylesheet" href="/aset/css/halaman.css">
 <script src="/aset/js/tema.js"></script>${kepala}</head>
 <body class="adm-body">${isi}</body></html>`;
 }

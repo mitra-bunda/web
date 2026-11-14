@@ -13,9 +13,8 @@ a{color:var(--warna-tautan)}
 /* bilah atas */
 .s-atas{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--warna-latar) 82%,transparent);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);border-bottom:1px solid var(--warna-garis);padding-top:env(safe-area-inset-top)}
 .s-atas__isi{display:flex;align-items:center;gap:12px;min-height:64px}
-.s-merek{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--warna-judul);font-weight:800;font-size:1.0625rem;min-height:44px}
-.s-merek span{display:flex;flex-direction:column;line-height:1.05}
-.s-merek small{font-size:.6875rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--warna-teks-2)}
+.s-merek{display:inline-flex;align-items:center;min-height:44px}
+.s-merek img{width:clamp(68px,8vw,92px);height:auto}
 .s-nav{display:none;margin-left:auto;gap:4px}
 .s-nav a{padding:10px 16px;border-radius:999px;text-decoration:none;color:var(--warna-teks);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .s-nav a:hover{background:var(--warna-permukaan-2)}

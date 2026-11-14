@@ -47,7 +47,7 @@
 .adm-pilih{display:none;align-items:center;gap:10px;height:var(--sentuh-min);padding:0 12px 0 16px;border:1px solid var(--adm-garis);border-radius:14px;background:var(--adm-panel);color:var(--adm-teks);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
 .adm-pilih svg{width:14px;height:14px;opacity:.6}
 .adm-merek-hp{display:flex;min-height:var(--sentuh-min);min-width:var(--sentuh-min);align-items:center;gap:8px;font-weight:800;color:var(--adm-teks);text-decoration:none;justify-content:center}
-.adm-merek-hp .adm-logo-nama{width:60px;height:auto;max-height:58px;object-fit:contain}
+.adm-merek-hp .adm-logo-nama{width:72px;height:auto;max-height:68px;object-fit:contain}
 .adm-kanan-atas{margin-left:auto;display:flex;align-items:center;gap:8px}
 .adm-pengguna{display:flex;min-width:var(--sentuh-min);justify-content:center;align-items:center;gap:10px;color:var(--adm-teks);text-decoration:none;min-height:var(--sentuh-min)}
 .adm-pengguna>span:first-child{display:none;font-weight:600;font-size:.875rem;white-space:nowrap}
@@ -146,8 +146,7 @@
 .adm-sisi{flex-direction:column;gap:6px;background:var(--adm-bingkai);border-right:1px solid var(--adm-garis);padding:calc(env(safe-area-inset-top) + 22px) 0 calc(18px + env(safe-area-inset-bottom));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .laci .adm-sisi{background:var(--adm-panel)}
 .adm-merek{display:flex;align-items:center;gap:10px;padding:0 22px 22px;color:var(--adm-teks);text-decoration:none}
-.adm-merek .adm-logo-nama{width:118px;height:auto;max-width:100%}
-.adm-merek .adm-logo-ringkas{display:none}
+.adm-merek .adm-logo-nama{width:158px;height:auto;max-width:100%}
 .adm-menu{display:grid;gap:4px;position:relative;padding-right:14px}
 .adm-menu a,.adm-menu button{display:flex;align-items:center;gap:14px;min-height:var(--sentuh-min);padding:0 18px 0 22px;border:0;background:none;color:var(--adm-teks-2);font:inherit;font-size:.9375rem;font-weight:600;text-decoration:none;cursor:pointer;border-radius:0 14px 14px 0;position:relative;z-index:1;text-align:left;width:100%;transition:color var(--durasi-2)}
 .adm-menu a:hover,.adm-menu button:hover{color:var(--adm-teks)}
@@ -207,10 +206,10 @@
   #ciutkan{display:grid}
   .adm{transition:grid-template-columns var(--durasi-3) var(--pegas)}
   .adm.ringkas{grid-template-columns:84px minmax(0,1fr)}
-  .adm.ringkas>.adm-sisi .adm-logo-nama,.adm.ringkas>.adm-sisi .panah,.adm.ringkas>.adm-sisi .adm-sub{display:none}
+  .adm.ringkas>.adm-sisi .panah,.adm.ringkas>.adm-sisi .adm-sub{display:none}
   .adm.ringkas>.adm-sisi .adm-menu a,.adm.ringkas>.adm-sisi .adm-menu button{font-size:0;gap:0;justify-content:center;padding:0}
   .adm.ringkas>.adm-sisi .adm-merek{justify-content:center;padding:0 0 22px}
-  .adm.ringkas>.adm-sisi .adm-logo-ringkas{display:block}
+  .adm.ringkas>.adm-sisi .adm-logo-nama{width:58px}
 }
 
 /* dialog konfirmasi */

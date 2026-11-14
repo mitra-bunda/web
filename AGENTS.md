@@ -97,6 +97,7 @@ Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kar
 - 2026-11-14: pencatatan PPN, diskon, ongkir dan rekonsiliasi faktur pembelian; saran harga dari target margin faktur; laporan margin aktual, tautan jurnal ke dokumen asal, dan saldo awal modal bulanan dengan jurnal koreksi. Kartu Dashboard memakai penjualan bersih.
 - 2026-11-14: situs publik dengan navigasi Customer, enam ikon layanan, potret apoteker fiktif berhijab biru, dan animasi singkat mengikuti preferensi gerak perangkat. Tautan admin disembunyikan dari situs publik. Akun member memakai nomor WhatsApp dan kata sandi dengan sesi tersendiri serta pilihan jenis kelamin untuk sapaan. Admin dapat membuat kata sandi sementara dan membuka draf WhatsApp; sesi lama diakhiri dan Customer wajib mengganti kata sandi. Pengaturan Profil Apotek mendukung pengambilan, pemilihan, dan publikasi foto lokasi. Uji HTTP/SQLite yang tersedia lulus (21/21). Kamera HP dan verifikasi visual browser masih perlu diperiksa.
 - 2026-11-14: identitas panel admin menggunakan aset resmi logo dan nama. Tanda em dash dihapus dari antarmuka dan dicatat dalam aturan penulisan.
+- 2026-11-14: panel admin memakai satu gambar logo dan nama per area merek, dengan ukuran lebih besar di sidebar dan header HP. Header landing page dan halaman member memakai aset resmi yang sama. URL CSS diperbarui agar browser mengambil aturan ukuran terbaru.
 - Berikutnya: Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → cadangan ke Google Drive.
 
 ## Batasan dan aturan kerja AI
