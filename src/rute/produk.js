@@ -96,7 +96,7 @@ function daftar(req, res, sesi) {
       <h1>Produk <span>${baris.length}</span></h1>
       <div class="baris-aksi">
         <a class="tombol tombol--sekunder" href="/admin/produk/ekspor.csv">Ekspor Excel</a>
-        <form method="post" action="/admin/produk/impor-katalog" data-konfirmasi="Tambahkan katalog produk umum apotek (±80 produk) dengan perkiraan harga pasar? Produk yang namanya sudah ada dilewati. Stok awal 0; periksa dan sesuaikan harga sebelum dijual."><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><button class="tombol tombol--sekunder" type="submit">Impor Katalog Umum</button></form>
+        <form method="post" action="/admin/produk/impor-katalog" data-konfirmasi="Tambahkan katalog produk umum apotek (±330 produk) dengan perkiraan harga pasar? Produk yang namanya sudah ada dilewati. Stok awal 0 dan semua produk disembunyikan dari situs; periksa harga, lalu tampilkan satu per satu."><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><button class="tombol tombol--sekunder" type="submit">Impor Katalog Umum</button></form>
         <a class="tombol tombol--primer" href="/admin/produk/baru">${ikon('plus')}Tambah Produk</a>
       </div>
     </div>
@@ -255,12 +255,12 @@ function imporKatalog(req, res, sesi) {
                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     for (const p of produk) {
       if (ada.get(p.nama)) continue;
-      ins.run(p.nama, kat(p.kategori), p.satuan, p.harga_beli, p.harga_jual, 5, p.golongan, p.bentuk, WAJIB_RESEP.has(p.golongan) ? 0 : 1);
+      ins.run(p.nama, kat(p.kategori), p.satuan, p.harga_beli, p.harga_jual, 5, p.golongan, p.bentuk, 0); // disembunyikan dulu; admin menampilkan setelah harga dan stok diperiksa
       n++;
     }
     log(sesi.pengguna.id, 'produk.impor_katalog', { n });
   });
-  res.alih('/admin/produk?pesan=' + encodeURIComponent(n ? `${n} produk katalog ditambahkan dengan stok 0. Periksa harga, lalu catat stok lewat Pembelian.` : 'Semua produk katalog sudah ada.'));
+  res.alih('/admin/produk?pesan=' + encodeURIComponent(n ? `${n} produk katalog ditambahkan dengan stok 0 dan disembunyikan dari situs. Periksa harga, catat stok lewat Pembelian, lalu klik Tampilkan.` : 'Semua produk katalog sudah ada.'));
 }
 
 function eksporCsv(req, res) {
