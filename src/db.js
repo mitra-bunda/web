@@ -313,6 +313,38 @@ CREATE TABLE IF NOT EXISTS batas_member (
   sampai INTEGER NOT NULL
 );
 
+-- Invoice manual (jasa/biaya non-stok)
+CREATE TABLE IF NOT EXISTS invoice_manual (
+  id INTEGER PRIMARY KEY,
+  nomor TEXT NOT NULL UNIQUE,
+  tanggal TEXT NOT NULL,
+  jatuh_tempo TEXT,
+  pihak TEXT NOT NULL,
+  alamat TEXT,
+  total INTEGER NOT NULL CHECK (total > 0),
+  terbayar INTEGER NOT NULL DEFAULT 0,
+  catatan TEXT,
+  batal INTEGER NOT NULL DEFAULT 0,
+  alasan_batal TEXT,
+  jurnal_id INTEGER,
+  dibuat_oleh INTEGER,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS invoice_manual_baris (
+  id INTEGER PRIMARY KEY,
+  invoice_id INTEGER NOT NULL REFERENCES invoice_manual(id),
+  keterangan TEXT NOT NULL,
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  harga INTEGER NOT NULL CHECK (harga > 0)
+);
+CREATE TABLE IF NOT EXISTS invoice_manual_bayar (
+  id INTEGER PRIMARY KEY,
+  invoice_id INTEGER NOT NULL REFERENCES invoice_manual(id),
+  tanggal TEXT NOT NULL,
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  cara TEXT NOT NULL CHECK (cara IN ('tunai','transfer','qris'))
+);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,

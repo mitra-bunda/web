@@ -250,3 +250,10 @@
 .tombol--primer{background-image:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);background-size:250% 100%;animation:adm-sapu 4s ease-in-out infinite}
 @keyframes adm-sapu{0%{background-position:150% 0}60%,100%{background-position:-60% 0}}
 .adm-panel{animation:naik .6s cubic-bezier(.34,1.56,.64,1) both}
+.baris-invoice{display:grid;gap:10px;grid-template-columns:1fr;padding-block:6px;border-bottom:1px solid var(--warna-garis,#E5E7EB)}
+@media (min-width:640px){.baris-invoice{grid-template-columns:2fr 1fr 1.4fr}}
+.baris-2{display:grid;gap:12px;grid-template-columns:1fr}@media (min-width:560px){.baris-2{grid-template-columns:1fr 1fr}}
+.medan-grup{border:0;padding:0;margin:8px 0 0;min-width:0;display:grid;gap:4px}
+.medan-grup legend{font-weight:700;padding:0 0 6px;color:var(--warna-teks,#111827)}
+.baris-invoice{grid-template-columns:1fr 1fr}.baris-invoice>.medan:first-child{grid-column:1/-1}
+@media (min-width:640px){.baris-invoice>.medan:first-child{grid-column:auto}}
