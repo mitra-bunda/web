@@ -48,12 +48,12 @@ function beranda(req, res) {
 <meta name="description" content="${esc(P.nama)}: obat, vitamin, alat kesehatan, cek kolesterol, gula darah, asam urat, tensi, dan konsultasi apoteker gratis.">
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css">
-<script src="/aset/js/situs.js" defer></script></head>
+<script src="/aset/js/situs.js" defer></script><script src="/aset/js/ke-atas.js" defer></script></head>
 <body>
 <a class="sr" href="#isi">Langsung ke konten</a>
 <header class="s-atas"><div class="s-wadah s-atas__isi">
   <a class="s-merek" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
-  <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
+  <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#member">Customer</a><a href="#lokasi">Lokasi</a></nav>
   <div class="s-akun">
     <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Customer</a>
     <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
@@ -62,26 +62,32 @@ function beranda(req, res) {
 
 <main id="isi">
 <section class="s-hero" aria-labelledby="judul-hero">
+  <span class="s-gelembung s-gelembung--a" aria-hidden="true"></span><span class="s-gelembung s-gelembung--b" aria-hidden="true"></span><span class="s-gelembung s-gelembung--c" aria-hidden="true"></span>
   <div class="s-wadah s-hero__isi">
     <div class="s-hero__teks">
-      <h1 id="judul-hero">Apotek untuk Kebutuhan Kesehatan Keluarga</h1>
-      <p>Tebus resep, cek kesehatan, dan konsultasi obat dengan apoteker.</p>
+      <span class="s-chip-hero"><i aria-hidden="true"></i>Apoteker Siap Melayani Keluarga Anda</span>
+      <h1 id="judul-hero">Sehat Bersama Keluarga, Dimulai dari <em>Apotek Mitra Bunda</em></h1>
+      <p>Obat, vitamin, dan alat kesehatan lengkap. Cek kolesterol, gula darah, asam urat, dan tensi, serta konsultasi obat gratis dengan apoteker.</p>
       <div class="s-aksi">
         ${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Hubungi Lewat WhatsApp</a>` : ''}
-        <a class="s-tombol s-tombol--sekunder" href="#layanan">Lihat Layanan</a>
+        <a class="s-tombol s-tombol--sekunder" href="#produk">Lihat Produk</a>
       </div>
+      <ul class="s-poin"><li>Obat Resmi dari PBF</li><li>Konsultasi Gratis</li><li>Pasar Jembatan Lima, Tambora</li></ul>
     </div>
-    <figure class="s-hero__foto">
-      <img src="/aset/img/hero-apoteker.webp" alt="" width="800" height="800" fetchpriority="high">
+    <figure class="s-hero__ilustrasi">
+      <img src="/aset/img/hero-keluarga.svg" alt="Ilustrasi keluarga bahagia (ayah, bunda, dan anak) bersama apoteker Apotek Mitra Bunda berjas putih di dalam apotek" width="800" height="600" fetchpriority="high">
+      <span class="s-kartu-melayang s-kartu-melayang--a"><b>Cek Gula Darah</b><small>Hasil dalam hitungan menit</small></span>
+      <span class="s-kartu-melayang s-kartu-melayang--b"><b>Tanya Apoteker</b><small>Gratis setiap hari</small></span>
     </figure>
   </div>
+  <div class="s-pita" aria-hidden="true"><div class="s-pita__isi">${Array(2).fill('<span>Obat Bebas</span><span>Vitamin dan Suplemen</span><span>Perawatan Ibu dan Bayi</span><span>Alat Kesehatan</span><span>Herbal</span><span>Cek Kesehatan</span><span>Tebus Resep</span><span>Konsultasi Gratis</span>').join('')}</div></div>
 </section>
 
 <section class="s-bagian" id="layanan" aria-labelledby="judul-layanan">
   <div class="s-wadah">
     <h2 id="judul-layanan">Layanan Kami</h2>
     <p class="s-lead">Pemeriksaan kesehatan sederhana dan pendampingan obat langsung oleh apoteker.</p>
-    <ul class="s-layanan">${LAYANAN.map(([j, t, g]) => `<li><span class="s-layanan__ikon">${ikonSitus(g)}</span><div><h3>${esc(j)}</h3><p>${esc(t)}</p></div></li>`).join('')}</ul>
+    <ul class="s-layanan">${LAYANAN.map(([j, t, g]) => `<li><img class="s-layanan__gambar" src="/aset/img/layanan/${g}.svg" alt="" width="96" height="96" loading="lazy"><div><h3>${esc(j)}</h3><p>${esc(t)}</p></div></li>`).join('')}</ul>
     <p class="s-catatan">Hasil cek kesehatan bersifat skrining, bukan diagnosis. Untuk hasil di luar batas normal, apoteker akan menyarankan pemeriksaan ke dokter.</p>
   </div>
 </section>
@@ -114,11 +120,12 @@ function beranda(req, res) {
   </div>
 </section>
 
-<section class="s-bagian" aria-labelledby="judul-member">
+<section class="s-bagian" id="member" aria-labelledby="judul-member">
   <div class="s-wadah"><div class="s-member" data-muncul>
     <div>
-      <h2 id="judul-member">Akun Member Mitra Bunda</h2>
-      <p class="s-lead">Daftar dengan nomor WhatsApp Anda. Sudah terdaftar? Masuk untuk melihat profil member.</p>
+      <h2 id="judul-member">Akun Customer Mitra Bunda</h2>
+      <p class="s-lead">Daftar gratis dengan nomor WhatsApp, lalu nikmati kemudahan berikut.</p>
+      <ul class="s-manfaat"><li>Riwayat Belanja dan Nota Digital</li><li>Daftar Obat Rutin Keluarga</li><li>Tanya Stok Produk Lebih Cepat</li><li>Informasi Promo Member</li></ul>
     </div>
     <div class="s-aksi">
       <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
@@ -142,7 +149,7 @@ function beranda(req, res) {
 </section>
 </main>
 
-<footer class="s-kaki"><div class="s-wadah"><p>© ${new Date().getFullYear()} ${esc(P.nama)}${P.nib ? ` · NIB ${esc(P.nib)}` : ''}</p><a href="#isi">Kembali ke Atas</a></div></footer>
+<footer class="s-kaki"><div class="s-wadah"><p>© ${new Date().getFullYear()} ${esc(P.nama)}${P.nib ? ` · NIB ${esc(P.nib)}` : ''}</p></div></footer>
 ${wa ? `<a class="s-wa-melayang" href="${esc(wa)}" rel="noopener" target="_blank" aria-label="Kirim pesan WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.4a.5.5 0 000-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>` : ''}
 </body></html>`;
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...require('../http').HEADER_AMAN });

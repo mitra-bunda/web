@@ -59,7 +59,6 @@ function dasbor(req, res, sesi) {
       <div class="dasbor-hero__teks">
         <div class="dasbor-hero__meta">
           <time datetime="${hari}">${tgl(hari)}</time>
-          <button class="hero-jeda" type="button" data-jeda-gerak hidden>Jeda Animasi</button>
         </div>
         <h1 id="judul-dasbor">Selamat Datang, ${esc(sesi.pengguna.nama.split(' ')[0])}</h1>
         <p>Pantau penjualan dan kelola persediaan hari ini.</p>

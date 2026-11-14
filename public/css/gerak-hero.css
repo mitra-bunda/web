@@ -13,12 +13,12 @@
 
 .hero-jeda:focus-visible { outline: 3px solid var(--mb-navy); outline-offset: 3px; }
 
-@media (prefers-reduced-motion: no-preference) {
+
   .gerak-aktif .hero-ornamen { animation: alun-hero 9s ease-in-out infinite; }
   .gerak-aktif .grafik-sorot { transform-box: fill-box; animation: sorot-grafik 6s ease-in-out infinite; }
   .gerak-jeda .hero-ornamen,
   .gerak-jeda .grafik-sorot { animation-play-state: paused; }
-}
+
 
 @keyframes alun-hero {
   50% { transform: translate(-14px, 12px); opacity: .75; }

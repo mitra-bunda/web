@@ -31,7 +31,7 @@ function tautanSumber(j) {
 }
 
 function jurnalUmum({ awal, akhir }) {
-  const kolom = [['Tanggal', 'tgl'], ['No. jurnal'], ['Keterangan'], ['Akun'], ['Debit (Rp)', 'rp'], ['Kredit (Rp)', 'rp']];
+  const kolom = [['Tanggal', 'tgl'], ['No. Jurnal'], ['Keterangan'], ['Akun'], ['Debit (Rp)', 'rp'], ['Kredit (Rp)', 'rp']];
   const data = db.prepare(`SELECT ${TANGGAL} tanggal, j.id, j.keterangan, j.sumber, j.sumber_id,
     CASE WHEN j.sumber = 'bayar_utang' THEN (SELECT pembelian_id FROM pembayaran_utang WHERE id = j.sumber_id) END pembelian_id, a.kode, a.nama, b.debit, b.kredit
     ${DATA_JURNAL} WHERE ${TANGGAL} BETWEEN ? AND ? ORDER BY ${TANGGAL}, j.id, b.id`).all(awal, akhir);
@@ -43,7 +43,7 @@ function jurnalUmum({ awal, akhir }) {
 }
 
 function bukuBesar({ awal, akhir }, akun) {
-  const kolom = [['Tanggal', 'tgl'], ['No. jurnal'], ['Keterangan'], ['Debit (Rp)', 'rp'], ['Kredit (Rp)', 'rp'], ['Saldo (Rp)', 'rp']];
+  const kolom = [['Tanggal', 'tgl'], ['No. Jurnal'], ['Keterangan'], ['Debit (Rp)', 'rp'], ['Kredit (Rp)', 'rp'], ['Saldo (Rp)', 'rp']];
   const arah = akun.saldo_normal === 'debit' ? 1 : -1;
   const pembuka = db.prepare(`SELECT COALESCE(SUM(b.debit - b.kredit), 0) nilai ${DATA_JURNAL}
     WHERE b.akun_kode = ? AND (${TANGGAL} < ? OR (b.akun_kode = '3-101' AND j.sumber = 'koreksi_modal_awal' AND ${TANGGAL} = ?))`).get(akun.kode, awal, awal).nilai * arah;
@@ -127,7 +127,7 @@ function arusKas({ awal, akhir }) {
   }
   const perubahan = Object.values(kelompok).reduce((n, [masuk, keluar]) => n + masuk - keluar, 0);
   return {
-    kolom: [['Aktivitas'], ['Masuk (Rp)', 'rp'], ['Keluar (Rp)', 'rp'], ['Arus bersih atau saldo (Rp)', 'rp']],
+    kolom: [['Aktivitas'], ['Masuk (Rp)', 'rp'], ['Keluar (Rp)', 'rp'], ['Arus Bersih atau Saldo (Rp)', 'rp']],
     baris: [
       ['Saldo awal kas dan bank', 0, 0, pembuka],
       ...Object.entries(kelompok).map(([nama, [masuk, keluar]]) => [`Aktivitas ${nama}`, masuk, keluar, masuk - keluar]),
@@ -178,8 +178,8 @@ function peredaranBruto({ tahun }) {
   // di kas, bank, atau piutang. Batasi penambahan pada nilai di luar akun penjualan.
   const peta = new Map(data.map(r => [r.bulan, r]));
   const batas = 500_000_000;
-  const kolom = [['Bulan'], ['Penjualan bruto (Rp)', 'rp'], ['Diskon (Rp)', 'rp'], ['Penjualan titipan tambahan (Rp)', 'rp'],
-    ['Omzet internal setelah diskon (Rp)', 'rp'], ['Peredaran bruto fiskal (Rp)', 'rp'], ['Dasar perkiraan (Rp)', 'rp'], ['Perkiraan PPh final 0,5% (Rp)', 'rp']];
+  const kolom = [['Bulan'], ['Penjualan Bruto (Rp)', 'rp'], ['Diskon (Rp)', 'rp'], ['Penjualan Titipan Tambahan (Rp)', 'rp'],
+    ['Omzet Internal Setelah Diskon (Rp)', 'rp'], ['Peredaran Bruto Fiskal (Rp)', 'rp'], ['Dasar Perkiraan (Rp)', 'rp'], ['Perkiraan PPh Final 0,5% (Rp)', 'rp']];
   const total = ['Total tahun', 0, 0, 0, 0, 0, 0, 0];
   let kumulatif = 0;
   const baris = Array.from({ length: 12 }, (_, i) => {
@@ -272,8 +272,8 @@ function tampil(req, res, sesi, nama = 'jurnal-umum', ekspor = false) {
   if (ekspor) return laporan.csv(res, `${nama}-${p.tahun ?? p.akhir}`, data.kolom, data.baris, data.total);
   const cakupan = pajak ? `Tahun ${p.tahun}` : `${tgl(p.awal)} – ${tgl(p.akhir)}${pilihan ? ' · ' + pilihan.nama : ''}`;
   const medan = pajak
-    ? `<label class="medan"><span>Tahun pajak</span><input name="tahun" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="${esc(p.tahun)}" required></label>`
-    : laporan.medanTanggal('awal', 'Dari tanggal', p.awal) + laporan.medanTanggal('akhir', 'Sampai tanggal', p.akhir);
+    ? `<label class="medan"><span>Tahun Pajak</span><input name="tahun" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="${esc(p.tahun)}" required></label>`
+    : laporan.medanTanggal('awal', 'Dari Tanggal', p.awal) + laporan.medanTanggal('akhir', 'Sampai Tanggal', p.akhir);
   const medanAkun = pilihan ? `<label class="medan"><span>Akun</span><select name="akun">${akun.map(a =>
     `<option value="${esc(a.kode)}"${a === pilihan ? ' selected' : ''}>${esc(a.kode)} · ${esc(a.nama)}</option>`).join('')}</select></label>` : '';
   const isi = `
@@ -283,8 +283,8 @@ function tampil(req, res, sesi, nama = 'jurnal-umum', ekspor = false) {
       `<a href="${DASAR}/${key}"${key === nama ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
     ${laporan.saring(jalur, medan + medanAkun + (nama === 'margin' ? `<label class="medan"><span>Kelompokkan Menurut</span><select name="kelompok"><option value="produk">Produk</option><option value="kategori"${kelompok === 'kategori' ? ' selected' : ''}>Kategori</option></select></label>` : ''))}
     ${saldoAwal.length ? `<section class="adm-panel laporan-panel"><p>Saldo modal dibawa otomatis dari jurnal. Catat koreksi jika saldo awal perlu disesuaikan.</p>
-      <ul class="daftar-batch">${saldoAwal.map(([tglAwal, saldo]) => `<li><span>${tgl(tglAwal)}</span><strong>${rupiah(saldo)}</strong>${tglAwal <= hariIni() ? `<a href="${DASAR}/modal-awal?bulan=${tglAwal}">Koreksi Saldo Awal</a>` : ''}</li>`).join('')}</ul>
-      <a class="tanpa-cetak" href="${jalur}/ekspor.csv?${esc(query.toString())}&amp;bagian=saldo-awal">Unduh CSV Saldo Awal Modal</a></section>` : ''}
+      <ul class="daftar-batch">${saldoAwal.map(([tglAwal, saldo]) => `<li><span>${tgl(tglAwal)}</span><strong>${rupiah(saldo)}</strong>${tglAwal <= hariIni() ? `<a class="tautan-kecil" href="${DASAR}/modal-awal?bulan=${tglAwal}">Koreksi Saldo Awal</a>` : ''}</li>`).join('')}</ul>
+      <div class="baris-aksi tanpa-cetak"><a class="tombol tombol--sekunder" href="${jalur}/ekspor.csv?${esc(query.toString())}&amp;bagian=saldo-awal">Unduh CSV Saldo Awal Modal</a></div></section>` : ''}
     ${data.catatan ? `<section class="adm-panel laporan-panel"><p class="petunjuk">${esc(data.catatan)}</p>
       ${pajak ? '<a href="https://jdih.kemenkeu.go.id/dok/pp-20-tahun-2026/summary">Ketentuan PPh final di JDIH Kementerian Keuangan</a>' : ''}</section>` : ''}
     ${laporan.tabel(nama === 'neraca' || nama === 'calk' ? 'Posisi per ' + tgl(p.akhir) : judul, data.kolom, data.baris, data.total, data.sumber)}`;

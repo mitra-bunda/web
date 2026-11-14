@@ -13,7 +13,7 @@
     var r=tTema.getBoundingClientRect();
     akar.style.setProperty('--ux',(r.left+r.width/2)+'px');
     akar.style.setProperty('--uy',(r.top+r.height/2)+'px');
-    var hemat=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var hemat=false;
     if(document.startViewTransition&&!hemat)document.startViewTransition(ganti);else ganti();
   });}
 

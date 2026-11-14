@@ -61,7 +61,7 @@ function daftar(req, res, sesi, ekspor = false) {
   const query = new URLSearchParams({ ...p, ringkas, kategori });
   const cakupan = `${tgl(p.awal)} – ${tgl(p.akhir)}${kategori ? ' · ' + kategori : ''}`;
   const kolomRingkasan = [[ringkas === 'harian' ? 'Tanggal' : 'Bulan', ringkas === 'harian' ? 'tgl' : ''],
-    ['Masuk (Rp)', 'rp'], ['Keluar (Rp)', 'rp'], ['Arus bersih (Rp)', 'rp']];
+    ['Masuk (Rp)', 'rp'], ['Keluar (Rp)', 'rp'], ['Arus Bersih (Rp)', 'rp']];
   const dataRingkasan = [...ringkasan.values()];
   if (ekspor && req.query.get('laporan') === 'ringkasan') {
     return laporan.csv(res, `ringkasan-${ringkas}-${p.awal}-${p.akhir}`, kolomRingkasan, dataRingkasan);
@@ -74,14 +74,14 @@ function daftar(req, res, sesi, ekspor = false) {
         <a href="/admin/akuntansi" class="tombol tombol--sekunder">Laporan Akuntansi</a>
         <a href="${DASAR}/ekspor.csv?${esc(query)}&amp;laporan=ringkasan" class="tombol tombol--sekunder">Unduh CSV Ringkasan</a>`)}
     ${pesan === 'tersimpan' ? '<p class="pemberitahuan tanpa-cetak" role="status">Transaksi tersimpan dan jurnal telah dicatat.</p>' : ''}
-    ${laporan.saring(DASAR, laporan.medanTanggal('awal', 'Dari tanggal', p.awal) +
-      laporan.medanTanggal('akhir', 'Sampai tanggal', p.akhir) +
+    ${laporan.saring(DASAR, laporan.medanTanggal('awal', 'Dari Tanggal', p.awal) +
+      laporan.medanTanggal('akhir', 'Sampai Tanggal', p.akhir) +
       `<label class="medan"><span>Ringkasan</span><select name="ringkas">
       ${opsi({ harian: 'Harian', bulanan: 'Bulanan' }, ringkas)}</select></label>
-      <label class="medan"><span>Kategori</span><select name="kategori"><option value="">Semua kategori</option>
+      <label class="medan"><span>Kategori</span><select name="kategori"><option value="">Semua Kategori</option>
       ${opsi(Object.fromEntries([...Object.values(JENIS), ...SUMBER.values(), 'Lain-lain'].map(n => [n, n])), kategori)}</select></label>`)}
-    ${laporan.tabel('Ringkasan ' + ringkas, kolomRingkasan, dataRingkasan)}
-    ${laporan.tabel('Buku kas dan bank', KOLOM, baris, total)}
+    ${laporan.tabel(ringkas === 'harian' ? 'Ringkasan Harian' : 'Ringkasan Bulanan', kolomRingkasan, dataRingkasan)}
+    ${laporan.tabel('Buku Kas dan Bank', KOLOM, baris, total)}
     <p class="petunjuk">Mutasi antara kas dan bank muncul pada kedua akun dan tidak menambah pemasukan atau pengeluaran.</p>`;
   res.html(halaman({ judul: 'Keuangan', kini: DASAR, sesi, isi, kepala: laporan.KEPALA }));
 }
@@ -107,12 +107,12 @@ function formulir(req, res, sesi, k = {}, galat) {
       <input type="hidden" name="jenis" value="${jenis}">
       <h2 class="sub-judul">${judul}</h2>
       <div class="formulir__grid">
-        ${laporan.medanTanggal('tanggal', 'Tanggal transaksi', k.tanggal ?? hariIni())}
+        ${laporan.medanTanggal('tanggal', 'Tanggal Transaksi', k.tanggal ?? hariIni())}
         ${akun('dana', jenis === 'modal' ? 'Setor ke' : 'Sumber dana', DANA, '1-101')}
         ${jenis === 'biaya' ? akun('beban', 'Kategori biaya', BEBAN, '5-201') : ''}
         ${jenis === 'mutasi' ? akun('tujuan', 'Tujuan dana', DANA, '1-102') : ''}
         <label class="medan"><span>Jumlah (Rp)</span><input name="jumlah" inputmode="numeric" pattern="[0-9]+" maxlength="16" required value="${esc(k.jumlah)}"></label>
-        <label class="medan medan--lebar"><span>Catatan (opsional)</span><input name="catatan" maxlength="200" value="${esc(k.catatan)}"></label>
+        <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(k.catatan)}"></label>
       </div>
       <div class="formulir__aksi"><button class="tombol tombol--primer">Simpan Transaksi</button></div>
     </form>`;

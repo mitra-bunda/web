@@ -32,12 +32,12 @@ test('impor katalog, situs publik menampilkan produk bebas saja, toggle tampil',
 
 test('hero publik memakai logo resmi dan navigasi publik', async () => {
   const h = await (await minta('/')).text();
-  assert.match(h, /Apotek untuk Kebutuhan Kesehatan Keluarga/);
+  assert.match(h, /Sehat Bersama Keluarga/);
   assert.match(h, /logo-hero-resmi\.png/);
-  assert.match(h, /hero-apoteker\.webp/);
+  assert.match(h, /hero-keluarga\.svg/); assert.match(h, /ke-atas\.js/); assert.match(h, /layanan\/tensi\.svg/);
   assert.doesNotMatch(h, /—|&mdash;/);
   assert.doesNotMatch(h, /data-jeda-gerak|<figcaption>|Masuk Admin/);
-  assert.match(h, /href="#layanan">Lihat Layanan/);
+  assert.match(h, /href="#produk">Lihat Produk/);
 });
 
 test('daftar Produk menyaring visibilitas publik dan mempertahankan filter setelah perubahan', async () => {

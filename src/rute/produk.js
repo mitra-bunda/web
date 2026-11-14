@@ -128,9 +128,8 @@ function daftar(req, res, sesi) {
       <div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${q || kat || saring || visibilitas ? 'Produk tidak ditemukan' : 'Belum ada produk'}</h3>
       <p>${q || kat || saring || visibilitas ? 'Ubah kata kunci atau saringan.' : 'Tambahkan produk pertama beserta foto, harga, dan stok awalnya.'}</p>
       <a class="tombol tombol--primer" href="/admin/produk/baru">Tambah Produk</a></div>`}
-    </section>
-    <button class="fab produk-ke-atas" type="button" aria-label="Kembali ke Atas" title="Kembali ke Atas" hidden>${ikon('down')}</button>`;
-  res.html(halaman({ judul: 'Produk', kini: '/admin/produk', sesi, isi, kepala: '<link rel="stylesheet" href="/aset/css/produk-ke-atas.css"><script src="/aset/js/produk-ke-atas.js" defer></script>' }));
+    </section>`;
+  res.html(halaman({ judul: 'Produk', kini: '/admin/produk', sesi, isi }));
 }
 
 function formulir(res, sesi, p, galat) {
