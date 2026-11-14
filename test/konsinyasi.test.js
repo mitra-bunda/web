@@ -42,7 +42,7 @@ test('invoice dan kuitansi wajib lawan transaksi; pelanggan tetap bisa dipilih',
   const c = db.prepare("SELECT id FROM pelanggan WHERE nama = 'Klinik Sehat Bersama'").get().id;
   const p = db.prepare('SELECT id FROM penjualan ORDER BY id DESC').get().id;
   const t = await (await minta(`/admin/penjualan/${p}/invoice`, { headers: { cookie: kuki } })).text();
-  assert.match(t, /Nama lawan transaksi/); assert.doesNotMatch(t, />INVOICE</);
+  assert.match(t, /Nama Lawan Transaksi/); assert.doesNotMatch(t, />INVOICE</);
   const ok = await minta(`/admin/penjualan/${p}/pihak`, { method: 'POST', body: form({ _csrf: csrf, jenis: 'kuitansi', pelanggan_id: String(c) }), headers: { cookie: kuki } });
   assert.strictEqual(ok.headers.get('location'), `/admin/penjualan/${p}/kuitansi`);
   const k = await (await minta(`/admin/penjualan/${p}/kuitansi`, { headers: { cookie: kuki } })).text();

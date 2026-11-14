@@ -111,3 +111,4 @@ a{color:var(--warna-tautan)}
 .s-lokasi p a{display:inline-flex;align-items:center;min-height:44px}
 .s-jumlah{margin-top:14px;font-size:.875rem;color:var(--warna-teks-2);text-align:center}
 .s-lagi{display:flex;justify-content:center;margin-top:10px}
+.s-nav{margin-left:auto}

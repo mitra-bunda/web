@@ -13,16 +13,16 @@ function halamanKontak(req, res, sesi, galat = '') {
   const agen = db.prepare('SELECT * FROM agen WHERE aktif = 1 ORDER BY nama').all();
   const daftar = tab === 'agen' ? agen : pelanggan;
   const isi = `
-    <div class="adm-judul"><h1>Pelanggan &amp; agen</h1></div>
+    <div class="adm-judul"><h1>Customer dan Agent</h1></div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
-    <nav class="tab" aria-label="Jenis kontak"><a href="/admin/kontak"${tab === 'pelanggan' ? ' aria-current="page"' : ''}>Pelanggan (${pelanggan.length})</a><a href="/admin/kontak?tab=agen"${tab === 'agen' ? ' aria-current="page"' : ''}>Agen (${agen.length})</a></nav>
+    <nav class="tab" aria-label="Jenis kontak"><a href="/admin/kontak"${tab === 'pelanggan' ? ' aria-current="page"' : ''}>Customer (${pelanggan.length})</a><a href="/admin/kontak?tab=agen"${tab === 'agen' ? ' aria-current="page"' : ''}>Agent (${agen.length})</a></nav>
     <form class="adm-panel formulir" method="post" action="/admin/kontak?tab=${tab}">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="tab" value="${tab}">
       <h2 class="sub-judul">${tab === 'agen' ? 'Tambah agen tetap' : 'Tambah pelanggan tetap'}</h2>
       <div class="formulir__grid">
         <label class="medan"><span>Nama ${tab === 'agen' ? 'agen / perusahaan' : 'pelanggan / instansi'}</span><input name="nama" required minlength="3" maxlength="80"></label>
-        ${tab === 'agen' ? '<label class="medan"><span>Jadwal setor (hari)</span><input name="jadwal" inputmode="numeric" value="30"></label>'
-          : '<label class="medan"><span>Jenis</span><select name="jenis"><option value="perorangan">Perorangan</option><option value="perusahaan">Perusahaan / instansi</option></select></label>'}
+        ${tab === 'agen' ? '<label class="medan"><span>Jadwal Setor (Hari)</span><input name="jadwal" inputmode="numeric" value="30"></label>'
+          : '<label class="medan"><span>Jenis</span><select name="jenis"><option value="perorangan">Perorangan</option><option value="perusahaan">Perusahaan / Instansi</option></select></label>'}
         <label class="medan"><span>Telepon</span><input name="telepon" inputmode="tel" maxlength="30"></label>
         ${tab === 'agen' ? '' : '<label class="medan medan--lebar"><span>Alamat</span><input name="alamat" maxlength="160"></label>'}
       </div>
@@ -30,7 +30,7 @@ function halamanKontak(req, res, sesi, galat = '') {
     </form>
     <section class="adm-panel">${daftar.length ? `<ul class="daftar-batch">${daftar.map(d => `<li><b>${esc(d.nama)}</b>${d.jenis ? `<span>${d.jenis === 'perusahaan' ? 'Perusahaan / instansi' : 'Perorangan'}</span>` : `<span>Setor tiap ${d.jadwal_setor_hari} hari</span>`}${d.telepon ? `<span>${esc(d.telepon)}</span>` : ''}${d.alamat ? `<span>${esc(d.alamat)}</span>` : ''}${tab === 'agen' ? `<a class="tautan-kecil" href="/admin/konsinyasi/agen/${d.id}">Lihat</a>` : ''}</li>`).join('')}</ul>`
       : `<p class="petunjuk">Belum ada ${tab === 'agen' ? 'agen' : 'pelanggan tetap'}.</p>`}</section>`;
-  res.html(halaman({ judul: 'Pelanggan & agen', kini: '/admin/pengaturan', sesi, isi }), galat ? 422 : 200);
+  res.html(halaman({ judul: 'Pelanggan dan agen', kini: '/admin/pengaturan', sesi, isi }), galat ? 422 : 200);
 }
 
 function simpanKontak(req, res, sesi) {

@@ -13,8 +13,8 @@ test('impor katalog, situs publik menampilkan produk bebas saja, toggle tampil',
   assert.ok(n >= 80);
   await minta('/admin/produk/impor-katalog', { method: 'POST', body: form({ _csrf: csrf }), headers: { cookie: kuki } });
   assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM produk').get().n, n); // tidak dobel
-  const h = await (await minta('/?q=Panadol')).text(); const awal = await (await minta('/')).text(); assert.match(awal, /Cek kolesterol total/);
-  assert.match(h, /Panadol Biru/); assert.match(h, /Cek kolesterol total/); assert.match(h, /wa\.me\/62881025491304/);
+  const h = await (await minta('/?q=Panadol')).text(); const awal = await (await minta('/')).text(); assert.match(awal, /Cek Kolesterol Total/);
+  assert.match(h, /Panadol Biru/); assert.match(h, /Cek Kolesterol Total/); assert.match(h, /wa\.me\/62881025491304/);
   assert.doesNotMatch(h, /Amoksisilin/); // obat keras tidak diiklankan
   assert.doesNotMatch(h, /\sstyle=|<style|<script>/);
   const id = db.prepare("SELECT id FROM produk WHERE nama LIKE 'Panadol Biru%'").get().id;

@@ -40,7 +40,7 @@ function halamanProfil(req, res, sesi, galat = '') {
   const p = profil();
   const pesan = req.query.get('pesan');
   const isi = `
-    <div class="adm-judul"><h1>Profil apotek</h1></div>
+    <div class="adm-judul"><h1>Profil Apotek</h1></div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <form class="adm-panel formulir" method="post" action="/admin/pengaturan/apotek" enctype="multipart/form-data" data-konfirmasi="Simpan profil apotek? Kop semua dokumen akan ikut berubah.">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
@@ -49,14 +49,14 @@ function halamanProfil(req, res, sesi, galat = '') {
         ${MEDAN.map(([k, label]) => `<label class="medan${k === 'alamat' || k === 'sipa' ? ' medan--lebar' : ''}"><span>${label}</span><input name="${k}" maxlength="200" value="${esc(p[k])}"></label>`).join('')}
       </div>
       <div class="medan--lebar">
-        <h2 class="sub-judul">Tanda tangan apoteker</h2>
+        <h2 class="sub-judul">Tanda Tangan Apoteker</h2>
         <div class="formulir__foto">
           <span class="pratinjau-foto pratinjau-ttd" id="pratinjau-foto">${p.ttd ? `<img src="/foto/${esc(p.ttd)}" alt="Tanda tangan saat ini">` : '<small>Belum ada</small>'}</span>
-          <label class="tombol tombol--sekunder">Ganti tanda tangan<input class="sr" type="file" name="ttd" accept="image/png,image/jpeg,image/webp" id="masukan-foto"></label>
+          <label class="tombol tombol--sekunder">Ganti Tanda Tangan<input class="sr" type="file" name="ttd" accept="image/png,image/jpeg,image/webp" id="masukan-foto"></label>
           <small>Gunakan PNG berlatar transparan agar rapi di dokumen.</small>
         </div>
       </div>
-      <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Simpan profil</button></div>
+      <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Simpan Profil</button></div>
     </form>`;
   res.html(halaman({ judul: 'Profil apotek', kini: '/admin/pengaturan', sesi, isi }), galat ? 422 : 200);
 }
@@ -76,10 +76,10 @@ function simpanProfil(req, res, sesi) {
 function halamanKategori(req, res, sesi) {
   const daftar = db.prepare('SELECT k.*, (SELECT COUNT(*) FROM produk WHERE kategori_id = k.id AND aktif = 1) n FROM kategori k ORDER BY nama').all();
   const isi = `
-    <div class="adm-judul"><h1>Kategori produk</h1></div>
+    <div class="adm-judul"><h1>Kategori Produk</h1></div>
     <form class="adm-panel saringan saringan--tanggal" method="post" action="/admin/pengaturan/kategori">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
-      <label class="medan"><span>Kategori baru</span><input name="nama" required maxlength="60"></label>
+      <label class="medan"><span>Kategori Baru</span><input name="nama" required maxlength="60"></label>
       <button class="tombol tombol--primer" type="submit">Tambah</button>
     </form>
     <section class="adm-panel"><ul class="daftar-batch">${daftar.map(d => `<li><b>${esc(d.nama)}</b><span>${d.n} produk</span></li>`).join('')}</ul></section>`;

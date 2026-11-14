@@ -1,1 +1,2 @@
-(function(){try{var t=localStorage.getItem('mb-tema');if(!t&&matchMedia('(prefers-color-scheme: dark)').matches)t='gelap';if(t==='gelap')document.documentElement.setAttribute('data-tema','gelap');}catch(e){}})();
+/* situs hanya memakai tema terang; bersihkan pilihan tema lama bila ada */
+(function(){try{localStorage.removeItem('mb-tema');}catch(e){}document.documentElement.removeAttribute('data-tema');})();

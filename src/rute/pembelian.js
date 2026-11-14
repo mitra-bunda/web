@@ -9,13 +9,13 @@ const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d]/g, '')); 
 const tanggalSah = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(new Date(v)) ? v : null);
 const tambahHari = (t, n) => new Date(new Date(t + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
 const AKUN_BAYAR = { tunai: '1-101', transfer: '1-102', utang: '2-101' };
-const LABEL_BAYAR = { tunai: 'Tunai', transfer: 'Transfer', utang: 'Utang (tempo)' };
+const LABEL_BAYAR = { tunai: 'Tunai', transfer: 'Transfer', utang: 'Utang (Tempo)' };
 
 function statusBayar(b) {
   if (b.terbayar >= b.total) return ['lunas', 'Lunas'];
-  if (b.jatuh_tempo && b.jatuh_tempo < hariIni()) return ['habis', 'Lewat jatuh tempo'];
-  if (b.jatuh_tempo && b.jatuh_tempo <= tambahHari(hariIni(), 7)) return ['ed', `Jatuh tempo ${tgl(b.jatuh_tempo)}`];
-  return ['tipis', 'Belum lunas'];
+  if (b.jatuh_tempo && b.jatuh_tempo < hariIni()) return ['habis', 'Lewat Jatuh Tempo'];
+  if (b.jatuh_tempo && b.jatuh_tempo <= tambahHari(hariIni(), 7)) return ['ed', `Jatuh Tempo ${tgl(b.jatuh_tempo)}`];
+  return ['tipis', 'Belum Lunas'];
 }
 
 function daftar(req, res, sesi) {
@@ -32,19 +32,19 @@ function daftar(req, res, sesi) {
     <div class="adm-judul">
       <h1>Pembelian</h1>
       <div class="baris-aksi">
-        <a class="tombol tombol--sekunder" href="/admin/pembelian/saran">Saran pesanan ulang</a>
-        <a class="tombol tombol--primer" href="/admin/pembelian/baru">${ikon('plus')}Catat pembelian</a>
+        <a class="tombol tombol--sekunder" href="/admin/pembelian/saran">Saran Pesanan Ulang</a>
+        <a class="tombol tombol--primer" href="/admin/pembelian/baru">${ikon('plus')}Catat Pembelian</a>
       </div>
     </div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}
     <div class="stat3">
-      <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('truck')}</span><span>Pembelian bulan ini</span><b>${rupiah(bulan)}</b></section>
-      <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('wallet')}</span><span>Total utang pemasok</span><b>${rupiah(utang.n)}</b><small class="${utang.c ? 'turun' : ''}">${utang.c} faktur belum lunas</small></section>
-      <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('clock')}</span><span>Jatuh tempo ≤ 7 hari</span><b>${rupiah(segera.n)}</b><small class="${segera.c ? 'turun' : ''}">${segera.c} faktur</small></section>
+      <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('truck')}</span><span>Pembelian Bulan Ini</span><b>${rupiah(bulan)}</b></section>
+      <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('wallet')}</span><span>Total Utang Supplier</span><b>${rupiah(utang.n)}</b><small class="${utang.c ? 'turun' : ''}">${utang.c} faktur belum lunas</small></section>
+      <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('clock')}</span><span>Jatuh Tempo ≤ 7 Hari</span><b>${rupiah(segera.n)}</b><small class="${segera.c ? 'turun' : ''}">${segera.c} faktur</small></section>
     </div>
     <nav class="tab" aria-label="Saring pembelian">
       <a href="/admin/pembelian"${saring ? '' : ' aria-current="page"'}>Semua</a>
-      <a href="/admin/pembelian?saring=utang"${saring === 'utang' ? ' aria-current="page"' : ''}>Belum lunas</a>
+      <a href="/admin/pembelian?saring=utang"${saring === 'utang' ? ' aria-current="page"' : ''}>Belum Lunas</a>
     </nav>
     <section class="adm-panel">
       ${baris.length ? `<ul class="daftar-produk">${baris.map(b => { const [k, t] = statusBayar(b); return `
@@ -54,7 +54,7 @@ function daftar(req, res, sesi) {
             <span class="produk__tanda"><span class="tanda tanda--${k}">${esc(t)}</span><span class="tanda tanda--titip">${LABEL_BAYAR[b.cara_bayar]}</span></span></span>
           <span class="produk__angka"><strong>${rupiah(b.total)}</strong>${b.terbayar < b.total ? `<small>Sisa ${rupiah(b.total - b.terbayar)}</small>` : ''}</span>
         </li>`; }).join('')}</ul>`
-        : `<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${saring ? 'Tidak ada utang' : 'Belum ada pembelian'}</h3><p>${saring ? 'Semua faktur pemasok sudah lunas.' : 'Catat faktur dari pemasok; stok, harga beli, dan jurnal diperbarui otomatis.'}</p>${saring ? '' : '<a class="tombol tombol--primer" href="/admin/pembelian/baru">Catat pembelian</a>'}</div>`}
+        : `<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${saring ? 'Tidak ada utang' : 'Belum ada pembelian'}</h3><p>${saring ? 'Semua faktur pemasok sudah lunas.' : 'Catat faktur dari pemasok; stok, harga beli, dan jurnal diperbarui otomatis.'}</p>${saring ? '' : '<a class="tombol tombol--primer" href="/admin/pembelian/baru">Catat Pembelian</a>'}</div>`}
     </section>`;
   res.html(halaman({ judul: 'Pembelian', kini: '/admin/pembelian', sesi, isi }));
 }
@@ -62,44 +62,44 @@ function daftar(req, res, sesi) {
 function formulir(res, sesi, d = {}, galat = '') {
   const pemasok = db.prepare('SELECT * FROM pemasok WHERE aktif = 1 ORDER BY nama').all();
   const produk = db.prepare('SELECT id, nama, kode, satuan, harga_beli FROM produk WHERE aktif = 1 AND konsinyasi = 0 ORDER BY nama').all();
-  const opsiProduk = (pilih) => `<option value="">Pilih produk</option>${produk.map(p => `<option value="${p.id}" data-kode="${esc(p.kode || '')}" data-harga="${p.harga_beli}"${Number(pilih) === p.id ? ' selected' : ''}>${esc(p.nama)} (${esc(p.satuan)})</option>`).join('')}`;
+  const opsiProduk = (pilih) => `<option value="">Pilih Produk</option>${produk.map(p => `<option value="${p.id}" data-kode="${esc(p.kode || '')}" data-harga="${p.harga_beli}"${Number(pilih) === p.id ? ' selected' : ''}>${esc(p.nama)} (${esc(p.satuan)})</option>`).join('')}`;
   const baris = (i, v = {}) => `
       <fieldset class="baris-beli">
         <legend class="sr">Barang ${i + 1}</legend>
         <label class="medan baris-beli__produk"><span>Produk</span><select name="produk_id[]" required>${opsiProduk(v.produk_id)}</select></label>
         <label class="medan"><span>Jumlah</span><input name="jumlah[]" inputmode="numeric" required value="${esc(v.jumlah || '')}"></label>
-        <label class="medan"><span>Harga beli satuan (Rp)</span><input name="harga[]" inputmode="numeric" required value="${esc(v.harga || '')}"></label>
-        <label class="medan"><span>No. batch</span><input name="no_batch[]" maxlength="40" value="${esc(v.no_batch || '')}"></label>
+        <label class="medan"><span>Harga Beli Satuan (Rp)</span><input name="harga[]" inputmode="numeric" required value="${esc(v.harga || '')}"></label>
+        <label class="medan"><span>No. Batch</span><input name="no_batch[]" maxlength="40" value="${esc(v.no_batch || '')}"></label>
         <label class="medan"><span>Kedaluwarsa</span><input type="date" name="kedaluwarsa[]" value="${esc(v.kedaluwarsa || '')}"></label>
         <button class="adm-kotak adm-kotak--bahaya baris-beli__hapus" type="button" aria-label="Hapus barang ini">${ikon('trash')}</button>
       </fieldset>`;
   const lama = (d.produk_id || []).map((p, i) => ({ produk_id: p, jumlah: d.jumlah?.[i], harga: d.harga?.[i], no_batch: d.no_batch?.[i], kedaluwarsa: d.kedaluwarsa?.[i] }));
   const isi = `
-    <div class="adm-judul"><h1>Catat pembelian</h1><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a></div>
+    <div class="adm-judul"><h1>Catat Pembelian</h1><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a></div>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
-    ${produk.length ? '' : '<p class="pemberitahuan">Belum ada produk milik apotek. <a href="/admin/produk/baru">Tambah produk</a> terlebih dahulu.</p>'}
+    ${produk.length ? '' : '<p class="pemberitahuan">Belum ada produk milik apotek. <a href="/admin/produk/baru">Tambah Produk</a> terlebih dahulu.</p>'}
     <form class="adm-panel formulir" method="post" action="/admin/pembelian/baru" data-konfirmasi="Simpan pembelian ini? Stok dan jurnal akan diperbarui." id="form-beli">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       <div class="formulir__grid">
-        <label class="medan"><span>Pemasok</span><select name="pemasok_id"><option value="">Pemasok baru…</option>${pemasok.map(s => `<option value="${s.id}" data-tempo="${s.tempo_hari}"${Number(d.pemasok_id) === s.id ? ' selected' : ''}>${esc(s.nama)}</option>`).join('')}</select></label>
-        <label class="medan" id="medan-pemasok-baru"><span>Nama pemasok baru</span><input name="pemasok_baru" maxlength="80" value="${esc(d.pemasok_baru || '')}" placeholder="Contoh: PT Sehat Farma"></label>
-        <label class="medan"><span>No. faktur</span><input name="no_faktur" required maxlength="40" value="${esc(d.no_faktur || '')}"></label>
-        <label class="medan"><span>Tanggal faktur</span><input type="date" name="tanggal" required value="${esc(d.tanggal || hariIni())}"></label>
-        <label class="medan"><span>Cara bayar</span><select name="cara_bayar" id="cara-bayar">${Object.entries(LABEL_BAYAR).map(([k, t]) => `<option value="${k}"${(d.cara_bayar || 'utang') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label class="medan" id="medan-tempo"><span>Jatuh tempo</span><input type="date" name="jatuh_tempo" value="${esc(d.jatuh_tempo || tambahHari(hariIni(), 30))}"></label>
+        <label class="medan"><span>Supplier</span><select name="pemasok_id"><option value="">Supplier Baru…</option>${pemasok.map(s => `<option value="${s.id}" data-tempo="${s.tempo_hari}"${Number(d.pemasok_id) === s.id ? ' selected' : ''}>${esc(s.nama)}</option>`).join('')}</select></label>
+        <label class="medan" id="medan-pemasok-baru"><span>Nama Supplier Baru</span><input name="pemasok_baru" maxlength="80" value="${esc(d.pemasok_baru || '')}" placeholder="Contoh: PT Sehat Farma"></label>
+        <label class="medan"><span>No. Faktur</span><input name="no_faktur" required maxlength="40" value="${esc(d.no_faktur || '')}"></label>
+        <label class="medan"><span>Tanggal Faktur</span><input type="date" name="tanggal" required value="${esc(d.tanggal || hariIni())}"></label>
+        <label class="medan"><span>Cara Bayar</span><select name="cara_bayar" id="cara-bayar">${Object.entries(LABEL_BAYAR).map(([k, t]) => `<option value="${k}"${(d.cara_bayar || 'utang') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="medan" id="medan-tempo"><span>Jatuh Tempo</span><input type="date" name="jatuh_tempo" value="${esc(d.jatuh_tempo || tambahHari(hariIni(), 30))}"></label>
       </div>
       <div class="medan--lebar">
         <div class="kartu__kepala"><h2 class="sub-judul">Barang</h2>
-          <div class="baris-aksi"><button class="tombol tombol--sekunder" type="button" id="pindai-barcode" hidden>${ikon('search')}Pindai barcode</button><button class="tombol tombol--sekunder" type="button" id="tambah-baris">${ikon('plus')}Tambah barang</button></div></div>
+          <div class="baris-aksi"><button class="tombol tombol--sekunder" type="button" id="pindai-barcode" hidden>${ikon('search')}Pindai Barcode</button><button class="tombol tombol--sekunder" type="button" id="tambah-baris">${ikon('plus')}Tambah Barang</button></div></div>
         <div id="daftar-baris">${(lama.length ? lama : [{}]).map((v, i) => baris(i, v)).join('')}</div>
         <template id="templat-baris">${baris(0)}</template>
       </div>
-      <label class="medan medan--lebar"><span>Catatan (opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
-      <div class="ringkas-total"><span>Perkiraan total</span><strong id="perkiraan-total">Rp0</strong><small>Total final dihitung ulang oleh sistem saat disimpan.</small></div>
-      <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/pembelian">Batal</a><button class="tombol tombol--primer" type="submit">Simpan pembelian</button></div>
+      <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
+      <div class="ringkas-total"><span>Perkiraan Total</span><strong id="perkiraan-total">Rp0</strong><small>Total final dihitung ulang oleh sistem saat disimpan.</small></div>
+      <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/pembelian">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Pembelian</button></div>
     </form>
     <dialog class="dialog dialog--pindai" id="dialog-pindai" aria-labelledby="judul-pindai">
-      <h2 id="judul-pindai">Pindai barcode</h2>
+      <h2 id="judul-pindai">Pindai Barcode</h2>
       <video id="video-pindai" playsinline muted></video>
       <p class="petunjuk" id="status-pindai">Arahkan kamera ke barcode produk.</p>
       <form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal">Tutup</button></form>
@@ -141,10 +141,10 @@ function simpan(req, res, sesi) {
       let pemasokId = Number(k.pemasok_id) || 0;
       if (!pemasokId) {
         const nama = String(k.pemasok_baru || '').trim().slice(0, 80);
-        if (!nama) throw new Error('Pilih pemasok atau isi nama pemasok baru.');
+        if (!nama) throw new Error('Pilih supplier atau isi nama supplier baru.');
         const ada = db.prepare('SELECT id FROM pemasok WHERE nama = ?').get(nama);
         pemasokId = ada ? ada.id : Number(db.prepare('INSERT INTO pemasok (nama) VALUES (?)').run(nama).lastInsertRowid);
-      } else if (!db.prepare('SELECT 1 FROM pemasok WHERE id = ?').get(pemasokId)) throw new Error('Pemasok tidak ditemukan.');
+      } else if (!db.prepare('SELECT 1 FROM pemasok WHERE id = ?').get(pemasokId)) throw new Error('Supplier tidak ditemukan.');
       const pemasok = db.prepare('SELECT nama FROM pemasok WHERE id = ?').get(pemasokId).nama;
 
       const r = db.prepare(`INSERT INTO pembelian (pemasok_id, no_faktur, tanggal, total, cara_bayar, jatuh_tempo, terbayar, catatan, dibuat_oleh)
@@ -182,26 +182,26 @@ function rincian(req, res, sesi, id) {
     <div class="adm-judul"><h1>${esc(b.pemasok)} <span>${esc(b.no_faktur)}</span></h1><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a></div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <div class="stat3">
-      <section class="adm-panel adm-stat"><span>Total faktur</span><b>${rupiah(b.total)}</b><small>${tgl(b.tanggal)} · ${LABEL_BAYAR[b.cara_bayar]}</small></section>
-      <section class="adm-panel adm-stat"><span>Sudah dibayar</span><b>${rupiah(b.terbayar)}</b></section>
-      <section class="adm-panel adm-stat"><span>Sisa utang</span><b>${rupiah(sisa)}</b><small class="${k === 'lunas' ? '' : 'turun'}">${esc(t)}</small></section>
+      <section class="adm-panel adm-stat"><span>Total Faktur</span><b>${rupiah(b.total)}</b><small>${tgl(b.tanggal)} · ${LABEL_BAYAR[b.cara_bayar]}</small></section>
+      <section class="adm-panel adm-stat"><span>Sudah Dibayar</span><b>${rupiah(b.terbayar)}</b></section>
+      <section class="adm-panel adm-stat"><span>Sisa Utang</span><b>${rupiah(sisa)}</b><small class="${k === 'lunas' ? '' : 'turun'}">${esc(t)}</small></section>
     </div>
     <section class="adm-panel">
-      <h2 class="sub-judul">Barang diterima</h2>
+      <h2 class="sub-judul">Barang Diterima</h2>
       <ul class="daftar-batch">${item.map(x => `<li><b>${esc(x.nama)}</b><span>${x.jumlah} ${esc(x.satuan)} × ${rupiah(x.harga)}</span><span>Batch ${esc(x.no_batch || '—')} · ED ${tgl(x.kedaluwarsa)}</span><strong>${rupiah(x.jumlah * x.harga)}</strong></li>`).join('')}</ul>
       ${b.catatan ? `<p class="petunjuk">Catatan: ${esc(b.catatan)}</p>` : ''}
     </section>
-    ${bayar.length ? `<section class="adm-panel"><h2 class="sub-judul">Riwayat pembayaran</h2><ul class="daftar-batch">${bayar.map(p => `<li><span>${tgl(p.tanggal)}</span><span>${LABEL_BAYAR[p.cara]}</span><strong>${rupiah(p.jumlah)}</strong></li>`).join('')}</ul></section>` : ''}
+    ${bayar.length ? `<section class="adm-panel"><h2 class="sub-judul">Riwayat Pembayaran</h2><ul class="daftar-batch">${bayar.map(p => `<li><span>${tgl(p.tanggal)}</span><span>${LABEL_BAYAR[p.cara]}</span><strong>${rupiah(p.jumlah)}</strong></li>`).join('')}</ul></section>` : ''}
     ${sisa > 0 ? `
     <form class="adm-panel formulir" method="post" action="/admin/pembelian/${b.id}/bayar" data-konfirmasi="Catat pembayaran utang ke ${esc(b.pemasok)}?">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
-      <h2 class="sub-judul">Bayar utang</h2>
+      <h2 class="sub-judul">Bayar Utang</h2>
       <div class="formulir__grid">
         <label class="medan"><span>Jumlah (Rp)</span><input name="jumlah" inputmode="numeric" required value="${sisa}"></label>
         <label class="medan"><span>Tanggal</span><input type="date" name="tanggal" required value="${hariIni()}"></label>
-        <label class="medan"><span>Dari</span><select name="cara"><option value="tunai">Kas (tunai)</option><option value="transfer">Bank (transfer)</option></select></label>
+        <label class="medan"><span>Dari</span><select name="cara"><option value="tunai">Kas (Tunai)</option><option value="transfer">Bank (Transfer)</option></select></label>
       </div>
-      <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Catat pembayaran</button></div>
+      <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Catat Pembayaran</button></div>
     </form>` : ''}`;
   res.html(halaman({ judul: `Pembelian ${b.no_faktur}`, kini: '/admin/pembelian', sesi, isi }));
 }
@@ -250,16 +250,16 @@ function saran(req, res, sesi) {
   const grup = {};
   for (const p of saranList) (grup[p.pemasok || 'Pemasok belum diketahui'] ||= []).push(p);
   const isi = `
-    <div class="adm-judul"><h1>Saran pesanan ulang</h1><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a></div>
+    <div class="adm-judul"><h1>Saran Pesanan Ulang</h1><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a></div>
     <p class="petunjuk">Produk di bawah stok minimum atau diperkirakan habis dalam 7 hari. Jumlah saran mengisi stok untuk ±14 hari penjualan (minimal 2× stok minimum).</p>
     ${saranList.length ? `
-    <div class="stat3"><section class="adm-panel adm-stat"><span>Produk perlu dipesan</span><b>${saranList.length}</b></section><section class="adm-panel adm-stat"><span>Perkiraan biaya</span><b>${rupiah(total)}</b></section></div>
+    <div class="stat3"><section class="adm-panel adm-stat"><span>Produk Perlu Dipesan</span><b>${saranList.length}</b></section><section class="adm-panel adm-stat"><span>Perkiraan Biaya</span><b>${rupiah(total)}</b></section></div>
     ${Object.entries(grup).map(([s, l]) => `
     <section class="adm-panel"><h2 class="sub-judul">${esc(s)}</h2>
       <ul class="daftar-batch">${l.map(p => `<li><b>${esc(p.nama)}</b><span>Stok ${p.stok} ${esc(p.satuan)} (min. ${p.stok_minimum})</span><span>${p.hariHabis !== null ? `Habis ±${p.hariHabis} hari` : 'Belum ada data penjualan'}</span><strong>Pesan ${p.pesan} ${esc(p.satuan)}</strong></li>`).join('')}</ul>
     </section>`).join('')}
-    <div class="baris-aksi"><a class="tombol tombol--primer" href="/admin/pembelian/baru">Catat pembelian</a></div>`
-    : `<section class="adm-panel"><div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Stok aman</h3><p>Belum ada produk yang perlu dipesan ulang.</p></div></section>`}`;
+    <div class="baris-aksi"><a class="tombol tombol--primer" href="/admin/pembelian/baru">Catat Pembelian</a></div>`
+    : `<section class="adm-panel"><div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Stok Aman</h3><p>Belum ada produk yang perlu dipesan ulang.</p></div></section>`}`;
   res.html(halaman({ judul: 'Saran pesanan ulang', kini: '/admin/pembelian', sesi, isi }));
 }
 

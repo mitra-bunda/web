@@ -25,7 +25,7 @@
     document.getElementById('tombol-bayar').disabled=n===0||(tunai&&angka(dibayar.value)<total);
     document.getElementById('tombol-bayar').textContent=n?'Bayar '+rupiah(total):'Bayar';
     var kk=document.getElementById('ke-keranjang');kk.hidden=n===0;
-    document.getElementById('ke-keranjang-teks').textContent=n+' item · lihat keranjang';document.getElementById('ke-keranjang-total').textContent=rupiah(total);
+    document.getElementById('ke-keranjang-teks').textContent=n+' item · Lihat Keranjang';document.getElementById('ke-keranjang-total').textContent=rupiah(total);
   }
   function tambah(id){
     var li=keranjang.querySelector('[data-id="'+id+'"]'),d=data[id];
