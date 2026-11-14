@@ -45,9 +45,11 @@ Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kar
 
 ## Struktur
 - `desain/` — draf desain statis (tokens, Beranda contoh, pratinjau 390/768/1280 px).
+- `desain/admin-dasbor.html` + `css/admin.css` + `js/admin.js` — draf dasbor admin. Tata letak mengikuti video referensi pemilik (sidebar, bilah atas, kartu peringkat dengan tugas berprogres, 3 statistik, banner ilustrasi, daftar transaksi, tombol obrolan, transisi tema lingkaran), memakai palet Mitra Bunda. Ini acuan tata letak semua halaman admin.
 
 ## Status
-- 2026-11-14: draf design tokens dan Beranda dibuat dan diaudit (320–1280 px, terang/gelap). Panel admin belum dibangun; menunggu konfirmasi stack.
+- 2026-11-14: draf design tokens dan Beranda dibuat dan diaudit (320–1280 px, terang/gelap). 
+- 2026-11-14: draf dasbor admin dibuat dan diaudit di 320/390/768/1024/1280 px, terang/gelap (branch `desain-dasbor-admin`). Panel admin fungsional belum dibangun; menunggu konfirmasi stack.
 
 ## Pertanyaan terbuka
 - Konfirmasi stack.
