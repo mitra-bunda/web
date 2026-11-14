@@ -146,12 +146,20 @@ test('riwayat dan bukti transfer dibatasi ke Customer yang ditautkan', async () 
   const dokumen = await minta(nota, { headers: { cookie: kuki } });
   assert.equal(dokumen.status, 200);
   assert.match(await dokumen.text(), /NOTA PENJUALAN/);
+  const invoice = `/member/nota?id=${id}&jenis=invoice`;
+  const invoicePemilik = await minta(invoice, { headers: { cookie: kuki } });
+  assert.equal(invoicePemilik.status, 200);
+  const invoiceHtml = await invoicePemilik.text();
+  assert.match(invoiceHtml, /INVOICE/);
+  assert.match(invoiceHtml, /Menunggu verifikasi pembayaran/);
+  assert.doesNotMatch(invoiceHtml, /\\(lunas\\)/i);
   assert.equal((await minta(nota)).headers.get('location'), '/member/masuk');
   const lain = await ambilForm('/member/daftar');
   const akunLain = await kirim('/member/daftar', lain.cookie, {
     _csrf: lain.csrf, whatsapp: '081234567897', jenis_kelamin: 'perempuan', sandi, konfirmasi: sandi, setuju: 'ya',
   });
   assert.equal((await minta(nota, { headers: { cookie: cookie(akunLain) } })).status, 404);
+  assert.equal((await minta(invoice, { headers: { cookie: cookie(akunLain) } })).status, 404);
   assert.equal((await unggah()).status, 303);
   const bukti = `/admin/penjualan/${id}/bukti-transfer`;
   assert.equal((await minta(bukti, { headers: { cookie: kuki } })).headers.get('location'), '/admin/masuk');

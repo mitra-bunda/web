@@ -273,10 +273,17 @@ const terbilang = (n) => {
   return (t ? t[0].toUpperCase() + t.slice(1) : 'Nol') + ' rupiah';
 };
 
-function dokumen(req, res, sesi, id, jenis, kembali = `/admin/penjualan/${id}`) {
+function dokumen(req, res, sesi, id, jenis, kembali = `/admin/penjualan/${id}`, customer = false) {
   const p = ambil(id);
   if (!p) return res.alih('/admin/penjualan/riwayat');
-  if ((jenis === 'invoice' || jenis === 'kuitansi') && !p.pelanggan) return formPihak(res, sesi, p, jenis);
+  if (!customer && (jenis === 'invoice' || jenis === 'kuitansi') && !p.pelanggan) return formPihak(res, sesi, p, jenis);
+  const pembayaranCustomer = customer && jenis === 'invoice'
+    ? db.prepare('SELECT status FROM penjualan_member WHERE penjualan_id = ?').get(id)
+    : null;
+  const statusPembayaran = customer && jenis === 'invoice'
+    ? (p.cara === 'tunai' || pembayaranCustomer?.status === 'diterima'
+      ? 'Pembayaran tercatat' : p.cara === 'qris' ? 'Transaksi QRIS tercatat di kasir' : 'Menunggu verifikasi pembayaran')
+    : null;
   const PROFIL = profil();
   const kop = `<header class="dok__kop"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(PROFIL.nama)}</b>${PROFIL.alamat ? `<span>${esc(PROFIL.alamat)}</span>` : ''}${PROFIL.telepon ? `<span>Telp. ${esc(PROFIL.telepon)}</span>` : ''}${PROFIL.apoteker ? `<span>Apoteker: ${esc(PROFIL.apoteker)}</span>` : ''}${PROFIL.sipa ? `<span>SIPA ${esc(PROFIL.sipa)}</span>` : ''}</div></header>`;
   const tabel = `<table class="dok__tabel"><thead><tr><th>Barang</th><th class="kanan">Jml</th><th class="kanan">Harga</th><th class="kanan">Jumlah</th></tr></thead><tbody>
@@ -302,8 +309,8 @@ function dokumen(req, res, sesi, id, jenis, kembali = `/admin/penjualan/${id}`) 
   } else {
     tubuh = `${kop}<h1>${jenis === 'invoice' ? 'INVOICE' : 'NOTA PENJUALAN'}</h1>
       <dl class="dok__meta"><dt>Nomor</dt><dd>${esc(p.nomor)}</dd><dt>Tanggal</dt><dd>${tgl(p.tanggal)} ${esc(p.waktu)}</dd>
-      ${p.pelanggan ? `<dt>Kepada</dt><dd>${esc(p.pelanggan)}${p.pelanggan_alamat ? `<br><small>${esc(p.pelanggan_alamat)}</small>` : ''}</dd>` : ''}<dt>Pembayaran</dt><dd>${LABEL_BAYAR[p.cara]}${jenis === 'invoice' ? ' (lunas)' : ''}</dd></dl>
-      ${tabel}${jenis === 'invoice' ? `<p class="dok__kecil">Terbilang: ${esc(terbilang(p.total))}</p>${ttd}` : '<p class="dok__kecil dok__tengah">Terima kasih. Semoga lekas sehat.</p>'}${catatanPajak}`;
+      ${p.pelanggan ? `<dt>Kepada</dt><dd>${esc(p.pelanggan)}${p.pelanggan_alamat ? `<br><small>${esc(p.pelanggan_alamat)}</small>` : ''}</dd>` : ''}<dt>Pembayaran</dt><dd>${LABEL_BAYAR[p.cara]}${jenis === 'invoice' && !customer ? ' (lunas)' : ''}</dd></dl>
+      ${statusPembayaran ? `<p class="dok__kecil">Status: ${statusPembayaran}. Dokumen ini bukan kuitansi pembayaran.</p>` : ''}${tabel}${jenis === 'invoice' ? `<p class="dok__kecil">Terbilang: ${esc(terbilang(p.total))}</p>${ttd}` : '<p class="dok__kecil dok__tengah">Terima kasih. Semoga lekas sehat.</p>'}${catatanPajak}`;
   }
   res.html(halamanPolos({ judul: `${judulJenis} ${p.nomor}`, isi: `
     <div class="dok-bilah"><a class="tombol tombol--sekunder" href="${esc(kembali)}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
