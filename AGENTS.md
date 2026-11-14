@@ -17,7 +17,17 @@ Sistem internal Apotek Mitra Bunda. Tahap 1 hanya panel admin (login sebagai adm
 9. Ekspor semua laporan ke Excel dan PDF.
 10. Peringatan: stok menipis, ED dekat, jatuh tempo utang pemasok, jadwal setoran ke agen konsinyasi.
 11. Rekap omzet bulanan untuk PPh final UMKM 0,5%.
-Ditunda: kirim nota lewat WhatsApp (nomor pembeli umumnya tidak diketahui).
+12. Pindai barcode dengan kamera HP di kasir dan penerimaan barang.
+13. Tutup kasir harian: hitung uang laci vs catatan sistem, catat selisih.
+14. Stok opname dari HP per rak: selisih fisik vs sistem, penyesuaian + jurnal otomatis.
+15. Saran pesanan ulang ke pemasok dari stok minimum dan rata-rata penjualan 30 hari.
+16. Golongan obat (bebas, bebas terbatas, keras, prekursor); obat keras wajib resep di kasir.
+17. Buku resep digital: foto resep, nama dokter, nama pasien per penjualan obat keras.
+18. Pemusnahan obat kedaluwarsa: berita acara otomatis + jurnal beban kedaluwarsa.
+19. Analisis margin per produk dan per kategori.
+20. Laporan dead stock (tidak terjual 60–90 hari).
+21. Cadangan database otomatis harian ke Google Drive (kredensial lewat variabel lingkungan).
+Ditunda: kirim nota lewat WhatsApp (nomor pembeli umumnya tidak diketahui), akun kasir terpisah dengan hak akses terbatas, data pelanggan/member.
 
 ## Stack
 Node.js 22 tanpa dependensi npm: server `node:http` (src/http.js), HTML dirender server, JavaScript vanilla, database SQLite bawaan Node (`node:sqlite`) di volume Railway (`DB_PATH`, `FOTO_DIR`). Semua akses database lewat `src/db.js` agar bisa dipindah ke PostgreSQL bila skala menuntut.
@@ -62,7 +72,7 @@ Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kar
 - 2026-11-14: draf design tokens dan Beranda dibuat dan diaudit (320–1280 px, terang/gelap). 
 - 2026-11-14: draf dasbor admin dibuat dan diaudit di 320/390/768/1024/1280 px, terang/gelap (branch `desain-dasbor-admin`). Digabung ke `main`.
 - 2026-11-14: branch `panel-admin`: fondasi aplikasi (login pemilik, sesi, CSRF, CSP), dasbor dengan data nyata, modul Produk lengkap (foto, kategori, harga, stok awal per batch + ED, penanda stok menipis/ED/titipan, cari & saring, ekspor CSV untuk Excel, hapus = arsip), akuntansi inti (daftar akun EMKM + jurnal otomatis stok awal). 7 uji otomatis lulus; tampilan diaudit 320/390/768/1280 px terang/gelap.
-- Berikutnya: Pembelian → Penjualan (kasir, FEFO, nota/PDF) → Konsinyasi → Keuangan → Akuntansi (laporan) → Invoice manual → ekspor .xlsx/PDF → rekap PPh final.
+- Berikutnya: Pembelian (+ pindai barcode, saran pesanan ulang) → Penjualan (kasir, FEFO, golongan obat & buku resep, nota/PDF, tutup kasir) → Konsinyasi → Keuangan → Akuntansi (laporan) → Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → rekap PPh final → cadangan ke Google Drive.
 
 ## Pertanyaan terbuka
 - Maskot resmi Mitra Bunda (draf memakai maskot sementara "Bu Bunda").
