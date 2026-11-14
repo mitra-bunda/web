@@ -168,6 +168,7 @@ test('riwayat dan bukti transfer dibatasi ke Customer yang ditautkan', async () 
   assert.match(await hasilFilter('cari=lain'), /Tidak ada transaksi yang cocok/);
 
   assert.equal((await unggah()).status, 303);
+  assert.equal((await unggah()).status, 404);
   assert.match(await dashboard(), /Menunggu Verifikasi/);
   assert.equal((await kirim(bukti, admin.kuki, { _csrf: admin.csrf, status: 'diterima' })).status, 303);
   assert.match(await dashboard(), /Bukti Diterima/);
