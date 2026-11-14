@@ -32,6 +32,11 @@ function bacaBody(req, batas = 6 * 1024 * 1024) {
   });
 }
 
+function taruh(o, k, v) {
+  if (k.endsWith('[]')) { k = k.slice(0, -2); (o[k] ||= []).push(v); } else o[k] = v;
+}
+function uraiForm(teks) { const o = {}; for (const [k, v] of new URLSearchParams(teks)) taruh(o, k, v); return o; }
+
 function uraiMultipart(buf, tipe) {
   const m = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(tipe); if (!m) return { kolom: {}, berkas: {} };
   const batas = Buffer.from('--' + (m[1] || m[2]));
@@ -49,7 +54,7 @@ function uraiMultipart(buf, tipe) {
       const fn = /filename="([^"]*)"/i.exec(kepala)?.[1];
       if (nama != null) {
         if (fn != null) { if (isi.length) berkas[nama] = { nama: fn, data: isi }; }
-        else kolom[nama] = isi.toString('utf8');
+        else taruh(kolom, nama, isi.toString('utf8'));
       }
     }
     i = akhir;
@@ -97,4 +102,4 @@ function bantu(req, res) {
 
 const samaAman = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
-module.exports = { bacaCookie, bacaBody, uraiMultipart, buatRouter, kirimStatis, bantu, samaAman, HEADER_AMAN };
+module.exports = { bacaCookie, bacaBody, uraiMultipart, uraiForm, buatRouter, kirimStatis, bantu, samaAman, HEADER_AMAN };

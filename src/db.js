@@ -86,6 +86,47 @@ CREATE TABLE IF NOT EXISTS jurnal_baris (
   kredit INTEGER NOT NULL DEFAULT 0 CHECK (kredit >= 0)
 );
 CREATE INDEX IF NOT EXISTS idx_jb_akun ON jurnal_baris(akun_kode);
+CREATE TABLE IF NOT EXISTS pemasok (
+  id INTEGER PRIMARY KEY,
+  nama TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  telepon TEXT,
+  alamat TEXT,
+  tempo_hari INTEGER NOT NULL DEFAULT 30,
+  aktif INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS pembelian (
+  id INTEGER PRIMARY KEY,
+  pemasok_id INTEGER NOT NULL REFERENCES pemasok(id),
+  no_faktur TEXT NOT NULL,
+  tanggal TEXT NOT NULL,
+  total INTEGER NOT NULL CHECK (total >= 0),
+  cara_bayar TEXT NOT NULL CHECK (cara_bayar IN ('tunai','transfer','utang')),
+  jatuh_tempo TEXT,
+  terbayar INTEGER NOT NULL DEFAULT 0,
+  catatan TEXT,
+  dibuat_oleh INTEGER REFERENCES pengguna(id),
+  dibuat TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (pemasok_id, no_faktur)
+);
+CREATE TABLE IF NOT EXISTS pembelian_baris (
+  id INTEGER PRIMARY KEY,
+  pembelian_id INTEGER NOT NULL REFERENCES pembelian(id) ON DELETE CASCADE,
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  batch_id INTEGER REFERENCES batch(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  harga INTEGER NOT NULL CHECK (harga >= 0),
+  no_batch TEXT,
+  kedaluwarsa TEXT
+);
+CREATE TABLE IF NOT EXISTS pembayaran_utang (
+  id INTEGER PRIMARY KEY,
+  pembelian_id INTEGER NOT NULL REFERENCES pembelian(id),
+  tanggal TEXT NOT NULL,
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  cara TEXT NOT NULL CHECK (cara IN ('tunai','transfer')),
+  dibuat_oleh INTEGER REFERENCES pengguna(id),
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,

@@ -72,7 +72,8 @@ Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kar
 - 2026-11-14: draf design tokens dan Beranda dibuat dan diaudit (320–1280 px, terang/gelap). 
 - 2026-11-14: draf dasbor admin dibuat dan diaudit di 320/390/768/1024/1280 px, terang/gelap (branch `desain-dasbor-admin`). Digabung ke `main`.
 - 2026-11-14: branch `panel-admin`: fondasi aplikasi (login pemilik, sesi, CSRF, CSP), dasbor dengan data nyata, modul Produk lengkap (foto, kategori, harga, stok awal per batch + ED, penanda stok menipis/ED/titipan, cari & saring, ekspor CSV untuk Excel, hapus = arsip), akuntansi inti (daftar akun EMKM + jurnal otomatis stok awal). 7 uji otomatis lulus; tampilan diaudit 320/390/768/1280 px terang/gelap.
-- Berikutnya: Pembelian (+ pindai barcode, saran pesanan ulang) → Penjualan (kasir, FEFO, golongan obat & buku resep, nota/PDF, tutup kasir) → Konsinyasi → Keuangan → Akuntansi (laporan) → Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → rekap PPh final → cadangan ke Google Drive.
+- 2026-11-14: modul Pembelian (branch `panel-admin`): pemasok (pilih atau buat baru), faktur multi-barang dengan batch/ED, cara bayar tunai/transfer/utang + jatuh tempo, stok batch & harga beli terbaru otomatis, jurnal otomatis (Persediaan vs Kas/Bank/Utang usaha), pelunasan utang bertahap + jurnal, faktur ganda ditolak, barang titipan ditolak, saran pesanan ulang, pindai barcode kamera (BarcodeDetector; tombol tersembunyi bila peramban tidak mendukung, mis. Safari iOS). 10 uji lulus.
+- Berikutnya: Penjualan (kasir, FEFO, golongan obat & buku resep, nota/PDF, tutup kasir) → Konsinyasi → Keuangan → Akuntansi (laporan) → Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → rekap PPh final → cadangan ke Google Drive.
 
 ## Pertanyaan terbuka
 - Maskot resmi Mitra Bunda (draf memakai maskot sementara "Bu Bunda").

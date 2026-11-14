@@ -1,12 +1,13 @@
 'use strict';
 const http = require('node:http');
 const path = require('node:path');
-const { bacaCookie, bacaBody, uraiMultipart, buatRouter, kirimStatis, bantu, samaAman } = require('./http');
+const { bacaCookie, bacaBody, uraiMultipart, uraiForm, buatRouter, kirimStatis, bantu, samaAman } = require('./http');
 const auth = require('./auth');
 const { halamanPolos } = require('./views/tata-letak');
 const { esc } = require('./views/util');
 const produk = require('./rute/produk');
 const { dasbor } = require('./rute/dasbor');
+const pembelian = require('./rute/pembelian');
 const { halaman } = require('./views/tata-letak');
 
 const PRODUKSI = process.env.NODE_ENV === 'production';
@@ -54,8 +55,15 @@ r.post('/admin/produk/:id', (req, res, sesi, p) => produk.ubah(req, res, sesi, N
 r.post('/admin/produk/:id/hapus', (req, res, sesi, p) => produk.hapus(req, res, sesi, Number(p.id)));
 r.get('/foto/:nama', (req, res, sesi, p) => produk.kirimFoto(req, res, p.nama));
 
+r.get('/admin/pembelian', (req, res, sesi) => pembelian.daftar(req, res, sesi));
+r.get('/admin/pembelian/baru', (req, res, sesi) => pembelian.formulir(res, sesi));
+r.post('/admin/pembelian/baru', (req, res, sesi) => pembelian.simpan(req, res, sesi));
+r.get('/admin/pembelian/saran', (req, res, sesi) => pembelian.saran(req, res, sesi));
+r.get('/admin/pembelian/:id', (req, res, sesi, p) => pembelian.rincian(req, res, sesi, Number(p.id)));
+r.post('/admin/pembelian/:id/bayar', (req, res, sesi, p) => pembelian.bayar(req, res, sesi, Number(p.id)));
+
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
-const SEGERA = { pembelian: 'Pembelian', penjualan: 'Penjualan', konsinyasi: 'Konsinyasi', invoice: 'Invoice', keuangan: 'Keuangan', akuntansi: 'Akuntansi', pengaturan: 'Pengaturan' };
+const SEGERA = { penjualan: 'Penjualan', konsinyasi: 'Konsinyasi', invoice: 'Invoice', keuangan: 'Keuangan', akuntansi: 'Akuntansi', pengaturan: 'Pengaturan' };
 r.get('/admin/:modul', (req, res, sesi, p) => {
   if (!SEGERA[p.modul]) return null;
   res.html(halaman({ judul: SEGERA[p.modul], kini: '/admin/' + p.modul, sesi, isi: `
@@ -87,7 +95,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST') {
       const tipe = String(req.headers['content-type'] || '');
       const buf = await bacaBody(req);
-      req.form = tipe.startsWith('multipart/form-data') ? uraiMultipart(buf, tipe) : { kolom: Object.fromEntries(new URLSearchParams(buf.toString('utf8'))), berkas: {} };
+      req.form = tipe.startsWith('multipart/form-data') ? uraiMultipart(buf, tipe) : { kolom: uraiForm(buf.toString('utf8')), berkas: {} };
       // CSRF: formulir login dilindungi SameSite + pemeriksaan asal; lainnya wajib token sesi
       const asal = req.headers.origin;
       if (asal && new URL(asal).host !== req.headers.host) { res.writeHead(403); return res.end('Asal permintaan tidak sah.'); }

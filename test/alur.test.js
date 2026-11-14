@@ -64,3 +64,43 @@ test('ekspor CSV berisi produk', async () => {
   const t = await (await minta('/admin/produk/ekspor.csv', { headers: { cookie: kuki } })).text();
   assert.match(t, /Parasetamol 500 mg;/);
 });
+
+test('pembelian utang menambah stok batch, jurnal, lalu pelunasan', async () => {
+  const { kuki, csrf } = await masuk();
+  const { db } = require('../src/db');
+  const pid = db.prepare("SELECT id FROM produk WHERE nama = 'Parasetamol 500 mg'").get().id;
+  const stokAwal = db.prepare('SELECT SUM(jumlah) n FROM batch WHERE produk_id = ?').get(pid).n;
+  const body = new URLSearchParams({ _csrf: csrf, pemasok_id: '', pemasok_baru: 'PT Sehat Farma', no_faktur: 'F-001', tanggal: '2026-11-01', cara_bayar: 'utang', jatuh_tempo: '2026-12-01' });
+  body.append('produk_id[]', String(pid)); body.append('jumlah[]', '50'); body.append('harga[]', '1.600'); body.append('no_batch[]', 'B2'); body.append('kedaluwarsa[]', '2028-01-01');
+  const r = await minta('/admin/pembelian/baru', { method: 'POST', body, headers: { cookie: kuki } });
+  assert.strictEqual(r.status, 303, await r.text());
+  const bid = Number(r.headers.get('location').match(/pembelian\/(\d+)/)[1]);
+  assert.strictEqual(db.prepare('SELECT SUM(jumlah) n FROM batch WHERE produk_id = ?').get(pid).n, stokAwal + 50);
+  assert.strictEqual(db.prepare('SELECT harga_beli FROM produk WHERE id = ?').get(pid).harga_beli, 1600);
+  const utang = () => db.prepare("SELECT COALESCE(SUM(kredit)-SUM(debit),0) n FROM jurnal_baris WHERE akun_kode='2-101'").get().n;
+  assert.strictEqual(utang(), 80000);
+  // faktur ganda ditolak
+  const ulang = await minta('/admin/pembelian/baru', { method: 'POST', body, headers: { cookie: kuki } });
+  assert.strictEqual(ulang.status, 422);
+  // bayar melebihi sisa ditolak, bayar sesuai diterima
+  await minta(`/admin/pembelian/${bid}/bayar`, { method: 'POST', body: form({ _csrf: csrf, jumlah: '90000', tanggal: '2026-11-10', cara: 'tunai' }), headers: { cookie: kuki } });
+  assert.strictEqual(utang(), 80000);
+  await minta(`/admin/pembelian/${bid}/bayar`, { method: 'POST', body: form({ _csrf: csrf, jumlah: '80000', tanggal: '2026-11-10', cara: 'transfer' }), headers: { cookie: kuki } });
+  assert.strictEqual(utang(), 0);
+  const seimbang = db.prepare('SELECT SUM(debit) d, SUM(kredit) k FROM jurnal_baris').get();
+  assert.strictEqual(seimbang.d, seimbang.k);
+});
+test('barang titipan tidak bisa dicatat lewat pembelian', async () => {
+  const { kuki, csrf } = await masuk();
+  const { db } = require('../src/db');
+  const t = db.prepare("INSERT INTO produk (nama, harga_beli, harga_jual, konsinyasi) VALUES ('Titipan uji', 1, 2, 1)").run().lastInsertRowid;
+  const body = new URLSearchParams({ _csrf: csrf, pemasok_baru: 'Agen', no_faktur: 'X1', tanggal: '2026-11-01', cara_bayar: 'tunai' });
+  body.append('produk_id[]', String(t)); body.append('jumlah[]', '1'); body.append('harga[]', '1');
+  const r = await minta('/admin/pembelian/baru', { method: 'POST', body, headers: { cookie: kuki } });
+  assert.strictEqual(r.status, 422); assert.match(await r.text(), /barang titipan/);
+});
+test('saran pesanan ulang tampil', async () => {
+  const { kuki } = await masuk();
+  const r = await minta('/admin/pembelian/saran', { headers: { cookie: kuki } });
+  assert.strictEqual(r.status, 200);
+});

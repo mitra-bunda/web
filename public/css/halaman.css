@@ -80,3 +80,39 @@ a.adm-kotak{text-decoration:none}
 .masuk-admin__kartu h1{font-size:1.5rem;text-align:center}
 .masuk-admin__kartu .petunjuk{text-align:center;margin-top:-8px}
 .masuk-admin__logo{justify-self:center;width:88px;height:88px}
+
+/* tab saring */
+.tab{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tab a{flex:none;display:inline-flex;align-items:center;min-height:var(--sentuh-min);padding:0 18px;border-radius:999px;border:1px solid var(--adm-garis);background:var(--adm-panel);color:var(--adm-teks-2);font-weight:600;font-size:.9375rem;text-decoration:none}
+.tab a[aria-current="page"]{background:var(--mb-pink-muda);border-color:transparent;color:#A3104D}
+[data-tema="gelap"] .tab a[aria-current="page"]{background:#4A1838;color:#FFB8D9}
+.produk--tanpa-foto{grid-template-columns:minmax(0,1fr);grid-template-areas:"teks" "angka"}
+@media (min-width:768px){.produk--tanpa-foto{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"teks angka"}}
+.tautan-judul{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:var(--sentuh-min);margin:-10px 0}
+.tautan-judul:hover b{text-decoration:underline}
+.tanda--lunas{background:#DCF5E6;color:#14532D}
+[data-tema="gelap"] .tanda--lunas{background:#163D27;color:#9AE6B4}
+.daftar-batch li strong{margin-left:auto}
+
+/* baris barang pembelian */
+.baris-beli{display:grid;gap:10px;grid-template-columns:1fr 1fr;border:1px solid var(--adm-garis);border-radius:16px;padding:14px;margin:0 0 10px;background:var(--adm-panel-2);min-width:0;position:relative}
+.baris-beli .medan input,.baris-beli .medan select{background:var(--adm-panel)}
+.baris-beli__produk{grid-column:1/-1;padding-right:52px}
+.baris-beli__hapus{position:absolute;top:12px;right:12px}
+.baris-beli__hapus:disabled{opacity:.35;cursor:not-allowed}
+@media (min-width:1024px){.baris-beli{grid-template-columns:minmax(0,2.2fr) minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr) auto;align-items:end}.baris-beli__produk{grid-column:auto;padding-right:0}.baris-beli__hapus{position:static}}
+.ringkas-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:14px 16px;border-radius:16px;background:var(--mb-biru-muda);color:var(--mb-navy)}
+.ringkas-total strong{font-size:1.375rem;margin-left:auto}
+.ringkas-total small{flex-basis:100%;color:inherit;opacity:.8}
+[data-tema="gelap"] .ringkas-total{background:#15346D;color:#EAF2FF}
+.dialog--pindai video{width:100%;aspect-ratio:4/3;border-radius:14px;background:#000;object-fit:cover;margin:10px 0}
+[hidden]{display:none!important}
+@media (max-width:399px){.baris-beli{grid-template-columns:minmax(0,1fr)}}
+.medan input[type="date"]{min-width:0;max-width:100%}
+@media (max-width:639px){
+  .stat3{gap:8px}
+  .adm-stat{padding:12px 14px;grid-template-columns:1fr auto;align-items:baseline;column-gap:12px}
+  .adm-stat__ikon{display:none}
+  .adm-stat b{font-size:1.125rem;grid-column:2;grid-row:1;text-align:right}
+  .adm-stat small{grid-column:1/-1}
+}
