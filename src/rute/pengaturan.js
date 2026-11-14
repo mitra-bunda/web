@@ -13,7 +13,7 @@ const MEDAN = [
   ['alamat', 'Alamat apotek', 'APOTEK_ALAMAT', ''],
   ['telepon', 'Telepon', 'APOTEK_TELEPON', '0881-0254-91304'],
   ['whatsapp', 'Nomor WhatsApp (untuk tombol di situs)', 'APOTEK_WHATSAPP', '0881025491304'],
-  ['jam_buka', 'Jam buka', 'APOTEK_JAM', ''],
+  ['jam_buka', 'Jam buka', 'APOTEK_JAM', 'Senin–Sabtu 07.00–17.00 WIB'],
   ['apoteker', 'Apoteker penanggung jawab', 'APOTEK_APOTEKER', ''],
   ['sipa', 'Nomor SIPA', 'APOTEK_SIPA', ''],
   ['nib', 'NIB', 'APOTEK_NIB', ''],

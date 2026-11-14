@@ -47,7 +47,7 @@ function beranda(req, res) {
 <a class="sr" href="#isi">Langsung ke konten</a>
 <header class="s-atas"><div class="s-wadah s-atas__isi">
   <a class="s-merek" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
-  <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="/member/daftar">Member</a><a href="#lokasi">Lokasi</a></nav>
+  <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
   <div class="s-akun">
     <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Member</a>
     <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
@@ -62,7 +62,7 @@ function beranda(req, res) {
       <span class="s-chip-hero">Member ${esc(P.nama)}</span>
       <h1 id="judul-hero">Jadi Member, Banyak Keuntungannya!</h1>
       <p>Daftar gratis sebagai member ${esc(P.nama)} dan nikmati kemudahan berbelanja, riwayat belanja, serta informasi kesehatan untuk Anda dan keluarga.</p>
-      <div class="s-aksi"><a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Sekarang</a><a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk</a></div>
+      <div class="s-aksi"><a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Sekarang</a><a class="s-tombol s-tombol--sekunder" href="#layanan">Lihat Layanan</a></div>
     </div>
     <ul class="s-banner__manfaat">
       <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></svg></span><div><b>Riwayat Belanja</b><small>Semua nota tercatat rapi di akun Anda.</small></div></li>
@@ -135,7 +135,7 @@ function beranda(req, res) {
 <footer class="s-kaki s-kaki--navy"><div class="s-wadah">
   <div class="s-kaki__kolom">
     <div><a class="s-merek s-merek--putih" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="44" height="44"><span><small>Apotek</small>Mitra Bunda</span></a><p>Apotek keluarga dengan layanan ramah, lengkap, dan terpercaya untuk kesehatan Anda dan keluarga.</p></div>
-    <nav aria-label="Menu kaki"><b>Menu</b><a href="/">Beranda</a><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="/member/daftar">Daftar Member</a><a href="#lokasi">Lokasi</a></nav>
+    <nav aria-label="Menu kaki"><b>Menu</b><a href="/">Beranda</a><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
     <div><b>Layanan Kami</b>${LAYANAN().slice(0, 5).map(l => `<span>${esc(l.nama)}</span>`).join('')}</div>
     <div><b>Hubungi Kami</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.telepon ? `<span>Telp. ${esc(P.telepon)}</span>` : ''}${P.whatsapp ? `<a href="${esc(wa)}" rel="noopener" target="_blank">WhatsApp ${esc(P.whatsapp)}</a>` : ''}</div>
   </div>

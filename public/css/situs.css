@@ -303,3 +303,11 @@ a{color:var(--warna-tautan)}
 .s-banner svg,.s-akun svg,.s-chip-hero svg,.s-kontak svg{max-width:100%;height:auto;flex:none}
 .s-banner__ikon svg{width:28px;height:28px}
 .s-akun svg,.s-tombol svg{width:20px;height:20px}
+/* banner: foto keluarga diperluas */
+.s-banner__foto{min-height:300px}
+@media (min-width:900px){
+  .s-banner{grid-template-columns:minmax(0,1.35fr) minmax(0,1.15fr) minmax(240px,.85fr)}
+  .s-banner__foto{min-height:460px}
+  .s-banner__teks h1{font-size:clamp(1.75rem,3.2vw,2.6rem)}
+}
+.s-banner__foto img{object-fit:cover;object-position:center 20%}
