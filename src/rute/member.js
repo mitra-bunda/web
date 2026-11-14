@@ -155,6 +155,7 @@ function akun(req, res) {
   halaman(res, 'Akun Member', `<p class="m-pembuka">Selamat datang, ${sapaan(data)}.</p><dl class="m-data">
 <div><dt>Nama</dt><dd>${esc(profilMember(data).nama || 'Belum diisi')}</dd></div>
 <div><dt>Nomor WhatsApp</dt><dd>${esc(data.whatsapp)}</dd></div></dl>
+${aksiCustomer(data)}
 <form method="post" action="/member/profil" class="m-form">
 <input type="hidden" name="_csrf" value="${data.csrf}">
 <label>Nama Lengkap<input name="nama" maxlength="80" autocomplete="name" value="${esc(profilMember(data).nama || '')}" required></label>
@@ -173,6 +174,20 @@ function keluar(req, res) {
   }
   db.prepare('DELETE FROM sesi_member WHERE id = ?').run(data.id);
   res.alih('/', kuki(KUKI_SESI, '', 0));
+}
+
+function aksiCustomer(data) {
+  const wa = nomorWhatsApp(String(profil().whatsapp || ''));
+  const tautan = (teks) => wa ? `https://wa.me/${wa.slice(1)}?text=${encodeURIComponent(teks)}` : '/#lokasi';
+  const ring = db.prepare('SELECT COUNT(*) c, COALESCE(SUM(total),0) n, MAX(tanggal) t FROM penjualan WHERE member_id = ? AND batal = 0').get(data.member_id);
+  return `<section class="m-aksi" aria-label="Aksi Cepat">
+<div class="m-ringkas"><div><b>${ring.c}</b><span>Kali Belanja</span></div><div><b>Rp${Number(ring.n).toLocaleString('id-ID')}</b><span>Total Belanja</span></div><div><b>${ring.t ? esc(ring.t.split('-').reverse().join('/')) : '-'}</b><span>Belanja Terakhir</span></div></div>
+<div class="m-tombol-aksi">
+<a class="s-tombol s-tombol--primer" href="${esc(tautan('Halo Apotek Mitra Bunda, saya ingin menebus resep dokter. Boleh saya kirim foto resepnya?'))}" target="_blank" rel="noopener noreferrer">Tebus Resep lewat WhatsApp</a>
+<a class="s-tombol s-tombol--sekunder" href="${esc(tautan('Halo Apotek Mitra Bunda, saya ingin menanyakan ketersediaan produk.'))}" target="_blank" rel="noopener noreferrer">Tanya Stok Produk</a>
+<a class="s-tombol s-tombol--sekunder" href="/#produk">Lihat Katalog</a>
+<a class="s-tombol s-tombol--sekunder" href="/#layanan">Layanan Cek Kesehatan</a>
+</div></section>`;
 }
 
 function riwayat(memberId) {

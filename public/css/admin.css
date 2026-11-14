@@ -263,3 +263,6 @@
 .daftar-opname small{color:#4B5563}
 .daftar-opname .pilih{grid-column:1/-1;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;min-height:44px}
 .daftar-opname .pilih input{width:24px;height:24px}
+.tindakan__teks{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.tindakan__teks small{display:block}
+.transaksi li:has(.tindakan__teks){padding:14px 12px;align-items:start}
