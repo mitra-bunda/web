@@ -1,0 +1,149 @@
+'use strict';
+// Lapisan data. Seluruh akses database lewat modul ini agar mudah dipindah ke PostgreSQL bila diperlukan.
+process.removeAllListeners('warning');
+const { DatabaseSync } = require('node:sqlite');
+const path = require('node:path');
+const fs = require('node:fs');
+
+const lokasi = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'mitra-bunda.db');
+fs.mkdirSync(path.dirname(lokasi), { recursive: true });
+const db = new DatabaseSync(lokasi);
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS pengguna (
+  id INTEGER PRIMARY KEY,
+  nama TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  hash TEXT NOT NULL,
+  peran TEXT NOT NULL DEFAULT 'admin' CHECK (peran IN ('pemilik','admin','kasir')),
+  aktif INTEGER NOT NULL DEFAULT 1,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS sesi (
+  id TEXT PRIMARY KEY,
+  pengguna_id INTEGER NOT NULL REFERENCES pengguna(id) ON DELETE CASCADE,
+  csrf TEXT NOT NULL,
+  kedaluwarsa INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS percobaan_masuk (
+  kunci TEXT PRIMARY KEY,
+  jumlah INTEGER NOT NULL,
+  mulai INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS kategori (
+  id INTEGER PRIMARY KEY,
+  nama TEXT NOT NULL UNIQUE COLLATE NOCASE
+);
+CREATE TABLE IF NOT EXISTS produk (
+  id INTEGER PRIMARY KEY,
+  kode TEXT UNIQUE,
+  nama TEXT NOT NULL,
+  kategori_id INTEGER REFERENCES kategori(id) ON DELETE SET NULL,
+  satuan TEXT NOT NULL DEFAULT 'pcs',
+  harga_beli INTEGER NOT NULL DEFAULT 0 CHECK (harga_beli >= 0),
+  harga_jual INTEGER NOT NULL DEFAULT 0 CHECK (harga_jual >= 0),
+  stok_minimum INTEGER NOT NULL DEFAULT 0,
+  foto TEXT,
+  konsinyasi INTEGER NOT NULL DEFAULT 0,
+  aktif INTEGER NOT NULL DEFAULT 1,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- stok disimpan per batch agar FEFO dan tanggal kedaluwarsa bisa dilacak
+CREATE TABLE IF NOT EXISTS batch (
+  id INTEGER PRIMARY KEY,
+  produk_id INTEGER NOT NULL REFERENCES produk(id) ON DELETE CASCADE,
+  no_batch TEXT,
+  kedaluwarsa TEXT,
+  jumlah INTEGER NOT NULL CHECK (jumlah >= 0),
+  harga_beli INTEGER NOT NULL DEFAULT 0,
+  sumber TEXT NOT NULL DEFAULT 'awal',
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_batch_produk ON batch(produk_id, kedaluwarsa);
+
+-- akuntansi sederhana (SAK EMKM)
+CREATE TABLE IF NOT EXISTS akun (
+  kode TEXT PRIMARY KEY,
+  nama TEXT NOT NULL,
+  jenis TEXT NOT NULL CHECK (jenis IN ('aset','liabilitas','ekuitas','pendapatan','beban')),
+  saldo_normal TEXT NOT NULL CHECK (saldo_normal IN ('debit','kredit'))
+);
+CREATE TABLE IF NOT EXISTS jurnal (
+  id INTEGER PRIMARY KEY,
+  tanggal TEXT NOT NULL,
+  keterangan TEXT NOT NULL,
+  sumber TEXT NOT NULL,
+  sumber_id INTEGER,
+  dibuat_oleh INTEGER REFERENCES pengguna(id),
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS jurnal_baris (
+  id INTEGER PRIMARY KEY,
+  jurnal_id INTEGER NOT NULL REFERENCES jurnal(id) ON DELETE CASCADE,
+  akun_kode TEXT NOT NULL REFERENCES akun(kode),
+  debit INTEGER NOT NULL DEFAULT 0 CHECK (debit >= 0),
+  kredit INTEGER NOT NULL DEFAULT 0 CHECK (kredit >= 0)
+);
+CREATE INDEX IF NOT EXISTS idx_jb_akun ON jurnal_baris(akun_kode);
+CREATE TABLE IF NOT EXISTS log_aktivitas (
+  id INTEGER PRIMARY KEY,
+  pengguna_id INTEGER,
+  aksi TEXT NOT NULL,
+  rincian TEXT,
+  waktu TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`);
+
+const AKUN_AWAL = [
+  ['1-101', 'Kas', 'aset', 'debit'],
+  ['1-102', 'Bank', 'aset', 'debit'],
+  ['1-103', 'Piutang usaha', 'aset', 'debit'],
+  ['1-104', 'Persediaan obat dan barang', 'aset', 'debit'],
+  ['1-201', 'Peralatan', 'aset', 'debit'],
+  ['2-101', 'Utang usaha (pemasok)', 'liabilitas', 'kredit'],
+  ['2-102', 'Utang konsinyasi (agen)', 'liabilitas', 'kredit'],
+  ['2-103', 'Utang pajak', 'liabilitas', 'kredit'],
+  ['3-101', 'Modal pemilik', 'ekuitas', 'kredit'],
+  ['3-102', 'Prive', 'ekuitas', 'debit'],
+  ['4-101', 'Penjualan', 'pendapatan', 'kredit'],
+  ['4-102', 'Pendapatan komisi konsinyasi', 'pendapatan', 'kredit'],
+  ['4-103', 'Diskon penjualan', 'pendapatan', 'debit'],
+  ['5-101', 'Harga pokok penjualan', 'beban', 'debit'],
+  ['5-201', 'Beban gaji', 'beban', 'debit'],
+  ['5-202', 'Beban sewa', 'beban', 'debit'],
+  ['5-203', 'Beban listrik dan air', 'beban', 'debit'],
+  ['5-204', 'Beban kedaluwarsa dan rusak', 'beban', 'debit'],
+  ['5-205', 'Beban pajak (PPh final)', 'beban', 'debit'],
+  ['5-299', 'Beban lain-lain', 'beban', 'debit'],
+];
+const tambahAkun = db.prepare('INSERT OR IGNORE INTO akun (kode, nama, jenis, saldo_normal) VALUES (?, ?, ?, ?)');
+for (const a of AKUN_AWAL) tambahAkun.run(...a);
+
+for (const k of ['Obat bebas', 'Obat bebas terbatas', 'Obat keras', 'Vitamin dan suplemen', 'Alat kesehatan', 'Perawatan ibu dan bayi', 'Herbal']) {
+  db.prepare('INSERT OR IGNORE INTO kategori (nama) VALUES (?)').run(k);
+}
+
+function transaksi(fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try { const h = fn(); db.exec('COMMIT'); return h; }
+  catch (e) { db.exec('ROLLBACK'); throw e; }
+}
+
+// Jurnal wajib seimbang. Dipanggil di dalam transaksi oleh modul penjualan, pembelian, konsinyasi, dsb.
+function catatJurnal({ tanggal, keterangan, sumber, sumberId = null, oleh = null, baris }) {
+  const d = baris.reduce((s, b) => s + (b.debit || 0), 0);
+  const k = baris.reduce((s, b) => s + (b.kredit || 0), 0);
+  if (d !== k || d === 0) throw new Error(`Jurnal tidak seimbang (debit ${d}, kredit ${k}).`);
+  const j = db.prepare('INSERT INTO jurnal (tanggal, keterangan, sumber, sumber_id, dibuat_oleh) VALUES (?, ?, ?, ?, ?)')
+    .run(tanggal, keterangan, sumber, sumberId, oleh);
+  const ins = db.prepare('INSERT INTO jurnal_baris (jurnal_id, akun_kode, debit, kredit) VALUES (?, ?, ?, ?)');
+  for (const b of baris) ins.run(j.lastInsertRowid, b.akun, b.debit || 0, b.kredit || 0);
+  return Number(j.lastInsertRowid);
+}
+
+function log(penggunaId, aksi, rincian) {
+  db.prepare('INSERT INTO log_aktivitas (pengguna_id, aksi, rincian) VALUES (?, ?, ?)').run(penggunaId, aksi, rincian ? JSON.stringify(rincian) : null);
+}
+
+module.exports = { db, transaksi, catatJurnal, log };

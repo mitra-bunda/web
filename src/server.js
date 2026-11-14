@@ -1,0 +1,107 @@
+'use strict';
+const http = require('node:http');
+const path = require('node:path');
+const { bacaCookie, bacaBody, uraiMultipart, buatRouter, kirimStatis, bantu, samaAman } = require('./http');
+const auth = require('./auth');
+const { halamanPolos } = require('./views/tata-letak');
+const { esc } = require('./views/util');
+const produk = require('./rute/produk');
+const { dasbor } = require('./rute/dasbor');
+const { halaman } = require('./views/tata-letak');
+
+const PRODUKSI = process.env.NODE_ENV === 'production';
+const NAMA_KUKI = PRODUKSI ? '__Host-mb_sesi' : 'mb_sesi';
+const kuki = (nilai, umur) => `${NAMA_KUKI}=${nilai}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${umur}${PRODUKSI ? '; Secure' : ''}`;
+const AKAR_ASET = path.join(__dirname, '..', 'public');
+
+const r = buatRouter();
+
+function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
+  res.html(halamanPolos({ judul: 'Masuk admin', isi: `
+<main class="masuk-admin" id="isi">
+  <form class="adm-panel masuk-admin__kartu" method="post" action="/admin/masuk" novalidate>
+    <img class="masuk-admin__logo" src="/aset/img/logo-512.png" alt="" width="88" height="88">
+    <h1>Apotek Mitra Bunda</h1>
+    <p class="petunjuk">Masuk ke panel admin</p>
+    ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
+    <label class="medan"><span>Email</span><input type="email" name="email" autocomplete="username" required value="${esc(email)}" autofocus></label>
+    <label class="medan"><span>Kata sandi</span><input type="password" name="sandi" autocomplete="current-password" required minlength="10"></label>
+    <button class="tombol tombol--primer tombol--penuh" type="submit">Masuk</button>
+  </form>
+</main>` }), status);
+}
+
+r.get('/', (req, res) => res.alih('/admin'));
+r.get('/admin/masuk', (req, res, sesi) => (sesi ? res.alih('/admin') : halamanMasuk(res)));
+r.post('/admin/masuk', (req, res) => {
+  const { email, sandi } = req.form.kolom;
+  const h = auth.masuk(email || '', sandi || '', req.ip);
+  if (h.galat) return halamanMasuk(res, { galat: h.galat, email }, 401);
+  res.alih('/admin', kuki(h.sesiId, auth.UMUR_SESI / 1000));
+});
+r.post('/admin/keluar', (req, res, sesi) => { auth.keluar(sesi.id); res.alih('/admin/masuk', kuki('', 0)); });
+
+r.get('/admin', (req, res, sesi) => dasbor(req, res, sesi));
+r.get('/admin/produk', (req, res, sesi) => produk.daftar(req, res, sesi));
+r.get('/admin/produk/ekspor.csv', (req, res) => produk.eksporCsv(req, res));
+r.get('/admin/produk/baru', (req, res, sesi) => produk.formulir(res, sesi, {}));
+r.post('/admin/produk/baru', (req, res, sesi) => produk.simpanBaru(req, res, sesi));
+r.get('/admin/produk/:id', (req, res, sesi, p) => {
+  const d = require('./db').db.prepare('SELECT * FROM produk WHERE id = ? AND aktif = 1').get(Number(p.id));
+  return d ? produk.formulir(res, sesi, d) : res.alih('/admin/produk');
+});
+r.post('/admin/produk/:id', (req, res, sesi, p) => produk.ubah(req, res, sesi, Number(p.id)));
+r.post('/admin/produk/:id/hapus', (req, res, sesi, p) => produk.hapus(req, res, sesi, Number(p.id)));
+r.get('/foto/:nama', (req, res, sesi, p) => produk.kirimFoto(req, res, p.nama));
+
+// modul berikutnya: halaman sementara agar navigasi tidak buntu
+const SEGERA = { pembelian: 'Pembelian', penjualan: 'Penjualan', konsinyasi: 'Konsinyasi', invoice: 'Invoice', keuangan: 'Keuangan', akuntansi: 'Akuntansi', pengaturan: 'Pengaturan' };
+r.get('/admin/:modul', (req, res, sesi, p) => {
+  if (!SEGERA[p.modul]) return null;
+  res.html(halaman({ judul: SEGERA[p.modul], kini: '/admin/' + p.modul, sesi, isi: `
+    <div class="adm-judul"><h1>${SEGERA[p.modul]}</h1></div>
+    <section class="adm-panel"><div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Sedang dibangun</h3><p>Modul ${SEGERA[p.modul].toLowerCase()} akan tersedia pada tahap berikutnya.</p><a class="tombol tombol--primer" href="/admin">Kembali ke dasbor</a></div></section>` }));
+});
+r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan'));
+
+const PUBLIK = new Set(['/admin/masuk', '/']);
+
+const server = http.createServer(async (req, res) => {
+  bantu(req, res);
+  try {
+    const url = new URL(req.url, 'http://lokal');
+    req.query = url.searchParams;
+    req.ip = (PRODUKSI && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
+
+    if (url.pathname.startsWith('/aset/') && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (kirimStatis(res, AKAR_ASET, url.pathname.slice(6))) return;
+    }
+    if (url.pathname === '/sehat') return res.json({ ok: true });
+
+    const cocok = r.cari(req.method, url.pathname);
+    if (!cocok) { res.html(halamanPolos({ judul: 'Tidak ditemukan', isi: '<main class="masuk-admin"><div class="adm-panel masuk-admin__kartu"><h1>Halaman tidak ditemukan</h1><a class="tombol tombol--primer" href="/admin">Ke dasbor</a></div></main>' }), 404); return; }
+
+    const sesi = auth.ambilSesi(bacaCookie(req)[NAMA_KUKI]);
+    if (!PUBLIK.has(url.pathname) && !sesi) return res.alih('/admin/masuk');
+
+    if (req.method === 'POST') {
+      const tipe = String(req.headers['content-type'] || '');
+      const buf = await bacaBody(req);
+      req.form = tipe.startsWith('multipart/form-data') ? uraiMultipart(buf, tipe) : { kolom: Object.fromEntries(new URLSearchParams(buf.toString('utf8'))), berkas: {} };
+      // CSRF: formulir login dilindungi SameSite + pemeriksaan asal; lainnya wajib token sesi
+      const asal = req.headers.origin;
+      if (asal && new URL(asal).host !== req.headers.host) { res.writeHead(403); return res.end('Asal permintaan tidak sah.'); }
+      if (sesi && url.pathname !== '/admin/masuk' && !samaAman(req.form.kolom._csrf, sesi.csrf)) { res.writeHead(403); return res.end('Sesi formulir kedaluwarsa. Muat ulang halaman.'); }
+    }
+    const hasil = await cocok.h(req, res, sesi, cocok.param);
+    if (hasil === null && !res.headersSent) res.alih('/admin');
+  } catch (e) {
+    console.error(e);
+    if (!res.headersSent) { res.writeHead(e.status || 500, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end(e.status ? e.message : 'Terjadi kesalahan pada server.'); }
+  }
+});
+
+auth.siapkanPemilik();
+const PORT = Number(process.env.PORT) || 3000;
+server.listen(PORT, () => console.log(`Mitra Bunda berjalan di port ${PORT}`));
+module.exports = server;

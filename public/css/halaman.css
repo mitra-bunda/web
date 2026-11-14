@@ -1,0 +1,82 @@
+/* komponen halaman aplikasi admin (formulir, daftar produk, masuk) */
+.cincin-p0{--c:0%}.cincin-p10{--c:10%}.cincin-p20{--c:20%}.cincin-p30{--c:30%}.cincin-p40{--c:40%}.cincin-p50{--c:50%}.cincin-p60{--c:60%}.cincin-p70{--c:70%}.cincin-p80{--c:80%}.cincin-p90{--c:90%}.cincin-p100{--c:100%}
+.medali__cincin[class*="cincin-"]{background:conic-gradient(var(--mb-pink) 0 var(--c),var(--adm-isi-progres) var(--c) 100%)}
+.tugas li.p0{--isi:0%}.tugas li.p10{--isi:10%}.tugas li.p20{--isi:20%}.tugas li.p30{--isi:30%}.tugas li.p40{--isi:40%}.tugas li.p50{--isi:50%}.tugas li.p60{--isi:60%}.tugas li.p70{--isi:70%}.tugas li.p80{--isi:80%}.tugas li.p90{--isi:90%}.tugas li.p100{--isi:100%}
+
+.baris-aksi{display:flex;flex-wrap:wrap;gap:8px}
+.adm-body .tombol svg{width:18px;height:18px}
+.adm-body .kartu__kepala h2{font-size:1.0625rem}
+.petunjuk{color:var(--adm-teks-2);font-size:.875rem}
+.sub-judul{font-size:1rem;margin-bottom:8px}
+.pemberitahuan{margin:0;padding:12px 16px;border-radius:14px;background:var(--mb-biru-muda);color:var(--mb-navy);font-weight:600}
+.pemberitahuan--galat{background:var(--mb-pink-muda);color:#A3104D}
+[data-tema="gelap"] .pemberitahuan{background:#15346D;color:#EAF2FF}
+[data-tema="gelap"] .pemberitahuan--galat{background:#4A1838;color:#FFB8D9}
+.adm-kotak--bahaya{color:var(--warna-bahaya)}
+a.adm-kotak{text-decoration:none}
+
+/* medan isian */
+.medan{display:grid;gap:6px;min-width:0}
+.medan>span{font-size:.875rem;font-weight:600;color:var(--adm-teks)}
+.medan input,.medan select{width:100%;min-height:var(--sentuh-min);padding:10px 14px;border:1px solid var(--adm-garis);border-radius:12px;background:var(--adm-panel-2);color:var(--adm-teks);font:inherit;font-size:1rem}
+.medan input:focus,.medan select:focus{outline:3px solid color-mix(in srgb,var(--mb-biru) 45%,transparent);outline-offset:1px;border-color:var(--mb-biru)}
+.medan--cari{position:relative}
+.medan--cari svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--adm-teks-2);pointer-events:none}
+.medan--cari input{padding-left:42px}
+.medan--centang{display:flex;align-items:center;gap:10px;min-height:var(--sentuh-min)}
+.medan--centang input{width:22px;height:22px;min-height:0;accent-color:var(--mb-pink-tua)}
+.medan--lebar{grid-column:1/-1}
+
+.saringan{display:grid;gap:10px;grid-template-columns:1fr}
+@media (min-width:640px){.saringan{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;align-items:end}}
+
+.formulir{display:grid;gap:20px}
+.formulir__grid{display:grid;gap:14px;grid-template-columns:1fr;border:0;margin:0;padding:0;min-width:0}
+.formulir__grid legend{font-weight:700;margin-bottom:10px;color:var(--adm-teks)}
+@media (min-width:640px){.formulir__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1180px){.formulir__grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.formulir__foto{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.formulir__foto small{color:var(--adm-teks-2);flex-basis:100%}
+.pratinjau-foto{width:96px;height:96px;border-radius:18px;background:var(--adm-panel-2);border:1px dashed var(--adm-garis);display:grid;place-items:center;color:var(--adm-teks-2);overflow:hidden;flex:none}
+.pratinjau-foto svg{width:32px;height:32px}
+.pratinjau-foto img{width:100%;height:100%;object-fit:cover}
+.formulir__aksi{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.daftar-batch{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.daftar-batch li{display:flex;flex-wrap:wrap;gap:4px 16px;padding:10px 14px;border-radius:12px;background:var(--adm-panel-2);font-size:.875rem}
+
+/* daftar produk: kartu di HP, baris di layar lebar */
+.daftar-produk{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.produk{display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-areas:"foto teks" "foto angka" "aksi aksi";gap:6px 12px;padding:12px;border-radius:16px;background:var(--adm-panel-2);align-items:center}
+.produk__foto{grid-area:foto;width:56px;height:56px;border-radius:14px;background:var(--adm-panel);display:grid;place-items:center;overflow:hidden;color:var(--mb-biru);align-self:start}
+.produk__foto img{width:100%;height:100%;object-fit:cover}
+.produk__foto svg{width:24px;height:24px}
+.produk__teks{grid-area:teks;min-width:0;display:grid;gap:2px}
+.produk__teks b{font-size:.9375rem}
+.produk__teks small,.produk__angka small{font-size:.8125rem;color:var(--adm-teks-2)}
+.produk__tanda{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.produk__angka{grid-area:angka;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.produk__angka strong{font-size:1rem}
+.produk__aksi{grid-area:aksi;display:flex;gap:8px;justify-content:flex-end}
+.produk__aksi form{margin:0}
+@media (min-width:768px){
+  .produk{grid-template-columns:56px minmax(0,1fr) auto auto;grid-template-areas:"foto teks angka aksi"}
+  .produk__angka{flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+}
+.tanda{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tanda--tipis{background:var(--mb-pink-muda);color:#A3104D}
+.tanda--habis{background:#FDE2E1;color:#B42318}
+.tanda--ed{background:#FFF1D6;color:#8A4B00}
+.tanda--titip{background:var(--mb-biru-muda);color:var(--mb-navy)}
+[data-tema="gelap"] .tanda--tipis{background:#4A1838;color:#FFB8D9}
+[data-tema="gelap"] .tanda--habis{background:#4D1C1A;color:#FFB4AB}
+[data-tema="gelap"] .tanda--ed{background:#4A3410;color:#FFD48A}
+[data-tema="gelap"] .tanda--titip{background:#15346D;color:#CFE2FF}
+.adm-body .kosong h3{color:var(--adm-teks)}
+.adm-body .kosong img{width:72px}
+
+/* halaman masuk */
+.masuk-admin{min-height:100dvh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+.masuk-admin__kartu{width:min(400px,100%);display:grid;gap:14px;padding:28px 24px;box-shadow:var(--adm-bayangan)}
+.masuk-admin__kartu h1{font-size:1.5rem;text-align:center}
+.masuk-admin__kartu .petunjuk{text-align:center;margin-top:-8px}
+.masuk-admin__logo{justify-self:center;width:88px;height:88px}

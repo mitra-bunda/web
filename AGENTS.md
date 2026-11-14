@@ -12,9 +12,17 @@ Sistem internal Apotek Mitra Bunda. Tahap 1 hanya panel admin (login sebagai adm
 4. Penjualan (kasir): keranjang, diskon, bayar tunai/transfer/QRIS, nota; mengurangi stok (FEFO, kedaluwarsa terdekat dulu) dan mencatat pemasukan; riwayat dan pembatalan.
 5. Konsinyasi: data agen, penerimaan barang titipan (harga agen dan harga jual), stok titipan terpisah tetapi bisa dijual di kasir, laporan laku/kewajiban ke agen/margin, setoran ke agen, retur.
 6. Keuangan: pemasukan/pengeluaran per kategori, ringkasan harian/bulanan, filter tanggal, ekspor Excel/CSV.
+7. Akuntansi sederhana (usaha perorangan, SAK EMKM): daftar akun ringkas, jurnal otomatis dari setiap transaksi (stok awal, pembelian, penjualan + HPP, konsinyasi, biaya), buku besar, laba rugi, neraca, arus kas, prive dan modal pemilik.
+8. Invoice/nota: otomatis dari penjualan, plus invoice manual oleh pemilik dengan templat; cetak dan unduh PDF.
+9. Ekspor semua laporan ke Excel dan PDF.
+10. Peringatan: stok menipis, ED dekat, jatuh tempo utang pemasok, jadwal setoran ke agen konsinyasi.
+11. Rekap omzet bulanan untuk PPh final UMKM 0,5%.
+Ditunda: kirim nota lewat WhatsApp (nomor pembeli umumnya tidak diketahui).
 
-## Stack (usulan, menunggu konfirmasi pemilik)
-Node.js + Express, HTML dirender server, JavaScript vanilla, PostgreSQL, deploy di Railway.
+## Stack
+Node.js 22 tanpa dependensi npm: server `node:http` (src/http.js), HTML dirender server, JavaScript vanilla, database SQLite bawaan Node (`node:sqlite`) di volume Railway (`DB_PATH`, `FOTO_DIR`). Semua akses database lewat `src/db.js` agar bisa dipindah ke PostgreSQL bila skala menuntut.
+- Jalankan: `npm start` (butuh `ADMIN_EMAIL`, `ADMIN_PASSWORD` saat pertama kali; lihat `.env.contoh`). Uji: `npm test`.
+- Uang disimpan sebagai bilangan bulat rupiah. Setiap transaksi yang memengaruhi uang/stok wajib memanggil `catatJurnal` di dalam `transaksi()`; jurnal yang tidak seimbang akan ditolak.
 
 ## Aturan wajib
 - Semua teks antarmuka berbahasa Indonesia baku.
@@ -44,13 +52,17 @@ Catatan: tombol berteks putih di tema terang memakai pink tua #C8135F (turunan P
 Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kartu, tombol primer/sekunder, chip, lencana member (Free/Premium/VIP/Admin), daftar, progres, keadaan kosong dengan maskot, skeleton, toast.
 
 ## Struktur
+- `src/server.js` rute dan middleware (sesi, CSRF, header keamanan); `src/auth.js` login scrypt, sesi di DB, batas 5 percobaan/15 menit; `src/rute/*` modul halaman; `src/views/*` tata letak dan ikon.
+- `public/` aset statis yang dilayani di `/aset/` (CSS dari `desain/`, logo resmi di `public/img/`). Foto produk dilayani lewat `/foto/:nama` (wajib login).
+- `aset-merek/` aset logo asli dari pemilik.
 - `desain/` — draf desain statis (tokens, Beranda contoh, pratinjau 390/768/1280 px).
 - `desain/admin-dasbor.html` + `css/admin.css` + `js/admin.js` — draf dasbor admin. Tata letak mengikuti video referensi pemilik (sidebar, bilah atas, kartu peringkat dengan tugas berprogres, 3 statistik, banner ilustrasi, daftar transaksi, tombol obrolan, transisi tema lingkaran), memakai palet Mitra Bunda. Ini acuan tata letak semua halaman admin.
 
 ## Status
 - 2026-11-14: draf design tokens dan Beranda dibuat dan diaudit (320–1280 px, terang/gelap). 
-- 2026-11-14: draf dasbor admin dibuat dan diaudit di 320/390/768/1024/1280 px, terang/gelap (branch `desain-dasbor-admin`). Panel admin fungsional belum dibangun; menunggu konfirmasi stack.
+- 2026-11-14: draf dasbor admin dibuat dan diaudit di 320/390/768/1024/1280 px, terang/gelap (branch `desain-dasbor-admin`). Digabung ke `main`.
+- 2026-11-14: branch `panel-admin`: fondasi aplikasi (login pemilik, sesi, CSRF, CSP), dasbor dengan data nyata, modul Produk lengkap (foto, kategori, harga, stok awal per batch + ED, penanda stok menipis/ED/titipan, cari & saring, ekspor CSV untuk Excel, hapus = arsip), akuntansi inti (daftar akun EMKM + jurnal otomatis stok awal). 7 uji otomatis lulus; tampilan diaudit 320/390/768/1280 px terang/gelap.
+- Berikutnya: Pembelian → Penjualan (kasir, FEFO, nota/PDF) → Konsinyasi → Keuangan → Akuntansi (laporan) → Invoice manual → ekspor .xlsx/PDF → rekap PPh final.
 
 ## Pertanyaan terbuka
-- Konfirmasi stack.
 - Maskot resmi Mitra Bunda (draf memakai maskot sementara "Bu Bunda").

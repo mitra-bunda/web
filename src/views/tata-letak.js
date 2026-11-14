@@ -1,0 +1,102 @@
+'use strict';
+const { esc } = require('./util');
+const { ikon } = require('./ikon');
+
+const MENU = [
+  ['/admin', 'home', 'Dasbor'],
+  ['/admin/produk', 'box', 'Produk'],
+  ['/admin/pembelian', 'truck', 'Pembelian'],
+  ['/admin/penjualan', 'cart', 'Penjualan'],
+  ['/admin/konsinyasi', 'hand', 'Konsinyasi'],
+  ['/admin/invoice', 'doc', 'Invoice'],
+  ['/admin/keuangan', 'wallet', 'Keuangan'],
+  ['/admin/akuntansi', 'book', 'Akuntansi'],
+];
+const BAWAH = [['/admin', 'home', 'Dasbor'], ['/admin/produk', 'box', 'Produk'], ['/admin/penjualan', 'cart', 'Kasir'], ['/admin/konsinyasi', 'hand', 'Titipan'], ['/admin/keuangan', 'wallet', 'Keuangan']];
+
+const aktif = (href, kini) => (href === '/admin' ? kini === '/admin' : kini.startsWith(href)) ? ' aria-current="page"' : '';
+const inisial = (n) => String(n || '?').split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase();
+
+function sisi(kini, sub, csrf) {
+  return `<aside class="adm-sisi" aria-label="Menu admin">
+  <a class="adm-merek" href="/admin"><img src="/aset/img/logo-96.png" alt="" width="36" height="36"><span>Mitra Bunda<small>Panel admin</small></span></a>
+  <nav class="adm-menu" aria-label="Navigasi admin">
+    <span class="adm-menu__sorot" aria-hidden="true"></span>
+    ${MENU.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`).join('\n    ')}
+    <button type="button" class="sakelar-sub" aria-expanded="false" aria-controls="${sub}">${ikon('gear')}Pengaturan${ikon('down', 'panah')}</button>
+    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/pengguna">Pengguna</a><a href="/admin/pengaturan/kategori">Kategori</a><a href="/admin/pengaturan/apotek">Profil apotek</a></div>
+  </nav>
+  <form class="adm-menu adm-keluar" method="post" action="/admin/keluar" data-konfirmasi="keluar">
+    <input type="hidden" name="_csrf" value="${esc(csrf)}">
+    <button type="submit">${ikon('out')}Keluar</button>
+  </form>
+</aside>`;
+}
+
+function halaman({ judul, kini, sesi, isi, kepala = '' }) {
+  const p = sesi.pengguna;
+  return `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B3D91">
+<meta name="csrf" content="${esc(sesi.csrf)}">
+<title>${esc(judul)} — Admin Apotek Mitra Bunda</title>
+<link rel="icon" href="/aset/img/favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
+<link rel="manifest" href="/aset/manifest.webmanifest">
+<link rel="stylesheet" href="/aset/css/tokens.css">
+<link rel="stylesheet" href="/aset/css/app.css">
+<link rel="stylesheet" href="/aset/css/admin.css">
+<link rel="stylesheet" href="/aset/css/halaman.css">
+<script src="/aset/js/tema.js"></script>
+<script src="/aset/js/admin.js" defer></script>
+${kepala}
+</head>
+<body class="adm-body">
+<a class="sr" href="#isi">Langsung ke konten</a>
+<div class="adm">
+${sisi(kini, 'sub-pengaturan', sesi.csrf)}
+<div class="adm-kanan">
+  <header class="adm-atas">
+    <button class="adm-kotak" type="button" id="buka-laci" aria-label="Buka menu" aria-controls="laci" aria-expanded="false">${ikon('menu')}</button>
+    <button class="adm-kotak" type="button" id="ciutkan" aria-label="Ringkas menu">${ikon('menu')}</button>
+    <a class="adm-merek-hp" href="/admin"><img src="/aset/img/logo-96.png" alt="" width="30" height="30"><span>Mitra Bunda</span></a>
+    <div class="adm-kanan-atas">
+      <button class="adm-kotak" type="button" id="sakelar-tema" aria-label="Ganti ke tema gelap">${ikon('tema')}</button>
+      <a class="adm-kotak" href="/admin" aria-label="Notifikasi">${ikon('bell')}</a>
+      <a class="adm-pengguna" href="/admin/pengaturan/pengguna"><span>${esc(p.nama)}</span><span class="adm-foto"><b>${esc(inisial(p.nama))}</b></span></a>
+    </div>
+  </header>
+  <main class="adm-isi masuk" id="isi">
+${isi}
+  </main>
+</div>
+</div>
+<div class="laci" id="laci" aria-hidden="true"><div class="laci__tirai" data-tutup></div>
+${sisi(kini, 'sub-pengaturan-hp', sesi.csrf)}
+</div>
+<nav class="menu-bawah adm-bawah" aria-label="Menu bawah"><div class="menu-bawah__isi"><span class="menu-bawah__sorot" aria-hidden="true"></span>
+${BAWAH.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`).join('')}
+</div></nav>
+<div class="toast" role="status" aria-live="polite"></div>
+<dialog class="dialog" id="dialog-konfirmasi" aria-labelledby="judul-konfirmasi">
+  <h2 id="judul-konfirmasi">Konfirmasi</h2><p id="teks-konfirmasi"></p>
+  <form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal">Batal</button><button class="tombol tombol--primer" value="ya" id="ya-konfirmasi">Lanjutkan</button></form>
+</dialog>
+</body>
+</html>`;
+}
+
+function halamanPolos({ judul, isi }) {
+  return `<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B3D91"><title>${esc(judul)} — Apotek Mitra Bunda</title>
+<link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
+<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/app.css"><link rel="stylesheet" href="/aset/css/admin.css"><link rel="stylesheet" href="/aset/css/halaman.css">
+<script src="/aset/js/tema.js"></script></head>
+<body class="adm-body">${isi}</body></html>`;
+}
+
+module.exports = { halaman, halamanPolos };

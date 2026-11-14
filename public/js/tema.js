@@ -1,0 +1,1 @@
+(function(){try{var t=localStorage.getItem('mb-tema');if(!t&&matchMedia('(prefers-color-scheme: dark)').matches)t='gelap';if(t==='gelap')document.documentElement.setAttribute('data-tema','gelap');}catch(e){}})();
