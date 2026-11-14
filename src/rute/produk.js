@@ -84,7 +84,8 @@ function daftar(req, res, sesi) {
   const pesan = req.query.get('pesan');
 
   const kartu = baris.map(p => `
-    <li class="produk">
+    <li class="produk produk--pilih">
+      ${bolehTampil(p) ? `<label class="produk__cek"><input type="checkbox" class="pilih-produk" name="id[]" value="${p.id}" form="form-massal" aria-label="Pilih ${esc(p.nama)}"></label>` : '<span class="produk__cek" aria-hidden="true"></span>'}
       <span class="produk__foto"><img src="${esc(gambarProduk(p))}" alt="" loading="lazy"></span>
       <span class="produk__teks">
         <b>${esc(p.nama)}</b>
@@ -128,12 +129,18 @@ function daftar(req, res, sesi) {
     </form>
     </details>
     <section class="adm-panel">
-      ${baris.length ? `<ul class="daftar-produk">${kartu}</ul>` : `
+      ${baris.some(bolehTampil) ? `<form class="massal" id="form-massal" method="post" action="/admin/produk/tampil-massal" data-konfirmasi="Ubah status tampil di situs untuk semua produk yang dicentang? Obat keras dan prekursor tetap tidak tampil.">
+        <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="filter" value="${esc(filter.toString())}">
+        <label class="massal__semua"><input type="checkbox" id="pilih-semua" aria-controls="daftar-produk"><span>Pilih Semua (${baris.filter(bolehTampil).length})</span></label>
+        <span class="massal__jumlah" id="jumlah-dipilih" aria-live="polite">0 dipilih</span>
+        <div class="massal__aksi"><button class="tombol tombol--sekunder tombol--kecil" type="submit" name="aksi" value="tampilkan">Tampilkan</button><button class="tombol tombol--sekunder tombol--kecil" type="submit" name="aksi" value="sembunyikan">Sembunyikan</button></div>
+      </form>` : ''}
+      ${baris.length ? `<ul class="daftar-produk" id="daftar-produk">${kartu}</ul>` : `
       <div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${q || kat || saring || visibilitas ? 'Produk tidak ditemukan' : 'Belum ada produk'}</h3>
       <p>${q || kat || saring || visibilitas ? 'Coba kata kunci lain atau ubah filter.' : 'Tambahkan produk untuk mulai mencatat stok.'}</p>
       <a class="tombol tombol--primer" href="/admin/produk/baru">Tambah Produk</a></div>`}
     </section>`;
-  res.html(halaman({ judul: 'Produk', kini: '/admin/produk', sesi, isi }));
+  res.html(halaman({ judul: 'Produk', kini: '/admin/produk', sesi, isi, kepala: '<script src="/aset/js/produk-massal.js" defer></script>' }));
 }
 
 function formulir(res, sesi, p, galat) {
@@ -289,6 +296,33 @@ function tampil(req, res, sesi, id) {
   res.alih('/admin/produk?' + kembali);
 }
 
+// Tampilkan/sembunyikan banyak produk sekaligus. Obat keras dan prekursor tidak pernah ditampilkan di situs.
+function tampilMassal(req, res, sesi) {
+  const k = req.form.kolom;
+  const aksi = k.aksi === 'tampilkan' ? 1 : k.aksi === 'sembunyikan' ? 0 : null;
+  const ids = [...new Set([].concat(k.id || []).map(v => String(v).trim()))];
+  const kiriman = new URLSearchParams(k.filter || '');
+  const kembali = new URLSearchParams();
+  for (const nama of ['q', 'kategori', 'saring', 'visibilitas']) { const v = kiriman.get(nama); if (v) kembali.set(nama, v); }
+  const selesai = (pesan) => { kembali.set('pesan', pesan); res.alih('/admin/produk?' + kembali); };
+  if (aksi === null) return selesai('Pilih Tampilkan atau Sembunyikan.');
+  if (!ids.length) return selesai('Centang minimal satu produk.');
+  if (ids.length > 5000 || ids.some(v => !/^\d{1,9}$/.test(v))) return selesai('Pilihan produk tidak valid. Muat ulang halaman.');
+  let diubah = 0, dilewati = 0;
+  transaksi(() => {
+    const cari = db.prepare('SELECT id, golongan, tampil FROM produk WHERE id = ? AND aktif = 1');
+    const ubah = db.prepare('UPDATE produk SET tampil = ? WHERE id = ?');
+    for (const v of ids) {
+      const p = cari.get(Number(v));
+      if (!p) continue;
+      if (aksi === 1 && !bolehTampil(p)) { dilewati++; continue; }
+      if (p.tampil !== aksi) { ubah.run(aksi, p.id); diubah++; }
+    }
+    log(sesi.pengguna.id, 'produk.tampil_massal', { aksi: aksi ? 'tampilkan' : 'sembunyikan', jumlah: diubah });
+  });
+  selesai(`${diubah} produk ${aksi ? 'ditampilkan di' : 'disembunyikan dari'} situs.${dilewati ? ` ${dilewati} obat keras atau prekursor dilewati karena tidak boleh tampil di situs.` : ''}`);
+}
+
 function imporKatalog(req, res, sesi) {
   const { produk } = require('../data/katalog-awal.json');
   let n = 0;
@@ -325,5 +359,5 @@ function kirimFoto(req, res, nama, cache = 'private, max-age=86400') {
   fs.createReadStream(f).pipe(res);
 }
 
-module.exports = { BENTUK, gambarProduk, bolehTampil, tampil, imporKatalog, GOLONGAN, WAJIB_RESEP, simpanFoto, hapusFoto, jenisGambar, daftar, formulir, simpanBaru, ubah, hapus, eksporCsv, kirimFoto, status, SQL_DAFTAR, hariIni, HARI_ED };
+module.exports = { BENTUK, gambarProduk, bolehTampil, tampil, tampilMassal, imporKatalog, GOLONGAN, WAJIB_RESEP, simpanFoto, hapusFoto, jenisGambar, daftar, formulir, simpanBaru, ubah, hapus, eksporCsv, kirimFoto, status, SQL_DAFTAR, hariIni, HARI_ED };
 

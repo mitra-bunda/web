@@ -179,3 +179,16 @@ a.adm-kotak{text-decoration:none}
 .harga-otomatis .medan input{background:var(--adm-panel)}
 .harga-otomatis input[readonly]{background:var(--mb-biru-muda);font-weight:700;color:var(--mb-navy)}
 #h-rincian{grid-column:1/-1;margin:0}
+
+/* Pilih banyak produk: Tampilkan/Sembunyikan sekaligus */
+.massal{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px;padding:8px 12px;border-radius:16px;background:var(--adm-panel);border:1px solid var(--adm-garis);box-shadow:var(--adm-bayangan)}
+.massal__semua{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}
+.massal__semua input,.produk__cek input{width:22px;height:22px;accent-color:var(--mb-pink-tua);cursor:pointer}
+.massal__jumlah{color:var(--adm-teks-2);font-weight:600}
+.massal__aksi{display:flex;flex-wrap:wrap;gap:8px;margin-inline-start:auto}
+.massal__aksi .tombol:disabled{opacity:.5;cursor:not-allowed}
+.produk--pilih{grid-template-columns:44px 56px minmax(0,1fr);grid-template-areas:"cek foto teks" "cek foto angka" "aksi aksi aksi"}
+.produk__cek{grid-area:cek;align-self:stretch;display:grid;place-items:center;min-width:44px;min-height:44px;cursor:pointer;border-radius:12px}
+.produk__cek:hover{background:var(--adm-panel)}
+.produk__cek input{margin:0}
+@media(min-width:768px){.produk--pilih{grid-template-columns:44px 56px minmax(0,1fr) auto auto;grid-template-areas:"cek foto teks angka aksi"}}

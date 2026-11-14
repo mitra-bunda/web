@@ -122,7 +122,7 @@
 /* laci menu HP */
 .laci{position:fixed;inset:0;z-index:40;pointer-events:none;visibility:hidden;transition:visibility 0s linear var(--durasi-3)}
 .laci__tirai{position:absolute;inset:0;background:rgba(7,26,61,.45);opacity:0;transition:opacity var(--durasi-2)}
-.laci .adm-sisi{display:flex;position:absolute;top:0;bottom:0;left:0;width:min(300px,84vw);transform:translateX(-102%);transition:transform var(--durasi-3) var(--pegas);box-shadow:var(--adm-bayangan)}
+.laci .adm-sisi{display:flex;position:absolute;top:0;bottom:0;left:0;overflow-y:auto;overscroll-behavior:contain;width:min(300px,84vw);transform:translateX(-102%);transition:transform var(--durasi-3) var(--pegas);box-shadow:var(--adm-bayangan)}
 .laci.buka{pointer-events:auto;visibility:visible;transition:visibility 0s}
 .laci.buka .laci__tirai{opacity:1}
 .laci.buka .adm-sisi{transform:none}
@@ -170,8 +170,8 @@
 /* tablet lanskap dan desktop: sidebar tetap, bingkai melayang seperti referensi */
 @media (min-width:1024px){
   .adm-body{padding:28px}
-  .adm{grid-template-columns:240px minmax(0,1fr);min-height:calc(100dvh - 56px);max-width:1360px;margin:0 auto;background:var(--adm-bingkai);border:1px solid var(--adm-garis);border-radius:28px;box-shadow:var(--adm-bayangan);overflow:hidden}
-  .adm>.adm-sisi{display:flex;position:sticky;top:0;height:calc(100dvh - 56px);background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .adm{grid-template-columns:240px minmax(0,1fr);min-height:calc(100dvh - 56px);max-width:1360px;margin:0 auto;background:var(--adm-bingkai);border:1px solid var(--adm-garis);border-radius:28px;box-shadow:var(--adm-bayangan);overflow:clip}
+  .adm>.adm-sisi{display:flex;position:sticky;top:28px;height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
   .adm-atas{position:static;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;gap:12px;padding:16px 24px}
   .adm-merek-hp,.adm-bawah,#buka-laci{display:none}
   .adm-isi{padding:8px 24px 28px}
@@ -305,3 +305,4 @@
 .pita-uji .tombol{flex:0 0 auto}
 .tanda-uji{margin:0 0 12px;padding:10px 14px;border:2px dashed var(--mb-pink-tua);border-radius:10px;background:var(--mb-pink-muda);color:var(--mb-navy);font-weight:700;text-align:center}
 @media print{.tanda-uji{display:block!important;border-color:#000;background:none;color:#000}}
+.adm-sisi>*{flex-shrink:0}
