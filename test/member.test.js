@@ -306,6 +306,11 @@ test('unggah bukti pesanan menolak akses Customer lain dan CSRF yang salah', asy
     const html = await (await minta('/member/pesanan', { headers: { cookie: kuki } })).text();
     return { kuki, csrf: token(html) };
   };
+  assert.equal((await minta('/member/pesanan')).headers.get('location'), '/member/masuk');
+  assert.equal((await minta('/member/nota?id=1')).headers.get('location'), '/member/masuk');
+  assert.equal((await minta('/member/pesanan/pengembalian?id=1')).headers.get('location'), '/member/masuk');
+  assert.equal((await minta('/member/pesanan', { method: 'POST', body: form({ produk: 1, jumlah: 1 }) })).headers.get('location'), '/member/masuk');
+  assert.equal((await minta('/admin/pesanan', { method: 'POST', body: form({ id: 1, aksi: 'terima' }) })).headers.get('location'), '/admin/masuk');
   const pemilik = await registrasi('081234567881');
   const lain = await registrasi('081234567882');
   const pemilikId = db.prepare("SELECT id FROM member WHERE whatsapp = '+6281234567881'").get().id;
