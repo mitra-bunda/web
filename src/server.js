@@ -257,7 +257,7 @@ auth.siapkanPemilik();
 pengaturan.siapkanTtd();
 const PORT = Number(process.env.PORT || 3000);
 server.listen(PORT, () => {
-  console.log(`Mitra Bunda berjalan di port ${PORT}`);
+  console.log(`Mitra Bunda berjalan di port ${server.address().port}`);
   require('./cadangan').mulaiJadwal();
 });
 module.exports = server;
