@@ -2,6 +2,7 @@
 const { db } = require('../db');
 const { halaman } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
+const { grafikGaris } = require('../views/grafik');
 const { ikon } = require('../views/ikon');
 const { status, SQL_DAFTAR, hariIni } = require('./produk');
 
@@ -87,11 +88,8 @@ function dasbor(req, res, sesi) {
     GROUP BY substr(j.tanggal, 1, 10)`).all(hariGrafik[0], hari);
   const perHari = new Map(penjualanGrafik.map(({ tanggal, nilai }) => [tanggal, nilai]));
   const nilaiGrafik = hariGrafik.map(tanggal => perHari.get(tanggal) ?? 0);
-  const min = Math.min(0, ...nilaiGrafik);
-  const max = Math.max(0, ...nilaiGrafik);
-  const y = nilai => 104 - (nilai - min) * 92 / (max - min || 1);
-  const titik = nilaiGrafik.map((nilai, i) => [20 + i * 46, y(nilai)]);
   const kosong = nilaiGrafik.every(nilai => nilai === 0);
+  const hariPendek = (t) => { const d = new Date(t + 'T00:00:00Z'); return `${['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][d.getUTCDay()]} ${d.getUTCDate()}`; };
 
   const tindakan = perluTindakan(hari);
   const isi = `
@@ -110,13 +108,7 @@ function dasbor(req, res, sesi) {
       </div>
       <figure class="dasbor-grafik">
         <figcaption>Penjualan Bersih 7 Hari Terakhir</figcaption>
-        <svg viewBox="0 0 316 122" aria-hidden="true">
-          <defs><clipPath id="batas-sorot-penjualan"><rect x="20" y="12" width="276" height="92" rx="3"/></clipPath></defs>
-          <line x1="20" x2="296" y1="${y(0)}" y2="${y(0)}" stroke="var(--mb-abu)" stroke-opacity=".5"/>
-          <polyline points="${titik.map(t => t.join(',')).join(' ')}" fill="none" stroke="var(--mb-navy)" stroke-width="3" stroke-linejoin="round"/>
-          ${titik.map(([x, py]) => `<circle cx="${x}" cy="${py}" r="3" fill="var(--mb-navy)"/>`).join('')}
-          ${kosong ? '' : '<g clip-path="url(#batas-sorot-penjualan)"><rect class="grafik-sorot" x="-90" y="12" width="110" height="92" fill="var(--mb-pink)" opacity=".16"/></g>'}
-        </svg>
+        ${grafikGaris(hariGrafik.map((t, i) => ({ label: hariPendek(t), nilai: nilaiGrafik[i] })), { id: 'grafik-penjualan' })}
         ${kosong ? '<p>Belum ada penjualan bersih pada periode ini.</p>' : ''}
         <details><summary>Lihat Angka Harian</summary><dl>
           ${hariGrafik.map((tanggal, i) => `<dt>${tgl(tanggal)}</dt><dd>${rupiah(nilaiGrafik[i])}</dd>`).join('')}
