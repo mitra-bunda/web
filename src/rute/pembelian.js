@@ -135,12 +135,13 @@ function simpan(req, res, sesi) {
     if (cara === 'utang' && (!jatuhTempo || jatuhTempo < tanggal)) throw new Error('Jatuh tempo wajib diisi dan tidak boleh sebelum tanggal faktur.');
 
     const ids = [].concat(k.produk_id || []);
+    if (ids.some(pid => !Number.isSafeInteger(Number(pid)) || Number(pid) <= 0)) throw new Error('Setiap baris harus memilih produk yang valid.');
     const item = ids.map((pid, i) => ({
       produk_id: Number(pid), jumlah: bilangan([].concat(k.jumlah)[i], 'Jumlah'), harga: bilangan([].concat(k.harga)[i], 'Harga beli'),
       ppnInput: [].concat(k.ppn_baris || [])[i],
       no_batch: String([].concat(k.no_batch || [])[i] || '').trim().slice(0, 40) || null,
       kedaluwarsa: tanggalSah([].concat(k.kedaluwarsa || [])[i]),
-    })).filter(x => x.produk_id);
+    }));
     if (!item.length) throw new Error('Tambahkan minimal satu barang.');
     const cariProduk = db.prepare('SELECT id, nama, konsinyasi FROM produk WHERE id = ? AND aktif = 1');
     for (const x of item) {
