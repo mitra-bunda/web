@@ -119,5 +119,13 @@ test('pembelian tanpa nomor faktur Supplier memakai nomor internal unik', async 
   assert.strictEqual(res.status, 303, await res.text());
   const pembelian = db.prepare('SELECT no_faktur FROM pembelian ORDER BY id DESC LIMIT 1').get();
   assert.match(pembelian.no_faktur, /^INT-[a-f0-9]{24}$/);
+  const pertama = pembelian.no_faktur;
+  const ulang = await minta('/admin/pembelian/baru', { method: 'POST', body: b, headers: { cookie: kuki } });
+  assert.strictEqual(ulang.status, 303, await ulang.text());
+  const daftar = db.prepare('SELECT no_faktur FROM pembelian ORDER BY id DESC LIMIT 2').all();
+  assert.equal(daftar.length, 2);
+  assert.notEqual(daftar[0].no_faktur, pertama);
+  assert.match(daftar[0].no_faktur, /^INT-[a-f0-9]{24}$/);
+  assert.strictEqual(db.prepare('SELECT SUM(jumlah) n FROM batch WHERE produk_id = ?').get(id).n, 4);
   seimbang();
 });
