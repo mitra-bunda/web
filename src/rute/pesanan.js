@@ -7,6 +7,7 @@ const { halaman } = require('../views/tata-letak');
 const { esc, rupiah } = require('../views/util');
 const { hariIni, simpanFoto, hapusFoto, kirimFoto } = require('./produk');
 const member = require('./member');
+const { profil } = require('./pengaturan');
 
 const label = {
   baru: 'Menunggu Konfirmasi Apotek', bayar: 'Menunggu Pembayaran', periksa: 'Menunggu Verifikasi',
@@ -23,6 +24,27 @@ function dipesan(id, kecuali = 0) {
 }
 
 const arah = (res, jalur, pesan) => res.alih(jalur + (pesan ? '?pesan=' + encodeURIComponent(pesan) : ''));
+
+function tautanWhatsApp(nomor, pesan, teks, kelas) {
+  const tujuan = String(nomor || '').replace(/[\s()+-]/g, '').replace(/^0/, '62');
+  if (!/^628[0-9]{8,11}$/.test(tujuan)) return '';
+  return `<a class="${kelas}" href="https://wa.me/${tujuan}?text=${encodeURIComponent(pesan)}" target="_blank" rel="noopener noreferrer">${teks}</a>`;
+}
+
+function drafAdmin(o, apotek) {
+  const acuan = `pesanan AMB-${o.id}`;
+  let isi;
+  if (o.status === 'bayar' && o.alasan) {
+    isi = `Bukti transfer untuk ${acuan} belum dapat kami terima. Alasan: ${o.alasan} Silakan periksa kembali dan unggah bukti pengganti dari menu Pesanan dan Pembayaran.`;
+  } else if (o.status === 'bayar') {
+    isi = `Stok untuk ${acuan} sudah dikonfirmasi. Total yang perlu dibayar adalah ${rupiah(o.harga * o.jumlah)}. Silakan buka menu Pesanan dan Pembayaran untuk melihat instruksi transfer dan mengunggah bukti.`;
+  } else if (o.status === 'siap') {
+    isi = `Pembayaran untuk ${acuan} sudah diverifikasi. Pesanan Anda siap diambil di apotek. Mohon tunjukkan nomor AMB-${o.id} saat pengambilan.`;
+  } else if (o.status === 'batal') {
+    isi = `${acuan.charAt(0).toUpperCase() + acuan.slice(1)} telah dibatalkan. Silakan buka menu Pesanan dan Pembayaran untuk melihat keterangannya.`;
+  } else return '';
+  return tautanWhatsApp(o.whatsapp, `Halo, Bapak/Ibu. ${isi} Terima kasih.\n\nTim ${apotek}`, 'Buka Draf WhatsApp', 'tombol tombol--sekunder');
+}
 
 function akses(req, res, post = false) {
   const s = member.sesi(req);
@@ -56,10 +78,16 @@ function customer(req, res) {
     AND p.golongan = 'non_obat' AND p.harga_jual > 0 AND EXISTS (
       SELECT 1 FROM batch b WHERE b.produk_id = p.id AND b.jumlah > 0
       AND (b.kedaluwarsa IS NULL OR b.kedaluwarsa >= ?)) ORDER BY nama`).all(hariIni());
+  const apotek = profil();
   const dipilih = Number(req.query.get('produk'));
   const csrf = `<input type="hidden" name="_csrf" value="${s.csrf}">`;
   member.halaman(res, 'Pesanan dan Pembayaran', `<a class="s-tombol s-tombol--sekunder" href="/member/akun">Kembali ke Dashboard</a>
 ${pesan ? `<p class="m-pembuka" role="status">${esc(pesan)}</p>` : ''}
+<section aria-labelledby="panduan-pesanan"><h2 id="panduan-pesanan">Panduan Pesanan</h2>
+<ol><li>Ajukan pesanan dan tunggu konfirmasi stok serta total.</li>
+<li>Transfer sesuai instruksi di pesanan dan unggah buktinya. Jika ditolak, baca alasannya dan unggah bukti pengganti.</li>
+<li>Datang ke apotek setelah pesanan siap. Tunjukkan nomor pesanan saat pengambilan.</li></ol>
+${tautanWhatsApp(apotek.whatsapp, 'Halo, saya membutuhkan bantuan untuk memesan produk melalui situs apotek.', 'Hubungi Apotek', 's-tombol s-tombol--sekunder')}</section>
 <section><h2>Ajukan Pesanan untuk Diambil</h2><p>Apotek akan mengonfirmasi stok, total, dan instruksi transfer. Ambil pesanan setelah statusnya siap.</p>
 ${katalog.length ? `<form class="m-form" method="post" action="/member/pesanan">${csrf}
 <input type="hidden" name="token" value="${randomBytes(24).toString('hex')}">
@@ -67,11 +95,12 @@ ${katalog.length ? `<form class="m-form" method="post" action="/member/pesanan">
 <label>Jumlah<input type="number" name="jumlah" min="1" max="99" value="1" required></label>
 <button class="s-tombol s-tombol--primer">Ajukan Pesanan</button></form>` : '<p>Produk untuk pengambilan belum tersedia.</p>'}</section>
 <section><h2>Pesanan Saya</h2>${daftar(s.member_id).map(o => kartu(o,
-  o.status === 'bayar' ? `<form class="m-form" method="post" action="/member/pesanan/bukti" enctype="multipart/form-data">${csrf}
+  (o.status === 'bayar' ? `<form class="m-form" method="post" action="/member/pesanan/bukti" enctype="multipart/form-data">${csrf}
 <input type="hidden" name="id" value="${o.id}"><p>${esc(o.instruksi)}</p>
 <label>Bukti Transfer<input type="file" name="bukti" accept="image/jpeg,image/png,image/webp" required></label>
 <button class="s-tombol s-tombol--primer">Unggah Bukti</button></form>` :
-  o.penjualan_id && o.status !== 'batal' ? `<a class="s-tombol s-tombol--sekunder" href="/member/nota?id=${o.penjualan_id}">Lihat dan Simpan Nota</a>` : ''
+  o.penjualan_id && o.status !== 'batal' ? `<a class="s-tombol s-tombol--sekunder" href="/member/nota?id=${o.penjualan_id}">Lihat dan Simpan Nota</a>` : '') +
+  tautanWhatsApp(apotek.whatsapp, `Halo, saya membutuhkan bantuan terkait pesanan AMB-${o.id}. Mohon bantuannya. Terima kasih.`, 'Tanya Pesanan via WhatsApp', 's-tombol s-tombol--sekunder')
 )).join('') || '<p>Belum ada pesanan.</p>'}</section>`, 200, true);
 }
 
@@ -115,10 +144,12 @@ function unggah(req, res) {
 }
 
 function admin(req, res, sesi) {
+  const apotek = profil();
   const pesan = req.query.get('pesan');
   const isi = `<div class="adm-judul"><h1>Pesanan Customer</h1></div>
 ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}
 ${daftar().map(o => kartu(o, `<div><p>WhatsApp ${esc(o.whatsapp)}</p>
+${drafAdmin(o, apotek.nama)}
 ${o.bukti ? `<a class="tombol tombol--sekunder" href="/admin/pesanan/bukti?id=${o.id}">Lihat Bukti Transfer</a>` : ''}
 ${['baru','bayar','periksa','siap'].includes(o.status) ? `<form class="formulir" method="post" action="/admin/pesanan" data-konfirmasi="Simpan tindakan untuk pesanan ini?">
 <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="id" value="${o.id}">

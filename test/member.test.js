@@ -187,6 +187,7 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   db.prepare('INSERT INTO batch (produk_id, jumlah, harga_beli) VALUES (?, 5, 5000)').run(pid);
   const html = async () => (await minta('/member/pesanan', { headers: { cookie: kuki } })).text();
   const teks = await html();
+  assert.match(teks, /Panduan Pesanan/);
   const csrf = token(teks);
   const k = { _csrf: csrf, produk: pid, jumlah: 2, token: /name="token" value="([^"]+)"/.exec(teks)[1] };
   assert.equal((await kirim('/member/pesanan', kuki, k)).status, 303);
@@ -203,6 +204,11 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   await tindakan('konfirmasi', { instruksi: 'Transfer ke rekening uji.' });
   assert.doesNotMatch(await dasbor('/admin', admin.kuki), badge);
   assert.match(await dasbor('/member/akun', kuki), badge);
+  const halamanAdmin = () => dasbor('/admin/pesanan', admin.kuki);
+  const draf = async () => decodeURIComponent(/wa\.me\/6281234567898\?text=([^"]+)/.exec(await halamanAdmin())[1]);
+  assert.match(await draf(), new RegExp('pesanan AMB-' + id));
+  assert.match(await draf(), /Total yang perlu dibayar/);
+  assert.match(await html(), /Tanya Pesanan via WhatsApp/);
   assert.match(await html(), /Rp24\.000/);
   db.prepare('UPDATE produk SET harga_jual = 14000 WHERE id = ?').run(pid);
   const data = new FormData();
@@ -216,12 +222,14 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   assert.doesNotMatch(await dasbor('/member/akun', kuki), badge);
   await tindakan('tolak', { alasan: 'Nominal belum cocok.' });
   assert.match(await html(), /Nominal belum cocok/);
+  assert.match(await draf(), /Nominal belum cocok/);
   assert.match(await dasbor('/member/akun', kuki), badge);
   await unggah();
   await tindakan('terima');
   await tindakan('terima');
   const o = hasil()[0];
   assert.equal(o.status, 'siap');
+  assert.match(await draf(), /siap diambil/);
   const nota = db.prepare('SELECT * FROM penjualan WHERE id = ?').get(o.penjualan_id);
   assert.equal(nota.total, 24000);
   assert.ok(nota.jurnal_id);
