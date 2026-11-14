@@ -8,7 +8,11 @@ const { hariIni } = require('./produk');
 const harga = require('../harga');
 const { randomUUID } = require('node:crypto');
 
-const tanggalSah = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(new Date(v)) ? v : null);
+const tanggalSah = (v) => {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const d = new Date(v + 'T00:00:00Z');
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null;
+};
 const tambahHari = (t, n) => new Date(new Date(t + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
 const AKUN_BAYAR = { tunai: '1-101', transfer: '1-102', utang: '2-101' };
 const LABEL_BAYAR = { tunai: 'Tunai', transfer: 'Transfer', utang: 'Utang (Tempo)' };
