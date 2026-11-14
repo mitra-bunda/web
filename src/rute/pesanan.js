@@ -174,7 +174,7 @@ function unggah(req, res) {
   try {
     foto = simpanFoto(req.form.berkas.bukti);
     if (!foto) throw new Error('Pilih gambar bukti transfer.');
-    const hasil = db.prepare("UPDATE pesanan_ambil SET bukti = ?, status = 'periksa', alasan = NULL WHERE id = ? AND status = 'bayar' AND batas_bayar > ?").run(foto, id, Date.now());
+    const hasil = db.prepare("UPDATE pesanan_ambil SET bukti = ?, status = 'periksa', alasan = NULL WHERE id = ? AND member_id = ? AND status = 'bayar' AND batas_bayar > ?").run(foto, id, s.member_id, Date.now());
     if (!hasil.changes) throw new Error('Status pesanan berubah. Muat ulang halaman.');
   } catch (e) {
     hapusFoto(foto);
