@@ -15,21 +15,6 @@
   --adm-isi-progres:var(--mb-biru-muda);
   --adm-bayangan:0 24px 60px rgba(11,61,145,.14);
 }
-[data-tema="gelap"]{
-  --adm-latar:#0A1530;
-  --adm-bingkai:#14203F;
-  --adm-panel:#1B2A4D;
-  --adm-panel-2:#22345C;
-  --adm-garis:#26375E;
-  --adm-teks:#EEF2FA;
-  --adm-teks-2:#A3B0C8;
-  --adm-aktif:linear-gradient(90deg,#3A2550,rgba(58,37,80,0));
-  --adm-aktif-teks:#FFFFFF;
-  --adm-aktif-ikon:var(--mb-pink);
-  --adm-isi-progres:#2B3F6B;
-  --adm-bayangan:0 24px 60px rgba(0,0,0,.45);
-}
-
 .adm-body{margin:0;min-height:100vh;min-height:100dvh;background:var(--adm-latar);color:var(--adm-teks);font-family:var(--font);font-size:var(--fs-isi);line-height:var(--lh);overflow-wrap:break-word}
 .adm-body h1,.adm-body h2,.adm-body h3{color:var(--adm-teks)}
 
@@ -135,10 +120,10 @@
 .fab svg{width:22px;height:22px}
 
 /* laci menu HP */
-.laci{position:fixed;inset:0;z-index:40;pointer-events:none}
+.laci{position:fixed;inset:0;z-index:40;pointer-events:none;visibility:hidden;transition:visibility 0s linear var(--durasi-3)}
 .laci__tirai{position:absolute;inset:0;background:rgba(7,26,61,.45);opacity:0;transition:opacity var(--durasi-2)}
 .laci .adm-sisi{display:flex;position:absolute;top:0;bottom:0;left:0;width:min(300px,84vw);transform:translateX(-102%);transition:transform var(--durasi-3) var(--pegas);box-shadow:var(--adm-bayangan)}
-.laci.buka{pointer-events:auto}
+.laci.buka{pointer-events:auto;visibility:visible;transition:visibility 0s}
 .laci.buka .laci__tirai{opacity:1}
 .laci.buka .adm-sisi{transform:none}
 

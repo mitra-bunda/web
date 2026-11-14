@@ -59,7 +59,7 @@ function daftar(req, res, sesi) {
         <small>${a.r.stok.length ? `${a.r.stok.reduce((s, b) => s + b.jumlah, 0)} barang di rak` : 'Tidak ada stok titipan'} · setor tiap ${a.jadwal_setor_hari} hari</small>
         ${st ? `<span class="produk__tanda"><span class="tanda tanda--${st[0]}">${esc(st[1])}</span></span>` : ''}</span>
         <span class="produk__angka"><strong>${rupiah(Math.max(0, a.r.sisa))}</strong><small>belum disetor</small></span></li>`; }).join('')}</ul>`
-      : '<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Belum Ada Agent</h3><p>Catat barang titipan pertama; agent baru bisa dibuat langsung dari formulirnya.</p><a class="tombol tombol--primer" href="/admin/konsinyasi/terima">Terima Titipan</a></div>'}</section>`;
+      : '<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Belum Ada Agent</h3><p>Pilih Terima Titipan untuk mencatat barang dan menambahkan agent.</p><a class="tombol tombol--primer" href="/admin/konsinyasi/terima">Terima Titipan</a></div>'}</section>`;
   res.html(halaman({ judul: 'Konsinyasi', kini: '/admin/konsinyasi', sesi, isi }));
 }
 
@@ -97,7 +97,7 @@ function formTerima(res, sesi, d = {}, galat = '') {
         <template id="templat-baris">${baris()}</template>
       </div>
       <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
-      <div class="ringkas-total"><span>Nilai Titipan (Harga Agent)</span><strong id="perkiraan-total">Rp0</strong><small>Barang titipan bukan persediaan apotek; kewajiban ke agent timbul saat barang terjual.</small></div>
+      <div class="ringkas-total"><span>Nilai Titipan (Harga Agent)</span><strong id="perkiraan-total">Rp0</strong><small>Apotek mencatat kewajiban ke agent saat barang titipan terjual.</small></div>
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/konsinyasi">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Penerimaan</button></div>
     </form>
     <dialog class="dialog dialog--pindai" id="dialog-pindai"><video id="video-pindai" playsinline muted></video><p id="status-pindai"></p><form method="dialog"><button class="tombol tombol--sekunder">Tutup</button></form></dialog>`;

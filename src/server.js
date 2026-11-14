@@ -41,7 +41,7 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
   <form class="adm-panel masuk-admin__kartu" method="post" action="/admin/masuk" novalidate>
     <img class="masuk-admin__logo" src="/aset/img/logo-512.png" alt="" width="88" height="88">
     <h1>Apotek Mitra Bunda</h1>
-    <p class="petunjuk">Login ke Panel Admin</p>
+    <p class="petunjuk">Masukkan nama pengguna dan kata sandi untuk mengelola apotek.</p>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <label class="medan"><span>Nama Pengguna</span><input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(email)}" autofocus></label>
     <label class="medan"><span>Kata Sandi</span><input type="password" name="sandi" autocomplete="current-password" required minlength="10"></label>
@@ -257,7 +257,7 @@ auth.siapkanPemilik();
 pengaturan.siapkanTtd();
 const PORT = Number(process.env.PORT || 3000);
 server.listen(PORT, () => {
-  console.log(`Mitra Bunda berjalan di port ${PORT}`);
+  console.log(`Mitra Bunda berjalan di port ${server.address().port}`);
   require('./cadangan').mulaiJadwal();
 });
 module.exports = server;

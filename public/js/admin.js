@@ -1,21 +1,8 @@
 (function(){
   var akar=document.documentElement;
 
-  /* tema dengan transisi lingkaran dari tombol */
-  var tTema=document.getElementById('sakelar-tema');
-  function label(){tTema.setAttribute('aria-label',akar.dataset.tema==='gelap'?'Ganti ke tema terang':'Ganti ke tema gelap');}
-  function ganti(){
-    if(akar.dataset.tema==='gelap')akar.removeAttribute('data-tema');else akar.dataset.tema='gelap';
-    try{localStorage.setItem('mb-tema',akar.dataset.tema||'terang');}catch(e){}
-    label();
-  }
-  if(tTema){label();tTema.addEventListener('click',function(){
-    var r=tTema.getBoundingClientRect();
-    akar.style.setProperty('--ux',(r.left+r.width/2)+'px');
-    akar.style.setProperty('--uy',(r.top+r.height/2)+'px');
-    var hemat=false;
-    if(document.startViewTransition&&!hemat)document.startViewTransition(ganti);else ganti();
-  });}
+  /* Kompatibilitas tema lama; antarmuka baru hanya menggunakan tema terang. */
+  akar.removeAttribute('data-tema');
 
   /* sorotan menu yang meluncur */
   function sorot(wadah,selS,sumbu){
@@ -62,6 +49,7 @@
     var f=e.target;
     if(!(f instanceof HTMLFormElement)||f.method!=='post'||e.defaultPrevented)return;
     if(disetujui===f)return;
+    e.preventDefault();
     var submitter=e.submitter;
     var aksi=submitter&&(submitter.getAttribute('aria-label')||submitter.textContent.trim())||'Simpan Perubahan';
     var keluar=f.dataset.konfirmasi==='keluar';

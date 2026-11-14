@@ -98,7 +98,7 @@ function beranda(req, res) {
 
 <section class="s-bagian s-bagian--lembut" id="produk" aria-labelledby="judul-produk">
   <div class="s-wadah">
-    <h2 id="judul-produk">Produk Tersedia</h2>
+    <h2 id="judul-produk">Katalog Produk</h2>
     <p class="s-lead">Obat bebas, vitamin, herbal, perawatan ibu dan bayi, serta alat kesehatan. Obat keras hanya dilayani dengan resep dokter.</p>
     <details class="s-produk-filter"${q || kat ? ' open' : ''}>
       <summary>Filter produk</summary>
