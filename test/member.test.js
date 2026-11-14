@@ -318,6 +318,9 @@ test('unggah bukti pesanan menolak akses Customer lain dan CSRF yang salah', asy
     body.set('bukti', new Blob([gambar], { type: 'image/png' }), 'bukti.png');
     return minta('/member/pesanan/bukti', { method: 'POST', headers: { cookie: akun.kuki }, body });
   };
+  assert.equal((await minta('/member/pesanan', { headers: { cookie: lain.kuki } })).status, 200);
+  assert.doesNotMatch(await (await minta('/member/pesanan', { headers: { cookie: lain.kuki } })).text(), new RegExp('AMB-' + id + '(?![0-9])'));
+  assert.equal((await minta('/member/pesanan/pengembalian?id=' + id, { headers: { cookie: lain.kuki } })).status, 404);
   assert.equal((await unggah(lain, lain.csrf)).status, 303);
   assert.equal(db.prepare('SELECT status, bukti FROM pesanan_ambil WHERE id = ?').get(id).bukti, null);
   assert.equal((await unggah(pemilik, 'csrf-salah')).status, 403);
