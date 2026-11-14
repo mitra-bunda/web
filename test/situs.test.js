@@ -32,10 +32,23 @@ test('impor katalog, situs publik menampilkan produk bebas saja, toggle tampil',
 
 test('hero publik memakai logo resmi dan navigasi publik', async () => {
   const h = await (await minta('/')).text();
-  assert.match(h, /Jadi Member, Banyak Keuntungannya!/); assert.match(h, /Siap Melayani Anda/);
-  assert.match(h, /logo-hero-resmi\.png/);
-  assert.match(h, /hero-member\.webp/); assert.match(h, /toko-contoh\.webp|gambar\/lokasi/); assert.match(h, /ke-atas\.js/); assert.match(h, /layanan\/tensi\.svg/);
-  assert.doesNotMatch(h, /—|&mdash;/); assert.match(h, /\/aset\/css\/situs\.css\?v=\w+"/); assert.match(h, /Masuk Member/);
+  assert.match(h, /Jadi Member, Banyak Keuntungannya!/);
+  for (const html of [h, await (await minta('/member/daftar')).text(), await (await minta('/member/masuk')).text()]) {
+    const merek = /<a class="s-merek"[^>]*>(.*?)<\/a>/.exec(html)?.[1];
+    assert.match(merek, /logo-dan-nama\.webp/);
+    assert.equal(merek.match(/<img\b/g).length, 1);
+    assert.match(html, /situs\.css\?v=\w+/);
+  }
+  assert.match(h, /Jadi Member Apotek Mitra Bunda/);
+  assert.match(h, /Kunjungi Kami/);
+  assert.match(h, /Hubungi Kami/);
+  assert.doesNotMatch(h, /Harga Spesial Member|Poin & Reward|mailto:/);
+  assert.equal((await minta('/aset/img/keluarga-member.webp')).headers.get('content-type'), 'image/webp');
+  assert.match(h, /hero-member\.webp/);
+  assert.doesNotMatch(h, /—|&mdash;/);
+  assert.match(h, /apoteker-foto\.webp/);
+  assert.match(h, /Siap Melayani Anda/);
+  assert.match(h, /ke-atas\.js/);
   assert.doesNotMatch(h, /data-jeda-gerak|<figcaption>|Masuk Admin/);
   assert.match(h, /href="\/member\/daftar">.*Daftar Sekarang/);
 });
@@ -73,7 +86,11 @@ test('panel admin memakai aset logo dan nama resmi', async () => {
   const res = await minta('/admin', { headers: { cookie: kuki } });
   assert.equal(res.status, 200);
   const html = await res.text();
-  assert.match(html, /logo-dan-nama\.webp/);
+  const merekSidebar = /<a class="adm-merek"[^>]*>(.*?)<\/a>/.exec(html)?.[1];
+  assert.match(merekSidebar, /logo-dan-nama\.webp/);
+  assert.equal(merekSidebar.match(/<img\b/g).length, 1);
+  assert.match(html, /admin\.css\?v=pesanan-1/);
   assert.doesNotMatch(html, /<small>Panel Admin|—|&mdash;/);
   assert.equal((await minta('/aset/img/logo-dan-nama.webp')).headers.get('content-type'), 'image/webp');
 });
+

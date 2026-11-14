@@ -1,4 +1,5 @@
 'use strict';
+const { randomBytes } = require('node:crypto');
 const { db, transaksi, catatJurnal, log } = require('../db');
 const { halaman } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
@@ -7,8 +8,11 @@ const { bilangan, alokasi } = require('../biaya-pembelian');
 const { hariIni } = require('./produk');
 const harga = require('../harga');
 
-const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d]/g, '')); return Number.isFinite(n) ? Math.trunc(n) : 0; };
-const tanggalSah = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(new Date(v)) ? v : null);
+const tanggalSah = (v) => {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const d = new Date(v + 'T00:00:00Z');
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null;
+};
 const tambahHari = (t, n) => new Date(new Date(t + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
 const AKUN_BAYAR = { tunai: '1-101', transfer: '1-102', utang: '2-101' };
 const LABEL_BAYAR = { tunai: 'Tunai', transfer: 'Transfer', utang: 'Utang (Tempo)' };
@@ -87,7 +91,7 @@ function formulir(res, sesi, d = {}, galat = '') {
       <div class="formulir__grid">
         <label class="medan"><span>Supplier</span><select name="pemasok_id"><option value="">Supplier Baru…</option>${pemasok.map(s => `<option value="${s.id}" data-tempo="${s.tempo_hari}"${Number(d.pemasok_id) === s.id ? ' selected' : ''}>${esc(s.nama)}</option>`).join('')}</select></label>
         <label class="medan" id="medan-pemasok-baru"><span>Nama Supplier Baru</span><input name="pemasok_baru" maxlength="80" value="${esc(d.pemasok_baru || '')}" placeholder="Contoh: PT Sehat Farma"></label>
-        <label class="medan"><span>No. Faktur</span><input name="no_faktur" required maxlength="40" value="${esc(d.no_faktur || '')}"></label>
+        <label class="medan"><span>No. Faktur Supplier (Opsional)</span><input name="no_faktur" maxlength="40" value="${esc(d.no_faktur || '')}"></label>
         <label class="medan"><span>Tanggal Faktur</span><input type="date" name="tanggal" required value="${esc(d.tanggal || hariIni())}"></label>
         <label class="medan"><span>Cara Bayar</span><select name="cara_bayar" id="cara-bayar">${Object.entries(LABEL_BAYAR).map(([k, t]) => `<option value="${k}"${(d.cara_bayar || 'utang') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="medan" id="medan-tempo"><span>Jatuh Tempo</span><input type="date" name="jatuh_tempo" value="${esc(d.jatuh_tempo || tambahHari(hariIni(), 30))}"></label>
@@ -126,22 +130,22 @@ function formulir(res, sesi, d = {}, galat = '') {
 function simpan(req, res, sesi) {
   const k = req.form.kolom;
   try {
-    const noFaktur = String(k.no_faktur || '').trim().slice(0, 40);
+    const noFaktur = String(k.no_faktur || '').trim().slice(0, 40) || `INT-${randomBytes(12).toString('hex')}`;
     const tanggal = tanggalSah(k.tanggal);
     const cara = AKUN_BAYAR[k.cara_bayar] ? k.cara_bayar : null;
-    if (!noFaktur) throw new Error('No. faktur wajib diisi.');
     if (!tanggal || tanggal > hariIni()) throw new Error('Tanggal faktur tidak valid atau melebihi hari ini.');
     if (!cara) throw new Error('Pilih cara bayar.');
     const jatuhTempo = cara === 'utang' ? tanggalSah(k.jatuh_tempo) : null;
     if (cara === 'utang' && (!jatuhTempo || jatuhTempo < tanggal)) throw new Error('Jatuh tempo wajib diisi dan tidak boleh sebelum tanggal faktur.');
 
     const ids = [].concat(k.produk_id || []);
+    if (ids.some(pid => !/^\d+$/.test(String(pid ?? '').trim()) || !Number.isSafeInteger(Number(pid)) || Number(pid) <= 0)) throw new Error('Setiap baris harus memilih produk yang valid.');
     const item = ids.map((pid, i) => ({
       produk_id: Number(pid), jumlah: bilangan([].concat(k.jumlah)[i], 'Jumlah'), harga: bilangan([].concat(k.harga)[i], 'Harga beli'),
       ppnInput: [].concat(k.ppn_baris || [])[i],
       no_batch: String([].concat(k.no_batch || [])[i] || '').trim().slice(0, 40) || null,
       kedaluwarsa: tanggalSah([].concat(k.kedaluwarsa || [])[i]),
-    })).filter(x => x.produk_id);
+    }));
     if (!item.length) throw new Error('Tambahkan minimal satu barang.');
     const cariProduk = db.prepare('SELECT id, nama, konsinyasi FROM produk WHERE id = ? AND aktif = 1');
     for (const x of item) {
@@ -158,7 +162,7 @@ function simpan(req, res, sesi) {
     const ongkir = bilangan(k.ongkir, 'Ongkir');
     const bobot = item.map(x => x.jumlah * x.harga);
     const bruto = bobot.reduce((a, b) => a + b, 0);
-    if (!Number.isSafeInteger(bruto) || diskon > bruto) throw new Error('Nilai barang atau diskon faktur tidak valid.');
+    if (bobot.some(b => !Number.isSafeInteger(b)) || !Number.isSafeInteger(bruto) || diskon > bruto) throw new Error('Nilai barang atau diskon faktur tidak valid.');
     const potongan = alokasi(diskon, bobot);
     const neto = bobot.map((b, i) => b - potongan[i]);
     const manual = item.some(x => String(x.ppnInput ?? '').trim() !== '');
@@ -267,7 +271,7 @@ function rincian(req, res, sesi, id) {
 function bayar(req, res, sesi, id) {
   const k = req.form.kolom;
   try {
-    const jumlah = angka(k.jumlah), tanggal = tanggalSah(k.tanggal), cara = k.cara === 'transfer' ? 'transfer' : 'tunai';
+    const jumlah = bilangan(k.jumlah, 'Jumlah pembayaran'), tanggal = tanggalSah(k.tanggal), cara = k.cara === 'transfer' ? 'transfer' : 'tunai';
     transaksi(() => {
       const b = db.prepare('SELECT b.*, s.nama pemasok FROM pembelian b JOIN pemasok s ON s.id = b.pemasok_id WHERE b.id = ?').get(id);
       if (!b) throw new Error('Pembelian tidak ditemukan.');

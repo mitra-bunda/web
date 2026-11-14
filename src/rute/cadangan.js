@@ -6,6 +6,7 @@ const { log } = require('../db');
 const cadangan = require('../cadangan');
 
 function halamanCadangan(req, res, sesi) {
+  if (sesi.pengguna.peran !== 'pemilik') return res.html('Hanya pemilik dapat mengelola cadangan.', 403);
   const t = cadangan.terakhir();
   const pesan = req.query.get('pesan'), galat = req.query.get('galat');
   const waktu = t ? new Date(new Date(t.waktu).getTime() + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + ' WIB' : '';
@@ -18,7 +19,7 @@ function halamanCadangan(req, res, sesi) {
            <p class="petunjuk">${t ? `Terakhir: ${waktu}, ${t.status === 'berhasil' ? 'berhasil' : 'gagal'}. ${esc(t.pesan)}` : 'Belum ada cadangan yang tercatat.'}</p>
            <form method="post" action="/admin/pengaturan/cadangan" data-konfirmasi="Kirim salinan database ke Google Drive sekarang?"><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
            <button class="tombol tombol--primer" type="submit">Cadangkan Sekarang</button></form>`
-        : `<p>Cadangan otomatis belum aktif. Pemilik perlu mengisi variabel lingkungan GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, GDRIVE_REFRESH_TOKEN, dan GDRIVE_FOLDER_ID di Railway.</p>`}
+        : `<p>Cadangan otomatis belum aktif. Pemilik perlu mengisi variabel lingkungan GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, dan GDRIVE_REFRESH_TOKEN di Railway. GDRIVE_FOLDER_ID opsional.</p>`}
     </section>
     <section class="adm-panel formulir"><h2>Unduh Manual</h2>
       <p class="petunjuk">Berkas berisi seluruh data apotek, termasuk data resep dan pasien. Simpan di tempat aman dan jangan dibagikan.</p>
@@ -28,6 +29,7 @@ function halamanCadangan(req, res, sesi) {
 }
 
 function unduh(req, res, sesi) {
+  if (sesi.pengguna.peran !== 'pemilik') return res.html('Hanya pemilik dapat mengelola cadangan.', 403);
   const f = cadangan.buatSalinan();
   try {
     log(sesi.pengguna.id, 'cadangan.unduh', null);
@@ -36,6 +38,7 @@ function unduh(req, res, sesi) {
 }
 
 async function kirim(req, res, sesi) {
+  if (sesi.pengguna.peran !== 'pemilik') return res.html('Hanya pemilik dapat mengelola cadangan.', 403);
   try {
     await cadangan.unggahDrive();
     log(sesi.pengguna.id, 'cadangan.drive', null);

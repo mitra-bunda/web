@@ -29,14 +29,14 @@ test('jasa layanan dijual lewat Kasir: pendapatan 4-104, tanpa stok, masuk nota 
   const l = db.prepare("INSERT INTO layanan (nama, harga, ikon) VALUES ('Cek Uji Kasir', 20000, 'glukosa')").run().lastInsertRowid;
   const nol = db.prepare("INSERT INTO layanan (nama, harga, ikon) VALUES ('Tanpa Harga Uji', NULL, 'tensi')").run().lastInsertRowid;
   const awal = db.prepare("SELECT COALESCE(SUM(kredit - debit),0) n FROM jurnal_baris WHERE akun_kode = '4-104'").get().n;
-  const b = new URLSearchParams({ _csrf: csrf, cara: 'tunai', diskon: '0', dibayar: '50000', 'layanan_id[]': String(l), 'layanan_jumlah[]': '2' });
+  const b = new URLSearchParams({ _csrf: csrf, pelanggan: 'Customer Uji', cara: 'tunai', diskon: '0', dibayar: '50000', 'layanan_id[]': String(l), 'layanan_jumlah[]': '2' });
   const r = await minta('/admin/penjualan', { method: 'POST', body: b, headers: { cookie: kuki } });
   assert.strictEqual(r.status, 303, await r.text());
   const p = db.prepare('SELECT * FROM penjualan ORDER BY id DESC').get();
   assert.strictEqual(p.total, 40000); assert.strictEqual(p.hpp, 0);
   assert.strictEqual(db.prepare("SELECT COALESCE(SUM(kredit - debit),0) n FROM jurnal_baris WHERE akun_kode = '4-104'").get().n - awal, 40000);
   assert.match(await (await minta(`/admin/penjualan/${p.id}/nota`, { headers: { cookie: kuki } })).text(), /Cek Uji Kasir/);
-  const tolak = await minta('/admin/penjualan', { method: 'POST', body: new URLSearchParams({ _csrf: csrf, cara: 'tunai', dibayar: '1', 'layanan_id[]': String(nol), 'layanan_jumlah[]': '1' }), headers: { cookie: kuki } });
+  const tolak = await minta('/admin/penjualan', { method: 'POST', body: new URLSearchParams({ _csrf: csrf, pelanggan: 'Customer Uji', cara: 'tunai', dibayar: '1', 'layanan_id[]': String(nol), 'layanan_jumlah[]': '1' }), headers: { cookie: kuki } });
   assert.strictEqual(tolak.status, 422);
   const spt = await (await minta(`/admin/akuntansi/peredaran-bruto?tahun=${p.tanggal.slice(0, 4)}`, { headers: { cookie: kuki } })).text();
   assert.match(spt, /40\.000/);

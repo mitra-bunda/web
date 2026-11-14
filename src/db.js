@@ -313,6 +313,40 @@ CREATE TABLE IF NOT EXISTS batas_member (
   sampai INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS penjualan_member (
+  penjualan_id INTEGER PRIMARY KEY REFERENCES penjualan(id),
+  member_id INTEGER NOT NULL REFERENCES member(id),
+  bukti TEXT,
+  status TEXT CHECK (status IN ('ditinjau', 'diterima', 'ditolak'))
+);
+CREATE INDEX IF NOT EXISTS idx_penjualan_member ON penjualan_member(member_id, penjualan_id);
+
+CREATE TABLE IF NOT EXISTS pesanan_ambil (
+  id INTEGER PRIMARY KEY,
+  token TEXT NOT NULL UNIQUE,
+  member_id INTEGER NOT NULL REFERENCES member(id),
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah BETWEEN 1 AND 99),
+  dibuat INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'baru' CHECK (status IN ('baru','bayar','periksa','siap','selesai','batal')),
+  harga INTEGER,
+  instruksi TEXT,
+  bukti TEXT,
+  alasan TEXT,
+  penjualan_id INTEGER UNIQUE REFERENCES penjualan(id)
+);
+CREATE INDEX IF NOT EXISTS idx_pesanan_member ON pesanan_ambil(member_id, id);
+CREATE INDEX IF NOT EXISTS idx_pesanan_status ON pesanan_ambil(status, id);
+
+CREATE TABLE IF NOT EXISTS pengembalian_pesanan (
+  pesanan_id INTEGER PRIMARY KEY REFERENCES pesanan_ambil(id),
+  nominal INTEGER NOT NULL CHECK (nominal > 0),
+  alasan TEXT NOT NULL,
+  referensi TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  bukti TEXT NOT NULL,
+  tanggal TEXT NOT NULL
+);
+
 -- Invoice manual (jasa/biaya non-stok)
 CREATE TABLE IF NOT EXISTS invoice_manual (
   id INTEGER PRIMARY KEY,
@@ -436,6 +470,19 @@ CREATE TABLE IF NOT EXISTS log_aktivitas (
 
 // kolom tambahan untuk basis data lama
 const kolomAda = (t, k) => db.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === k);
+const DURASI_BAYAR_PESANAN = 24 * 60 * 60 * 1000;
+if (!kolomAda('pesanan_ambil', 'batas_bayar')) {
+  transaksi(() => {
+    db.exec('ALTER TABLE pesanan_ambil ADD COLUMN batas_bayar INTEGER');
+    db.prepare("UPDATE pesanan_ambil SET batas_bayar = ? WHERE status = 'bayar'")
+      .run(Date.now() + DURASI_BAYAR_PESANAN);
+  });
+}
+
+if (!kolomAda('retur_pemasok', 'kunci_permintaan')) db.exec('ALTER TABLE retur_pemasok ADD COLUMN kunci_permintaan TEXT');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_retur_pemasok_permintaan ON retur_pemasok(pembelian_id, kunci_permintaan)');
+
+if (!kolomAda('penjualan_member', 'alasan_tolak')) db.exec('ALTER TABLE penjualan_member ADD COLUMN alasan_tolak TEXT');
 if (!kolomAda('produk', 'agen_id')) db.exec('ALTER TABLE produk ADD COLUMN agen_id INTEGER REFERENCES agen(id)');
 if (!kolomAda('penjualan', 'pelanggan_alamat')) db.exec('ALTER TABLE penjualan ADD COLUMN pelanggan_alamat TEXT');
 if (!kolomAda('produk', 'margin')) db.exec('ALTER TABLE produk ADD COLUMN margin REAL');
@@ -452,6 +499,7 @@ const AKUN_AWAL = [
   ['1-201', 'Peralatan', 'aset', 'debit'],
   ['2-101', 'Utang usaha (pemasok)', 'liabilitas', 'kredit'],
   ['2-102', 'Utang konsinyasi (agen)', 'liabilitas', 'kredit'],
+  ['2-104', 'Dana Customer yang harus dikembalikan', 'liabilitas', 'kredit'],
   ['2-103', 'Utang pajak', 'liabilitas', 'kredit'],
   ['3-101', 'Modal pemilik', 'ekuitas', 'kredit'],
   ['3-102', 'Prive', 'ekuitas', 'debit'],
@@ -476,6 +524,35 @@ for (const k of ['Obat bebas', 'Obat bebas terbatas', 'Obat keras', 'Vitamin dan
   db.prepare('INSERT OR IGNORE INTO kategori (nama) VALUES (?)').run(k);
 }
 
+// Migrasi aditif: barang retur dikarantina di luar stok batch yang dapat dijual.
+db.exec(`CREATE TABLE IF NOT EXISTS karantina_retur (
+  id INTEGER PRIMARY KEY,
+  sumber TEXT NOT NULL CHECK (sumber IN ('penjualan','pesanan')),
+  sumber_id INTEGER NOT NULL,
+  batch_id INTEGER NOT NULL REFERENCES batch(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  status TEXT NOT NULL DEFAULT 'karantina' CHECK (status IN ('karantina','layak','dilepas','musnah')),
+  alasan TEXT NOT NULL,
+  dibuat_oleh INTEGER REFERENCES pengguna(id),
+  diperiksa_oleh INTEGER REFERENCES pengguna(id),
+  disetujui_oleh INTEGER REFERENCES pengguna(id),
+  catatan TEXT,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now')),
+  diperiksa TEXT,
+  diputus TEXT,
+  UNIQUE(sumber, sumber_id, batch_id)
+);
+CREATE TABLE IF NOT EXISTS karantina_riwayat (
+  id INTEGER PRIMARY KEY,
+  karantina_id INTEGER NOT NULL REFERENCES karantina_retur(id),
+  aksi TEXT NOT NULL,
+  dari_status TEXT,
+  ke_status TEXT NOT NULL,
+  pengguna_id INTEGER REFERENCES pengguna(id),
+  catatan TEXT,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);`);
+
 function transaksi(fn) {
   db.exec('BEGIN IMMEDIATE');
   try { const h = fn(); db.exec('COMMIT'); return h; }
@@ -484,9 +561,24 @@ function transaksi(fn) {
 
 // Jurnal wajib seimbang. Dipanggil di dalam transaksi oleh modul penjualan, pembelian, konsinyasi, dsb.
 function catatJurnal({ tanggal, keterangan, sumber, sumberId = null, oleh = null, baris }) {
+  if (!Array.isArray(baris) || !baris.length) throw new Error('Baris jurnal harus berupa array tidak kosong.');
   const d = baris.reduce((s, b) => s + (b.debit || 0), 0);
   const k = baris.reduce((s, b) => s + (b.kredit || 0), 0);
-  if (d !== k || d === 0) throw new Error(`Jurnal tidak seimbang (debit ${d}, kredit ${k}).`);
+  if (!Array.isArray(baris) || !baris.length || baris.some(b =>
+    !Number.isSafeInteger(b.debit || 0) || !Number.isSafeInteger(b.kredit || 0) ||
+    (b.debit || 0) < 0 || (b.kredit || 0) < 0 ||
+    ((b.debit || 0) > 0 && (b.kredit || 0) > 0)) ||
+    !Number.isSafeInteger(d) || !Number.isSafeInteger(k) || d !== k || d === 0) {
+    throw new Error(`Jurnal tidak seimbang atau nominal tidak valid (debit ${d}, kredit ${k}).`);
+  }
+  // Kunci sumber yang sama tidak boleh menghasilkan dua jurnal.
+  // Pemeriksaan ini harus berlangsung di dalam transaksi BEGIN IMMEDIATE milik pemanggil.
+  if (sumberId !== null) {
+    if (!Number.isSafeInteger(sumberId) || sumberId <= 0) throw new Error('ID sumber jurnal tidak valid.');
+    if (db.prepare('SELECT 1 FROM jurnal WHERE sumber = ? AND sumber_id = ? LIMIT 1').get(sumber, sumberId)) {
+      throw new Error('Jurnal untuk sumber transaksi ini sudah tercatat.');
+    }
+  }
   const j = db.prepare('INSERT INTO jurnal (tanggal, keterangan, sumber, sumber_id, dibuat_oleh) VALUES (?, ?, ?, ?, ?)')
     .run(tanggal, keterangan, sumber, sumberId, oleh);
   const ins = db.prepare('INSERT INTO jurnal_baris (jurnal_id, akun_kode, debit, kredit) VALUES (?, ?, ?, ?)');
@@ -506,7 +598,23 @@ function setelPengaturan(kunci, nilai) {
   db.prepare('INSERT INTO pengaturan (kunci, nilai) VALUES (?, ?) ON CONFLICT(kunci) DO UPDATE SET nilai = excluded.nilai').run(kunci, nilai);
 }
 
-module.exports = { db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
+function kedaluwarsakanPesanan() {
+  db.prepare(`UPDATE pesanan_ambil SET status = 'batal',
+    alasan = 'Batas unggah bukti transfer telah lewat. Jika sudah transfer, hubungi apotek dengan nomor pesanan.'
+    WHERE status = 'bayar' AND batas_bayar <= ?`).run(Date.now());
+}
+
+function jumlahTindakanPesanan(memberId) {
+  kedaluwarsakanPesanan();
+  if (memberId === undefined) {
+    return db.prepare("SELECT COUNT(*) n FROM pesanan_ambil WHERE status IN ('baru', 'periksa')").get().n;
+  }
+  return db.prepare("SELECT COUNT(*) n FROM pesanan_ambil WHERE member_id = ? AND status IN ('bayar', 'siap')").get(memberId).n;
+}
+
+module.exports = { DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan, jumlahTindakanPesanan, db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
+
+
 
 // member_nama_kolom: profil Customer (aditif)
 if (!db.prepare("SELECT 1 FROM pragma_table_info('member') WHERE name = 'nama'").get()) db.exec('ALTER TABLE member ADD COLUMN nama TEXT');

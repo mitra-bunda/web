@@ -1,12 +1,13 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const { db, transaksi, log } = require('../db');
+const { db, transaksi, log, jumlahTindakanPesanan } = require('../db');
 const { hashSandi, cocokSandi, UMUR_SESI } = require('../auth');
 const { bacaCookie, samaAman } = require('../http');
 const { halaman: halamanAdmin } = require('../views/tata-letak');
 const { profil } = require('./pengaturan');
-const { esc } = require('../views/util');
+const { simpanFoto, hapusFoto, kirimFoto } = require('./produk');
+const { esc, rupiah, tgl } = require('../views/util');
 
 const aman = process.env.NODE_ENV === 'production';
 const awalan = aman ? '__Host-' : '';
@@ -36,7 +37,7 @@ function batasi(kunci, batas, menit) {
   return hasil.jumlah > batas;
 }
 
-function halaman(res, judul, isi, status = 200) {
+function halaman(res, judul, isi, status = 200, dashboard = false) {
   res.html(`<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${judul} | Apotek Mitra Bunda</title>
@@ -44,9 +45,9 @@ function halaman(res, judul, isi, status = 200) {
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css">
 <link rel="stylesheet" href="/aset/css/member.css"><script src="/aset/js/member.js" defer></script><script src="/aset/js/ke-atas.js" defer></script></head>
 <body><header class="s-atas"><div class="s-wadah s-atas__isi">
-<a class="s-merek" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
+<a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
 <a class="m-beranda" href="/">Kembali ke Beranda</a></div></header>
-<main class="m-wadah"><section class="m-panel"><h1>${judul}</h1>${isi}</section></main></body></html>`, status);
+<main class="m-wadah"><section class="m-panel${dashboard ? ' m-dashboard' : ''}"><h1>${judul}</h1>${isi}</section></main></body></html>`, status);
 }
 
 function formulir(req, res, daftar, { galat = '', nilai = {}, status = 200 } = {}) {
@@ -152,18 +153,124 @@ function akun(req, res) {
   const data = sesi(req);
   if (!data) return res.alih('/member/masuk');
   if (data.reset_sampai !== null) return res.alih('/member/kata-sandi');
-  halaman(res, 'Akun Member', `<p class="m-pembuka">Selamat datang, ${sapaan(data)}.</p><dl class="m-data">
-<div><dt>Nama</dt><dd>${esc(profilMember(data).nama || 'Belum diisi')}</dd></div>
-<div><dt>Nomor WhatsApp</dt><dd>${esc(data.whatsapp)}</dd></div></dl>
+  const daftar = db.prepare(`SELECT p.id, p.nomor, p.total, p.tanggal, p.cara, p.batal, m.status, m.alasan_tolak
+    FROM penjualan p LEFT JOIN penjualan_member m ON m.penjualan_id = p.id
+    WHERE COALESCE(m.member_id, p.member_id) = ? ORDER BY p.id DESC`).all(data.member_id);
+  const galat = req.query.get('galat');
+  const label = { ditinjau: 'Menunggu Verifikasi', diterima: 'Bukti Diterima', ditolak: 'Bukti Ditolak' };
+  const filter = { belum: 'Belum Unggah Bukti', ...label, batal: 'Transaksi Dibatalkan' };
+  const cari = (req.query.get('cari') || '').trim().slice(0, 80);
+  const pilihan = req.query.get('status');
+  const status = Object.hasOwn(filter, pilihan) ? pilihan : '';
+  const cocok = daftar.filter(p => {
+    const statusBukti = p.batal ? 'batal' : p.cara === 'transfer' ? (p.status || 'belum') : '';
+    return (!status || statusBukti === status) && p.nomor.toLowerCase().includes(cari.toLowerCase());
+  });
+  const tindakanPesanan = jumlahTindakanPesanan(data.member_id);
+  halaman(res, 'Dashboard Customer', `<p class="m-pembuka">Selamat datang, ${sapaan(data)}.</p>
+<nav class="m-navigasi" aria-label="Dashboard Customer"><a href="/member/pesanan">Pesanan dan Pembayaran${tindakanPesanan ? ` <span class="pesanan-badge" aria-label="${tindakanPesanan} pesanan menunggu tindakan">${tindakanPesanan}</span>` : ''}</a><a href="#transaksi">Riwayat Belanja</a><a href="/#produk">Lihat Produk</a><a href="#profil">Profil</a></nav>
+<section class="m-ringkasan" aria-label="Ringkasan pembelian">
+<div>Transaksi<strong>${daftar.length}</strong></div><div>Total Pembelian<strong>${rupiah(daftar.reduce((total, p) => total + (p.batal ? 0 : p.total), 0))}</strong></div>
+<div>Bukti Menunggu Verifikasi<strong>${daftar.filter(p => !p.batal && p.status === 'ditinjau').length}</strong></div>
+</section>
 ${aksiCustomer(data)}
-<form method="post" action="/member/profil" class="m-form">
+<section id="transaksi"><h2>Riwayat Belanja</h2>
+${galat ? `<p class="m-galat" role="alert">${esc(galat)}</p>` : ''}
+${daftar.length ? `<form method="get" action="/member/akun#transaksi" class="m-form m-filter">
+<label>Nomor Nota<input name="cari" type="search" value="${esc(cari)}" maxlength="80"></label>
+<label>Status Transaksi<select name="status"><option value="">Semua Status</option>${Object.entries(filter).map(([k, nama]) => `<option value="${k}"${status === k ? ' selected' : ''}>${nama}</option>`).join('')}</select></label>
+<button class="s-tombol s-tombol--primer">Cari Transaksi</button>
+${cari || status ? '<a class="s-tombol s-tombol--sekunder" href="/member/akun#transaksi">Hapus Filter</a>' : ''}
+</form>` : ''}
+${cocok.length ? cocok.map(p => `<article class="m-transaksi">
+<div><h3>${esc(p.nomor)}</h3><p>${tgl(p.tanggal)} · ${{tunai:'Tunai',transfer:'Transfer',qris:'QRIS'}[p.cara]}</p></div>
+<div><strong>${rupiah(p.total)}</strong><p>${p.batal ? 'Dibatalkan' : 'Tercatat di Kasir'}${!p.batal && p.status ? ' · ' + label[p.status] : ''}</p></div>
+${!p.batal ? `<a class="s-tombol s-tombol--sekunder" href="/member/nota?id=${p.id}">Lihat dan Simpan Nota</a> <a class="s-tombol s-tombol--sekunder" href="/member/nota?id=${p.id}&jenis=invoice">Invoice / Simpan PDF</a>` : ''}
+${!p.batal && p.status === 'ditolak' && p.alasan_tolak ? `<p class="m-galat"><strong>Alasan Penolakan</strong><br>${esc(p.alasan_tolak)}</p>` : ''}
+${!p.batal && p.cara === 'transfer' && (!p.status || p.status === 'ditolak') ? `<form method="post" action="/member/bukti" enctype="multipart/form-data" class="m-form">
+<input type="hidden" name="_csrf" value="${data.csrf}"><input type="hidden" name="id" value="${p.id}">
+<label>Bukti Transfer <input type="file" name="bukti" accept="image/jpeg,image/png,image/webp" required></label>
+<button class="s-tombol s-tombol--sekunder">Unggah Bukti</button></form>` : ''}
+</article>`).join('') : daftar.length ? '<p class="m-pembuka">Tidak ada transaksi yang cocok.</p>' : '<p class="m-pembuka">Belum ada transaksi yang ditautkan ke akun Anda. Hubungi apotek jika pembelian Anda belum muncul.</p>'}</section>
+<section id="profil"><h2>Profil</h2><form method="post" action="/member/profil" class="m-form">
 <input type="hidden" name="_csrf" value="${data.csrf}">
 <label>Nama Lengkap<input name="nama" maxlength="80" autocomplete="name" value="${esc(profilMember(data).nama || '')}" required></label>
 <button class="s-tombol s-tombol--primer" type="submit">Simpan Profil</button></form>
-${riwayat(data.member_id)}
-<form method="post" action="/member/keluar" class="m-form">
-<input type="hidden" name="_csrf" value="${data.csrf}">
-<button class="s-tombol s-tombol--sekunder" type="submit">Keluar</button></form>`);
+<dl class="m-data"><div><dt>Nomor WhatsApp</dt><dd>${esc(data.whatsapp)}</dd></div></dl>
+<form method="post" action="/member/keluar" class="m-form"><input type="hidden" name="_csrf" value="${data.csrf}"><button class="s-tombol s-tombol--sekunder">Keluar</button></form></section>`, 200, true);
+}
+
+function nota(req, res) {
+  const data = sesi(req);
+  if (!data) return res.alih('/member/masuk');
+  if (data.reset_sampai !== null) return res.alih('/member/kata-sandi');
+  const id = Number(req.query.get('id'));
+  const milik = db.prepare(`SELECT 1 FROM penjualan p LEFT JOIN penjualan_member m ON m.penjualan_id = p.id
+    WHERE p.id = ? AND COALESCE(m.member_id, p.member_id) = ? AND p.batal = 0`).get(id, data.member_id);
+  if (!milik) return halaman(res, 'Nota Tidak Ditemukan', '<a href="/member/akun#transaksi">Kembali ke Riwayat Belanja</a>', 404);
+  const jenis = req.query.get('jenis') === 'invoice' ? 'invoice' : 'nota';
+  return require('./penjualan').dokumen(req, res, null, id, jenis, '/member/akun#transaksi', true);
+}
+
+function unggahBukti(req, res) {
+  const data = sesi(req);
+  if (!data) return res.alih('/member/masuk');
+  if (data.reset_sampai !== null) return res.alih('/member/kata-sandi');
+  if (!samaAman(data.csrf, req.form.kolom._csrf)) return res.html('Muat ulang formulir dan coba lagi.', 403);
+  const id = Number(req.form.kolom.id);
+  const lama = db.prepare(`SELECT m.bukti FROM penjualan_member m JOIN penjualan p ON p.id = m.penjualan_id
+    WHERE p.id = ? AND m.member_id = ? AND p.batal = 0 AND p.cara = 'transfer' AND (m.status IS NULL OR m.status = 'ditolak')`).get(id, data.member_id);
+  if (!lama) return res.html('Transaksi tidak tersedia untuk unggah bukti.', 404);
+  let foto;
+  try {
+    foto = simpanFoto(req.form.berkas.bukti);
+    if (!foto) return res.alih('/member/akun?galat=Pilih%20gambar%20bukti%20transfer.#transaksi');
+    const hasil = db.prepare(`UPDATE penjualan_member SET bukti = ?, status = 'ditinjau', alasan_tolak = NULL
+      WHERE penjualan_id = ? AND member_id = ? AND (status IS NULL OR status = 'ditolak')
+      AND EXISTS (SELECT 1 FROM penjualan WHERE id = ? AND batal = 0 AND cara = 'transfer')`)
+      .run(foto, id, data.member_id, id);
+    if (!hasil.changes) throw new Error('Transaksi berubah. Muat ulang halaman.');
+  } catch {
+    hapusFoto(foto);
+    return res.alih('/member/akun?galat=Gunakan%20gambar%20JPG%2C%20PNG%2C%20atau%20WebP%20hingga%205%20MB.#transaksi');
+  }
+  try { hapusFoto(lama.bukti); } catch { console.warn('Bukti transfer lama tidak dapat dibersihkan.'); }
+  res.alih('/member/akun#transaksi');
+}
+
+function tautkanPenjualan(req, res, admin, id) {
+  const nomor = nomorWhatsApp(String(req.form.kolom.whatsapp || '').trim());
+  const member = nomor && db.prepare('SELECT id FROM member WHERE whatsapp = ?').get(nomor);
+  const penjualan = db.prepare('SELECT id FROM penjualan WHERE id = ? AND batal = 0').get(id);
+  if (!member || !penjualan) return res.alih(`/admin/penjualan/${id}?galat=Akun%20atau%20transaksi%20tidak%20ditemukan.`);
+  const terkait = db.prepare('SELECT member_id FROM penjualan_member WHERE penjualan_id = ?').get(id);
+  if (terkait) return res.alih(`/admin/penjualan/${id}?galat=Transaksi%20sudah%20ditautkan.`);
+  transaksi(() => {
+    db.prepare('INSERT INTO penjualan_member (penjualan_id, member_id) VALUES (?, ?)').run(id, member.id);
+    log(admin.pengguna.id, 'member.taut_penjualan', { penjualan_id: id, member_id: member.id });
+  });
+  res.alih(`/admin/penjualan/${id}?pesan=Transaksi%20ditautkan.`);
+}
+
+function lihatBukti(req, res, admin, id) {
+  const data = db.prepare('SELECT bukti FROM penjualan_member WHERE penjualan_id = ?').get(id);
+  if (!data?.bukti) return res.html('Bukti transfer tidak ditemukan.', 404);
+  kirimFoto(req, res, data.bukti);
+}
+
+function tinjauBukti(req, res, admin, id) {
+  const status = req.form.kolom.status;
+  if (status !== 'diterima' && status !== 'ditolak') return res.html('Status tidak valid.', 400);
+  const alasan = String(req.form.kolom.alasan || '').trim();
+  if (status === 'ditolak' && (!alasan || alasan.length > 160)) {
+    return res.alih(`/admin/penjualan/${id}?galat=${encodeURIComponent('Isi alasan penolakan dengan maksimal 160 karakter.')}`);
+  }
+  transaksi(() => {
+    const hasil = db.prepare(`UPDATE penjualan_member SET status = ?, alasan_tolak = ? WHERE penjualan_id = ?
+      AND status = 'ditinjau' AND EXISTS (SELECT 1 FROM penjualan WHERE id = ? AND batal = 0)`).run(status, status === 'ditolak' ? alasan : null, id, id);
+    if (hasil.changes) log(admin.pengguna.id, 'member.tinjau_bukti', { penjualan_id: id, status });
+  });
+  res.alih(`/admin/penjualan/${id}`);
 }
 
 function keluar(req, res) {
@@ -173,7 +280,7 @@ function keluar(req, res) {
     return halaman(res, 'Sesi Formulir Kedaluwarsa', '<p><a href="/member/akun">Kembali ke Akun Member</a></p>', 403);
   }
   db.prepare('DELETE FROM sesi_member WHERE id = ?').run(data.id);
-  res.alih('/', kuki(KUKI_SESI, '', 0));
+  res.alih('/', [kuki(KUKI_SESI, '', 0), kuki(KUKI_FORM, '', 0)]);
 }
 
 function aksiCustomer(data) {
@@ -190,20 +297,13 @@ function aksiCustomer(data) {
 </div></section>`;
 }
 
-function riwayat(memberId) {
-  const daftar = db.prepare(`SELECT p.id, p.nomor, p.tanggal, p.total, (SELECT GROUP_CONCAT(pr.nama, ', ') FROM penjualan_baris b JOIN produk pr ON pr.id = b.produk_id WHERE b.penjualan_id = p.id) AS isi
-    FROM penjualan p WHERE p.member_id = ? AND p.batal = 0 ORDER BY p.id DESC LIMIT 30`).all(memberId);
-  const rp = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
-  return `<section class="m-riwayat"><h2>Riwayat Belanja</h2>${daftar.length ? `<ul class="m-daftar">${daftar.map(x => `<li><strong>${esc(x.nomor)}</strong> <span>${esc(x.tanggal)} · ${rp(x.total)}</span><small>${esc(x.isi || '')}</small></li>`).join('')}</ul>`
-    : '<p>Belum ada belanja yang tercatat. Sebutkan nomor WhatsApp terdaftar Anda kepada kasir saat berbelanja.</p>'}</section>`;
-}
-
 const profilMember = (data) => db.prepare('SELECT nama FROM member WHERE id = ?').get(data.member_id) || {};
 
 function simpanProfil(req, res) {
   const data = sesi(req);
   if (!data) return res.alih('/member/masuk');
   if (!samaAman(data.csrf, req.form.kolom._csrf)) return halaman(res, 'Sesi Formulir Kedaluwarsa', '<p><a href="/member/akun">Kembali ke Akun Member</a></p>', 403);
+  if (data.reset_sampai !== null) return res.alih('/member/kata-sandi');
   const nama = String(req.form.kolom.nama || '').trim().replace(/\s+/g, ' ').slice(0, 80);
   if (!nama) return res.alih('/member/akun');
   db.prepare('UPDATE member SET nama = ? WHERE id = ?').run(nama, data.member_id);
@@ -281,4 +381,4 @@ function resetAdmin(req, res, sesiAdmin) {
   adminMember(req, res, sesiAdmin, { hasil: { ...data, tautan: `https://wa.me/${nomor.slice(1)}?text=${encodeURIComponent(pesan)}` } });
 }
 
-module.exports = { nomorWhatsApp, simpanProfil, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };
+module.exports = { nomorWhatsApp, simpanProfil, sesi, halaman, nota, unggahBukti, tautkanPenjualan, lihatBukti, tinjauBukti, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };

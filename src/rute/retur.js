@@ -1,6 +1,7 @@
 'use strict';
 // Retur barang milik apotek ke Supplier berdasarkan faktur pembelian.
 // Jurnal: Utang usaha 2-101 (potong utang) atau Kas/Bank (pengembalian dana) vs Persediaan 1-104, dinilai harga pokok batch.
+const { randomUUID } = require('node:crypto');
 const { db, transaksi, catatJurnal, log } = require('../db');
 const { halaman, halamanPolos } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
@@ -21,6 +22,7 @@ function form(req, res, sesi, id, galat = '') {
   const isi = `<div class="adm-judul"><h1>Retur ke Supplier <span>${esc(b.no_faktur)}</span></h1></div>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <form method="post" action="/admin/pembelian/${id}/retur" class="adm-panel formulir" data-konfirmasi="Simpan retur? Stok berkurang dan jurnal retur dicatat.">
+      <input type="hidden" name="kunci_permintaan" value="${randomUUID()}">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       <p class="petunjuk">${esc(b.pemasok)} · Sisa utang faktur ${rupiah(sisa)}. Nilai retur dihitung dari harga pokok batch.</p>
       <div class="baris-2"><label class="medan"><span>Tanggal</span><input type="date" name="tanggal" value="${hariIni()}" required></label>
@@ -37,32 +39,40 @@ function form(req, res, sesi, id, galat = '') {
 function simpan(req, res, sesi, id) {
   const k = req.form.kolom;
   try {
+    const kunci = String(k.kunci_permintaan || '');
+    if (!/^[0-9a-f-]{36}$/.test(kunci)) throw new Error('Muat ulang formulir retur.');
+    const asal = db.prepare('SELECT id FROM retur_pemasok WHERE pembelian_id = ? AND kunci_permintaan = ?');
+    const tercatat = asal.get(id, kunci);
+    if (tercatat) return res.alih(`/admin/retur/${tercatat.id}/cetak`);
     const b = faktur(id); if (!b) throw new Error('Faktur tidak ditemukan.');
     const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(k.tanggal || '') && k.tanggal <= hariIni() && k.tanggal >= b.tanggal ? k.tanggal : null;
     if (!tanggal) throw new Error('Tanggal retur tidak valid.');
-    if (!PENYELESAIAN[k.penyelesaian]) throw new Error('Pilih cara penyelesaian.');
+    if (!Object.hasOwn(PENYELESAIAN, k.penyelesaian)) throw new Error('Pilih cara penyelesaian.');
     const alasan = String(k.alasan || '').trim().slice(0, 160);
     if (alasan.length < 3) throw new Error('Isi alasan retur.');
     const sah = new Map(batchFaktur(id).map(x => [x.batch_id, x]));
-    const isian = [];
+    const isian = new Map();
     arr(k.batch_id).forEach((bid, i) => {
       const v = String(arr(k.jumlah)[i] ?? '').trim(); if (!v) return;
       if (!/^\d{1,6}$/.test(v) || Number(v) < 1) throw new Error('Jumlah retur harus bilangan bulat positif.');
       const x = sah.get(Number(bid)); if (!x) throw new Error('Batch bukan bagian dari faktur ini.');
       if (Number(v) > x.stok) throw new Error(`Jumlah retur ${x.nama} melebihi stok batch (${x.stok}).`);
-      isian.push({ ...x, n: Number(v) });
+      if (isian.has(x.batch_id)) throw new Error('Batch yang sama hanya boleh diisi sekali.');
+      isian.set(x.batch_id, { ...x, n: Number(v) });
     });
-    if (!isian.length) throw new Error('Isi jumlah retur minimal satu batch.');
-    const total = isian.reduce((s, x) => s + x.n * x.harga_beli, 0);
+    if (!isian.size) throw new Error('Isi jumlah retur minimal satu batch.');
+    const total = [...isian.values()].reduce((s, x) => s + x.n * x.harga_beli, 0);
     let rid;
     transaksi(() => {
+      const sudahAda = asal.get(id, kunci);
+      if (sudahAda) { rid = sudahAda.id; return; }
       const f = db.prepare('SELECT total, terbayar FROM pembelian WHERE id = ?').get(id);
       if (k.penyelesaian === 'potong_utang' && total > f.total - f.terbayar) throw new Error('Nilai retur melebihi sisa utang faktur. Pilih pengembalian dana.');
       const awal = `RTR/${tanggal.slice(0, 4)}${tanggal.slice(5, 7)}/`;
       const nomor = awal + String(db.prepare('SELECT COUNT(*) n FROM retur_pemasok WHERE nomor LIKE ?').get(awal + '%').n + 1).padStart(3, '0');
-      rid = Number(db.prepare('INSERT INTO retur_pemasok (nomor, tanggal, pembelian_id, penyelesaian, alasan, total, dibuat_oleh) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        .run(nomor, tanggal, id, k.penyelesaian, alasan, total, sesi.pengguna.id).lastInsertRowid);
-      for (const x of isian) {
+      rid = Number(db.prepare('INSERT INTO retur_pemasok (nomor, tanggal, pembelian_id, penyelesaian, alasan, total, dibuat_oleh, kunci_permintaan) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(nomor, tanggal, id, k.penyelesaian, alasan, total, sesi.pengguna.id, kunci).lastInsertRowid);
+      for (const x of isian.values()) {
         if (!db.prepare('UPDATE batch SET jumlah = jumlah - ? WHERE id = ? AND jumlah >= ?').run(x.n, x.batch_id, x.n).changes) throw new Error('Stok berubah, muat ulang halaman.');
         db.prepare('INSERT INTO retur_pemasok_baris (retur_id, produk_id, batch_id, jumlah, harga) VALUES (?, ?, ?, ?, ?)').run(rid, x.produk_id, x.batch_id, x.n, x.harga_beli);
       }

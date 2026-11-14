@@ -15,6 +15,7 @@ const JENIS = {
 // Label tab memakai Title Case; nilai JENIS tetap dipakai sebagai kategori data.
 const judulTab = (t) => t.replace(/(^|\s)(\S)/g, (m, s, h) => s + h.toUpperCase()).replace(/ (Dan|Atau|Di|Ke|Dari|Untuk|Yang) /g, (m) => m.toLowerCase());
 const SUMBER = new Map([
+  ['penerimaan_pesanan', 'Penerimaan transfer pesanan'], ['pengembalian_pesanan', 'Pengembalian dana pesanan'],
   ['penjualan', 'Penjualan'], ['batal_penjualan', 'Pembatalan penjualan'], ['tutup_kasir', 'Tutup kasir'],
   ['pembelian', 'Pembelian'], ['bayar_utang', 'Pembayaran utang'],
   ['konsinyasi', 'Konsinyasi'], ['setor_konsinyasi', 'Setoran konsinyasi'],
@@ -175,3 +176,4 @@ function bukti(req, res, sesi, id) {
 }
 
 module.exports = { daftar, formulir, simpan, bukti };
+

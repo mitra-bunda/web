@@ -12,7 +12,7 @@ function produk(nama, { golongan = 'bebas', konsinyasi = 0, beli = 1000, jual = 
   return id;
 }
 async function jual(kuki, csrf, item, extra = {}) {
-  const b = new URLSearchParams({ _csrf: csrf, cara: 'tunai', diskon: '0', ...extra });
+  const b = new URLSearchParams({ _csrf: csrf, cara: 'tunai', diskon: '0', pelanggan: 'Pelanggan Umum', ...extra });
   for (const [id, n] of item) { b.append('produk_id[]', String(id)); b.append('jumlah[]', String(n)); }
   return minta('/admin/penjualan', { method: 'POST', body: b, headers: { cookie: kuki } });
 }
@@ -35,6 +35,15 @@ test('FEFO, HPP per batch, diskon, kembalian, jurnal seimbang', async () => {
     const t = await (await minta(`/admin/penjualan/${p.id}/${j}`, { headers: { cookie: kuki } })).text();
     assert.match(t, /Rp11\.000/); assert.match(t, /tidak memungut PPN|rupiah/);
   }
+});
+test('Customer wajib pada penjualan dan transaksi ditolak tanpa identitas', async () => {
+  const { kuki, csrf } = await masuk();
+  const id = produk('Produk validasi Customer', { batch: [[3, '2030-01-01']] });
+  const awal = db.prepare('SELECT COUNT(*) n FROM penjualan').get().n;
+  const r = await jual(kuki, csrf, [[id, 1]], { pelanggan: '', dibayar: '5000' });
+  assert.strictEqual(r.status, 422);
+  assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM penjualan').get().n, awal);
+  assert.strictEqual(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(id).jumlah, 3);
 });
 test('stok kurang dan uang kurang ditolak', async () => {
   const { kuki, csrf } = await masuk();
@@ -67,7 +76,8 @@ test('pembatalan mengembalikan stok dan membalik jurnal; tutup kasir mencatat se
   const pid = Number(r.headers.get('location').split('/').pop());
   const kas = saldo('1-101');
   await minta(`/admin/penjualan/${pid}/batal`, { method: 'POST', body: form({ _csrf: csrf, alasan: 'Salah input' }), headers: { cookie: kuki } });
-  assert.strictEqual(db.prepare('SELECT SUM(jumlah) n FROM batch WHERE produk_id = ?').get(id).n, 4);
+  assert.strictEqual(db.prepare('SELECT SUM(jumlah) n FROM batch WHERE produk_id = ?').get(id).n, 2);
+  assert.strictEqual(db.prepare("SELECT SUM(q.jumlah) n FROM karantina_retur q JOIN batch b ON b.id = q.batch_id WHERE b.produk_id = ? AND q.status = 'karantina'").get(id).n, 2);
   assert.strictEqual(saldo('1-101'), kas - 10000);
   seimbang();
   const tunai = db.prepare("SELECT SUM(total) n FROM penjualan WHERE tanggal = ? AND cara='tunai' AND batal=0").get(hariIni()).n;
@@ -82,7 +92,7 @@ test('surat pesanan reguler & prekursor, kartu stok saldo cocok', async () => {
   const { kuki, csrf } = await masuk();
   const id = produk('Kartu uji', { jual: 3000, batch: [[10, '2030-01-01']] });
   db.prepare("UPDATE batch SET sumber = 'awal' WHERE produk_id = ?").run(id);
-  const j = new URLSearchParams({ _csrf: csrf, cara: 'tunai', diskon: '0', dibayar: '9000' }); j.append('produk_id[]', String(id)); j.append('jumlah[]', '3');
+  const j = new URLSearchParams({ _csrf: csrf, cara: 'tunai', diskon: '0', pelanggan: 'Pelanggan Umum', dibayar: '9000' }); j.append('produk_id[]', String(id)); j.append('jumlah[]', '3');
   await minta('/admin/penjualan', { method: 'POST', body: j, headers: { cookie: kuki } });
   const k = await (await minta(`/admin/produk/${id}/kartu-stok`, { headers: { cookie: kuki } })).text();
   assert.match(k, /KARTU STOK/); assert.match(k, /Saldo akhir sesuai stok sistem: 7/);
@@ -94,6 +104,31 @@ test('surat pesanan reguler & prekursor, kartu stok saldo cocok', async () => {
   assert.strictEqual(r.status, 303);
   const d = await (await minta(r.headers.get('location'), { headers: { cookie: kuki } })).text();
   assert.match(d, /SURAT PESANAN PREKURSOR FARMASI/); assert.match(d, /Dua/); assert.match(d, /SP-PREK/);
+});
+
+test('pembelian tanpa nomor faktur Supplier memakai nomor internal unik', async () => {
+  const { kuki, csrf } = await masuk();
+  const id = produk('Barang Pembelian Tanpa Faktur');
+  const b = new URLSearchParams({
+    _csrf: csrf, pemasok_baru: 'Supplier Tanpa Faktur Uji', tanggal: hariIni(),
+    no_faktur: '', cara_bayar: 'tunai', mode_ppn: 'termasuk',
+  });
+  b.append('produk_id[]', String(id));
+  b.append('jumlah[]', '2');
+  b.append('harga[]', '1000');
+  const res = await minta('/admin/pembelian/baru', { method: 'POST', body: b, headers: { cookie: kuki } });
+  assert.strictEqual(res.status, 303, await res.text());
+  const pembelian = db.prepare('SELECT no_faktur FROM pembelian ORDER BY id DESC LIMIT 1').get();
+  assert.match(pembelian.no_faktur, /^INT-[a-f0-9]{24}$/);
+  const pertama = pembelian.no_faktur;
+  const ulang = await minta('/admin/pembelian/baru', { method: 'POST', body: b, headers: { cookie: kuki } });
+  assert.strictEqual(ulang.status, 303, await ulang.text());
+  const daftar = db.prepare('SELECT no_faktur FROM pembelian ORDER BY id DESC LIMIT 2').all();
+  assert.equal(daftar.length, 2);
+  assert.notEqual(daftar[0].no_faktur, pertama);
+  assert.match(daftar[0].no_faktur, /^INT-[a-f0-9]{24}$/);
+  assert.strictEqual(db.prepare('SELECT SUM(jumlah) n FROM batch WHERE produk_id = ?').get(id).n, 4);
+  seimbang();
 });
 
 test('penjualan ditautkan ke Customer terdaftar lewat nomor WhatsApp; nomor tak terdaftar ditolak', async () => {

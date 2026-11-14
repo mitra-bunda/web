@@ -12,7 +12,7 @@ test('etiket, salinan resep, dan surat jalan dari penjualan', async () => {
   const { kuki, csrf } = await masuk();
   const pid = Number(db.prepare("INSERT INTO produk (nama, golongan, harga_jual) VALUES ('Amoksisilin Uji', 'keras', 5000)").run().lastInsertRowid);
   db.prepare("INSERT INTO batch (produk_id, kedaluwarsa, jumlah, harga_beli) VALUES (?, '2030-01-01', 10, 3000)").run(pid);
-  const b = new URLSearchParams({ _csrf: csrf, cara: 'tunai', diskon: '0', dibayar: '10000', dokter: 'dr. Fiktif', pasien: 'Pasien Fiktif', tanggal_resep: '2026-11-01' });
+  const b = new URLSearchParams({ _csrf: csrf, pelanggan: 'Customer Uji', cara: 'tunai', diskon: '0', dibayar: '10000', dokter: 'dr. Fiktif', pasien: 'Pasien Fiktif', tanggal_resep: '2026-11-01' });
   b.append('produk_id[]', String(pid)); b.append('jumlah[]', '2');
   const r = await kirim('/admin/penjualan', kuki, b);
   assert.strictEqual(r.status, 303, await r.text());
@@ -35,9 +35,15 @@ test('retur ke Supplier memotong utang, mengurangi stok, dan menjurnal; melebihi
   const fid = Number(db.prepare("INSERT INTO pembelian (pemasok_id, no_faktur, tanggal, total, terbayar, cara_bayar, jatuh_tempo) VALUES (?, 'F-RTR-1', '2026-11-01', 20000, 0, 'utang', '2026-12-01')").run(s).lastInsertRowid);
   db.prepare("INSERT INTO pembelian_baris (pembelian_id, produk_id, batch_id, jumlah, harga) VALUES (?, ?, ?, 10, 2000)").run(fid, pid, bid);
   const u = saldo('2-101'), p = saldo('1-104');
-  const lebih = await kirim(`/admin/pembelian/${fid}/retur`, kuki, { _csrf: csrf, tanggal: '2026-11-10', penyelesaian: 'potong_utang', alasan: 'Kemasan rusak', 'batch_id[]': String(bid), 'jumlah[]': '11' });
+  const formRetur = await (await ambil(`/admin/pembelian/${fid}/retur`, kuki)).text();
+  const kunci = formRetur.match(/name="kunci_permintaan" value="([^"]+)"/)[1];
+  const lebih = await kirim(`/admin/pembelian/${fid}/retur`, kuki, { _csrf: csrf, kunci_permintaan: kunci, tanggal: '2026-11-10', penyelesaian: 'potong_utang', alasan: 'Kemasan rusak', 'batch_id[]': String(bid), 'jumlah[]': '11' });
   assert.strictEqual(lebih.status, 422);
-  const ok = await kirim(`/admin/pembelian/${fid}/retur`, kuki, { _csrf: csrf, tanggal: '2026-11-10', penyelesaian: 'potong_utang', alasan: 'Kemasan rusak', 'batch_id[]': String(bid), 'jumlah[]': '3' });
+  const dataRetur = { _csrf: csrf, kunci_permintaan: kunci, tanggal: '2026-11-10', penyelesaian: 'potong_utang', alasan: 'Kemasan rusak', 'batch_id[]': String(bid), 'jumlah[]': '3' };
+  const ok = await kirim(`/admin/pembelian/${fid}/retur`, kuki, dataRetur);
+  const ulang = await kirim(`/admin/pembelian/${fid}/retur`, kuki, dataRetur);
+  assert.equal(ulang.status, 303);
+  assert.equal(ulang.headers.get('location'), ok.headers.get('location'));
   assert.strictEqual(ok.status, 303, await ok.text());
   assert.strictEqual(db.prepare('SELECT jumlah FROM batch WHERE id = ?').get(bid).jumlah, 7);
   assert.strictEqual(db.prepare('SELECT terbayar FROM pembelian WHERE id = ?').get(fid).terbayar, 6000);

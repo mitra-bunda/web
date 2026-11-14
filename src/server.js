@@ -18,13 +18,14 @@ const layanan = require('./rute/layanan');
 const deadStock = require('./rute/dead-stock');
 const { buatXlsx, uraiCsv } = require('./xlsx');
 const cadanganRute = require('./rute/cadangan');
-require('./cadangan').mulaiJadwal();
 const pengaturan = require('./rute/pengaturan');
 const konsinyasi = require('./rute/konsinyasi');
 const kontak = require('./rute/kontak');
 const situs = require('./rute/situs');
 const member = require('./rute/member');
+const pesanan = require('./rute/pesanan');
 const sp = require('./rute/sp');
+const karantina = require('./rute/karantina');
 const { halaman } = require('./views/tata-letak');
 
 const PRODUKSI = process.env.NODE_ENV === 'production';
@@ -40,7 +41,7 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
   <form class="adm-panel masuk-admin__kartu" method="post" action="/admin/masuk" novalidate>
     <img class="masuk-admin__logo" src="/aset/img/logo-512.png" alt="" width="88" height="88">
     <h1>Apotek Mitra Bunda</h1>
-    <p class="petunjuk">Login ke Panel Admin</p>
+    <p class="petunjuk">Masukkan nama pengguna dan kata sandi untuk mengelola apotek.</p>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <label class="medan"><span>Nama Pengguna</span><input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(email)}" autofocus></label>
     <label class="medan"><span>Kata Sandi</span><input type="password" name="sandi" autocomplete="current-password" required minlength="10"></label>
@@ -55,6 +56,17 @@ r.post('/member/daftar', member.daftar);
 r.get('/member/masuk', member.formMasuk);
 r.post('/member/masuk', member.masuk);
 r.get('/member/akun', member.akun);
+r.get('/member/pesanan', pesanan.customer);
+r.post('/member/pesanan', pesanan.ajukan);
+r.post('/member/pesanan/bukti', pesanan.unggah);
+r.get('/admin/pesanan', pesanan.admin);
+r.get('/admin/pesanan/bukti', pesanan.bukti);
+r.post('/admin/pesanan', pesanan.proses);
+r.get('/member/pesanan/pengembalian', (req, res) => pesanan.buktiPengembalian(req, res));
+r.get('/admin/pesanan/pengembalian', (req, res) => pesanan.buktiPengembalian(req, res, true));
+r.post('/admin/pesanan/pengembalian', pesanan.pengembalian);
+r.get('/member/nota', member.nota);
+r.post('/member/bukti', member.unggahBukti);
 r.post('/member/keluar', member.keluar);
 r.post('/member/profil', member.simpanProfil);
 r.get('/member/kata-sandi', (req, res) => member.tampilGanti(req, res));
@@ -104,6 +116,8 @@ r.get('/admin/retur/:id/cetak', (req, res, sesi, p) => retur.cetak(req, res, ses
 r.get('/admin/pembelian/:id', (req, res, sesi, p) => pembelian.rincian(req, res, sesi, Number(p.id)));
 r.post('/admin/pembelian/:id/bayar', (req, res, sesi, p) => pembelian.bayar(req, res, sesi, Number(p.id)));
 
+r.get('/admin/karantina', karantina.daftar);
+r.post('/admin/karantina/:id', (req, res, sesi, p) => karantina.tindakan(req, res, sesi, Number(p.id)));
 r.get('/admin/layanan', (req, res, sesi) => layanan.daftar(req, res, sesi));
 r.post('/admin/layanan', (req, res, sesi) => layanan.simpan(req, res, sesi));
 r.post('/admin/layanan/baru', (req, res, sesi) => layanan.tambah(req, res, sesi));
@@ -136,6 +150,9 @@ r.get('/admin/penjualan/:id/etiket/cetak', (req, res, sesi, p) => dokJual.cetakE
 r.get('/admin/penjualan/:id/salinan-resep', (req, res, sesi, p) => dokJual.salinanResep(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan/:id/surat-jalan', (req, res, sesi, p) => dokJual.suratJalan(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan/:id', (req, res, sesi, p) => penjualan.rincian(req, res, sesi, Number(p.id)));
+r.post('/admin/penjualan/:id/member', (req, res, sesi, p) => member.tautkanPenjualan(req, res, sesi, Number(p.id)));
+r.get('/admin/penjualan/:id/bukti-transfer', (req, res, sesi, p) => member.lihatBukti(req, res, sesi, Number(p.id)));
+r.post('/admin/penjualan/:id/bukti-transfer', (req, res, sesi, p) => member.tinjauBukti(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan/:id/:jenis', (req, res, sesi, p) => (['nota', 'invoice', 'kuitansi'].includes(p.jenis) ? penjualan.dokumen(req, res, sesi, Number(p.id), p.jenis) : null));
 r.post('/admin/penjualan/:id/batal', (req, res, sesi, p) => penjualan.batal(req, res, sesi, Number(p.id)));
 
@@ -190,7 +207,7 @@ r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const PUBLIK = new Set(['/admin/masuk', '/']);
-const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/keluar', '/member/profil', '/member/kata-sandi']);
+const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
   bantu(req, res);
@@ -239,5 +256,9 @@ const server = http.createServer(async (req, res) => {
 auth.siapkanPemilik();
 pengaturan.siapkanTtd();
 const PORT = Number(process.env.PORT || 3000);
-server.listen(PORT, () => console.log(`Mitra Bunda berjalan di port ${PORT}`));
+server.listen(PORT, () => {
+  console.log(`Mitra Bunda berjalan di port ${server.address().port}`);
+  require('./cadangan').mulaiJadwal();
+});
 module.exports = server;
+

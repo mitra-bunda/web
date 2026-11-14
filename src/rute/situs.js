@@ -32,6 +32,7 @@ function beranda(req, res) {
   const lagi = cocok.length > produk.length;
   const urlLagi = '/?' + new URLSearchParams({ ...(q ? { q } : {}), ...(kat ? { kategori: kat } : {}), hal: hal + 1 }) + '#produk';
   const wa = waLink(P.whatsapp, 'Halo Apotek Mitra Bunda, saya ingin bertanya.');
+  const peta = P.alamat ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(P.nama + ' ' + P.alamat) : '';
   const tanyaProduk = (n) => waLink(P.whatsapp, `Halo Apotek Mitra Bunda, apakah ${n} tersedia?`);
 
   const isi = `<!doctype html>
@@ -45,9 +46,9 @@ function beranda(req, res) {
 <script src="/aset/js/situs.js" defer></script><script src="/aset/js/ke-atas.js" defer></script></head>
 <body>
 <a class="sr" href="#isi">Langsung ke konten</a>
-<header class="s-atas"><div class="s-wadah s-atas__isi">
-  <a class="s-merek" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
-  <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
+<header class="s-atas" id="beranda"><div class="s-wadah s-atas__isi">
+  <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
+  <nav class="s-nav" aria-label="Navigasi"><a href="#beranda">Beranda</a><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
   <div class="s-akun">
     <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Member</a>
     <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
@@ -97,8 +98,10 @@ function beranda(req, res) {
 
 <section class="s-bagian s-bagian--lembut" id="produk" aria-labelledby="judul-produk">
   <div class="s-wadah">
-    <h2 id="judul-produk">Produk Tersedia</h2>
+    <h2 id="judul-produk">Katalog Produk</h2>
     <p class="s-lead">Obat bebas, vitamin, herbal, perawatan ibu dan bayi, serta alat kesehatan. Obat keras hanya dilayani dengan resep dokter.</p>
+    <details class="s-produk-filter"${q || kat ? ' open' : ''}>
+      <summary>Filter produk</summary>
     <form class="s-cari" method="get" action="/#produk" role="search">
       <label class="sr" for="cari">Cari produk</label><input id="cari" type="search" name="q" value="${esc(q)}" placeholder="Cari produk, misalnya vitamin C">
       ${kat ? `<input type="hidden" name="kategori" value="${kat}">` : ''}<button class="s-tombol s-tombol--primer" type="submit">Cari</button>
@@ -107,6 +110,7 @@ function beranda(req, res) {
       <a href="/#produk"${kat ? '' : ' aria-current="page"'}>Semua</a>
       ${kategori.map(([id, n]) => `<a href="/?kategori=${id}#produk"${kat === id ? ' aria-current="page"' : ''}>${esc(n)}</a>`).join('')}
     </nav>
+    </details>
     ${produk.length ? `<ul class="s-produk">${produk.map(p => `
       <li class="s-produk__kartu">
         <img src="${esc(gambarProduk(p))}" alt="" loading="lazy" width="400" height="400">
@@ -114,6 +118,7 @@ function beranda(req, res) {
           <span class="s-produk__kat">${esc(p.kategori || 'Lainnya')}</span>
           <h3>${esc(p.nama)}</h3>
           <div class="s-produk__bawah"><strong>${rupiah(p.harga_jual)}</strong><span class="s-stok ${p.stok > 0 ? 's-stok--ada' : ''}">${p.stok > 0 ? 'Tersedia' : 'Tanyakan stok'}</span></div>
+          ${p.golongan === 'non_obat' && p.stok > 0 && p.harga_jual > 0 ? `<a class="s-tanya" href="/member/pesanan?produk=${p.id}">Pesan untuk Diambil</a>` : ''}
           ${P.whatsapp ? `<a class="s-tanya" href="${esc(tanyaProduk(p.nama))}" rel="noopener" target="_blank">Tanya Lewat WhatsApp</a>` : ''}
         </div>
       </li>`).join('')}</ul>
@@ -121,6 +126,20 @@ function beranda(req, res) {
     ${lagi ? `<div class="s-lagi"><a class="s-tombol s-tombol--sekunder" href="${esc(urlLagi)}">Muat Lebih Banyak</a></div>` : ''}` : `<p class="s-kosong">${q || kat ? 'Produk tidak ditemukan. Coba kata lain atau tanyakan langsung lewat WhatsApp.' : 'Katalog sedang disiapkan.'}</p>`}
     <p class="s-catatan">Harga dapat berubah sewaktu-waktu.</p>
   </div>
+</section>
+
+<section class="s-bagian" id="member" aria-labelledby="judul-member">
+  <div class="s-wadah"><div class="s-member" data-muncul>
+    <img class="s-member__foto" src="/aset/img/keluarga-member.webp" alt="" width="960" height="720" loading="lazy">
+    <div class="s-member__teks">
+      <h2 id="judul-member">Jadi Member Apotek Mitra Bunda</h2>
+      <p class="s-lead">Daftar dengan nomor WhatsApp dan buat kata sandi untuk mengakses akun Anda.</p>
+      <div class="s-aksi">
+        <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
+        <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Customer</a>
+      </div>
+    </div>
+  </div></div>
 </section>
 
 <section class="s-bagian s-bagian--lokasi" id="lokasi" aria-labelledby="judul-lokasi">
@@ -173,3 +192,4 @@ function gambarLokasi(req, res, nama) {
 }
 
 module.exports = { beranda, gambar, gambarLokasi };
+

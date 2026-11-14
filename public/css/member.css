@@ -20,3 +20,23 @@
   .m-panel { animation: foto-hero 240ms cubic-bezier(.215,.61,.355,1) both; }
   .m-tampil-sandi { transition: background-color 150ms ease; }
 
+
+}
+
+.m-dashboard { max-width: 1120px; }
+.m-dashboard section { margin-top: 26px; }
+.m-navigasi { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; }
+.m-navigasi a { min-height: 44px; display: inline-flex; align-items: center; }
+.m-ringkasan { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.m-ringkasan div { border-radius: 14px; padding: 14px 16px; background: var(--mb-biru-muda); }
+.m-ringkasan strong { display: block; font-size: 1.25rem; color: var(--mb-navy); }
+.m-transaksi { display: grid; gap: 8px; margin-top: 14px; padding: 14px; border: 1px solid var(--warna-garis); border-radius: 14px; }
+.m-transaksi .m-form { margin: 0; grid-column: 1/-1; }
+@media (min-width: 620px) { .m-transaksi { grid-template-columns: 1fr 1fr; } }
+
+@media (min-width: 760px) {
+  .m-filter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; align-items: end; }
+}
+
+.pesanan-badge { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; padding-inline: 5px; border-radius: 999px; background: #C8135F; color: #fff; font-size: .75rem; font-weight: 700; line-height: 1; }
+.m-navigasi a { gap: 6px; }

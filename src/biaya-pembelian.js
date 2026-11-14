@@ -9,6 +9,10 @@ function bilangan(nilai, label) {
 
 // Alokasi proporsional dengan sisa terbesar. Total rupiah tetap sama dengan faktur.
 function alokasi(total, bobot) {
+  if (!Number.isSafeInteger(total) || total < 0 || !Array.isArray(bobot) || !bobot.length ||
+      bobot.some(n => !Number.isSafeInteger(n) || n < 0)) {
+    throw new Error('Alokasi biaya membutuhkan nilai rupiah dan bobot bulat nonnegatif.');
+  }
   const jumlah = bobot.reduce((a, b) => a + BigInt(b), 0n);
   if (!total) return bobot.map(() => 0);
   if (!jumlah) throw new Error('Biaya faktur membutuhkan barang dengan nilai pembelian positif.');

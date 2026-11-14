@@ -1,12 +1,15 @@
 'use strict';
+const { jumlahTindakanPesanan } = require('../db');
 const { esc } = require('./util');
 const { ikon } = require('./ikon');
 
 const MENU = [
   ['/admin', 'home', 'Dashboard'],
+  ['/admin/penjualan', 'cart', 'Kasir'],
   ['/admin/produk', 'box', 'Produk'],
   ['/admin/pembelian', 'truck', 'Pembelian'],
-  ['/admin/penjualan', 'cart', 'Penjualan'],
+  ['/admin/pesanan', 'doc', 'Pesanan Customer'],
+  ['/admin/karantina', 'box', 'Karantina Retur'],
   ['/admin/konsinyasi', 'hand', 'Konsinyasi'],
   ['/admin/invoice', 'doc', 'Invoice'],
   ['/admin/opname', 'edit', 'Stok Opname'],
@@ -19,12 +22,12 @@ const BAWAH = [['/admin', 'home', 'Dashboard'], ['/admin/produk', 'box', 'Produk
 const aktif = (href, kini) => (href === '/admin' ? kini === '/admin' : kini.startsWith(href)) ? ' aria-current="page"' : '';
 const inisial = (n) => String(n || '?').split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase();
 
-function sisi(kini, sub, csrf) {
+function sisi(kini, sub, csrf, tindakanPesanan) {
   return `<aside class="adm-sisi" aria-label="Menu admin">
-  <a class="adm-merek" href="/admin" aria-label="Dashboard Apotek Mitra Bunda"><img class="adm-logo-nama" src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"><img class="adm-logo-ringkas" src="/aset/img/logo-96.png" alt="" width="36" height="36"></a>
+  <a class="adm-merek" href="/admin" aria-label="Dashboard Apotek Mitra Bunda"><img class="adm-logo-nama" src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
   <nav class="adm-menu" aria-label="Navigasi admin">
     <span class="adm-menu__sorot" aria-hidden="true"></span>
-    ${MENU.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`).join('\n    ')}
+    ${MENU.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}${h === '/admin/pesanan' && tindakanPesanan ? `<span class="pesanan-badge" aria-label="${tindakanPesanan} pesanan menunggu tindakan">${tindakanPesanan}</span>` : ''}</a>`).join('\n    ')}
     <button type="button" class="sakelar-sub" aria-expanded="false" aria-controls="${sub}">${ikon('gear')}Pengaturan${ikon('down', 'panah')}</button>
     <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil Apotek</a><a href="/admin/pengaturan/akun">Akun Saya</a><a href="/admin/pengaturan/member">Reset Kata Sandi Member</a><a href="/admin/kontak">Customer dan Agent</a><a href="/admin/pengaturan/kategori">Kategori</a><a href="/admin/pengaturan/cadangan">Cadangan Data</a></div>
   </nav>
@@ -37,6 +40,7 @@ function sisi(kini, sub, csrf) {
 
 function halaman({ judul, kini, sesi, isi, kepala = '' }) {
   const p = sesi.pengguna;
+  const tindakanPesanan = jumlahTindakanPesanan();
   return `<!doctype html>
 <html lang="id">
 <head>
@@ -51,7 +55,7 @@ function halaman({ judul, kini, sesi, isi, kepala = '' }) {
 <link rel="manifest" href="/aset/manifest.webmanifest">
 <link rel="stylesheet" href="/aset/css/tokens.css">
 <link rel="stylesheet" href="/aset/css/app.css">
-<link rel="stylesheet" href="/aset/css/admin.css">
+<link rel="stylesheet" href="/aset/css/admin.css?v=pesanan-1">
 <link rel="stylesheet" href="/aset/css/halaman.css">
 <script src="/aset/js/tema.js"></script>
 <script src="/aset/js/admin.js" defer></script>
@@ -62,7 +66,7 @@ ${kepala}
 <body class="adm-body">
 <a class="sr" href="#isi">Langsung ke konten</a>
 <div class="adm">
-${sisi(kini, 'sub-pengaturan', sesi.csrf)}
+${sisi(kini, 'sub-pengaturan', sesi.csrf, tindakanPesanan)}
 <div class="adm-kanan">
   <header class="adm-atas">
     <button class="adm-kotak" type="button" id="buka-laci" aria-label="Buka menu" aria-controls="laci" aria-expanded="false">${ikon('menu')}</button>
@@ -79,15 +83,15 @@ ${isi}
 </div>
 </div>
 <div class="laci" id="laci" aria-hidden="true"><div class="laci__tirai" data-tutup></div>
-${sisi(kini, 'sub-pengaturan-hp', sesi.csrf)}
+${sisi(kini, 'sub-pengaturan-hp', sesi.csrf, tindakanPesanan)}
 </div>
 <nav class="menu-bawah adm-bawah" aria-label="Menu bawah"><div class="menu-bawah__isi"><span class="menu-bawah__sorot" aria-hidden="true"></span>
 ${BAWAH.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`).join('')}
 </div></nav>
 <div class="toast" role="status" aria-live="polite"></div>
-<dialog class="dialog" id="dialog-konfirmasi" aria-labelledby="judul-konfirmasi">
+<dialog class="dialog" id="dialog-konfirmasi" aria-labelledby="judul-konfirmasi" aria-describedby="teks-konfirmasi">
   <h2 id="judul-konfirmasi">Konfirmasi</h2><p id="teks-konfirmasi"></p>
-  <form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal">Batal</button><button class="tombol tombol--primer" value="ya" id="ya-konfirmasi">Lanjutkan</button></form>
+  <form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal" autofocus>Batal</button><button class="tombol tombol--primer" value="ya" id="ya-konfirmasi">Lanjutkan</button></form>
 </dialog>
 </body>
 </html>`;
@@ -99,9 +103,10 @@ function halamanPolos({ judul, isi, kepala = '' }) {
 <meta name="theme-color" content="#0B3D91">
 <meta name="color-scheme" content="light"><title>${esc(judul)} | Apotek Mitra Bunda</title>
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
-<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/app.css"><link rel="stylesheet" href="/aset/css/admin.css"><link rel="stylesheet" href="/aset/css/halaman.css">
+<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/app.css"><link rel="stylesheet" href="/aset/css/admin.css?v=pesanan-1"><link rel="stylesheet" href="/aset/css/halaman.css">
 <script src="/aset/js/tema.js"></script>${kepala}</head>
 <body class="adm-body">${isi}</body></html>`;
 }
 
 module.exports = { halaman, halamanPolos };
+
