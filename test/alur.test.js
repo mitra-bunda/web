@@ -99,3 +99,17 @@ test('ganti kata sandi: salah ditolak, benar diterima dan sesi lain diakhiri', a
   const { db } = require('../src/db'); const { hashSandi } = require('../src/auth');
   db.prepare("UPDATE pengguna SET hash = ? WHERE email = 'pemilik@uji.id'").run(hashSandi('sandi-uji-panjang')); // pulihkan untuk uji lain
 });
+
+test('hero dashboard menampilkan grafik bersih dari jurnal dan kontrol jeda', async () => {
+  const { kuki } = await masuk();
+  const { transaksi, catatJurnal } = require('../src/db');
+  const { hariIni } = require('../src/rute/produk');
+  transaksi(() => catatJurnal({ tanggal: hariIni(), keterangan: 'Penjualan uji grafik', sumber: 'penjualan', baris: [
+    { akun: '1-101', debit: 12345 }, { akun: '4-103', debit: 55 }, { akun: '4-101', kredit: 12400 },
+  ] }));
+  const h = await (await minta('/admin', { headers: { cookie: kuki } })).text();
+  assert.match(h, /Penjualan Bersih 7 Hari Terakhir/);
+  assert.match(h, /<dd>Rp12\.345<\/dd>/);
+  assert.match(h, /grafik-sorot/);
+  assert.match(h, /data-jeda-gerak/);
+});

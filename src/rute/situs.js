@@ -47,33 +47,32 @@ function beranda(req, res) {
 <meta name="description" content="${esc(P.nama)}: obat, vitamin, alat kesehatan, cek kolesterol, gula darah, asam urat, tensi, dan konsultasi apoteker gratis.">
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css">
-<script src="/aset/js/tema.js"></script><script src="/aset/js/situs.js" defer></script></head>
+<link rel="stylesheet" href="/aset/css/gerak-hero.css">
+<script src="/aset/js/gerak-hero.js" defer></script><script src="/aset/js/tema.js"></script><script src="/aset/js/situs.js" defer></script></head>
 <body>
 <a class="sr" href="#isi">Langsung ke konten</a>
 <header class="s-atas"><div class="s-wadah s-atas__isi">
-  <a class="s-merek" href="/"><img src="/aset/img/logo-96.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
+  <a class="s-merek" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
   <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
 </div></header>
 
 <main id="isi">
-<section class="s-hero" aria-labelledby="judul-hero">
+<section class="s-hero" data-hero-gerak aria-labelledby="judul-hero">
+  <span class="hero-ornamen" aria-hidden="true"></span>
   <div class="s-wadah s-hero__isi">
     <div class="s-hero__teks">
-      <span class="s-chip">Apoteker Penanggung Jawab Siap Melayani</span>
-      <h1 id="judul-hero">Sehat Sekeluarga Dimulai dari <em>apotek yang peduli</em></h1>
-      <p>Obat, vitamin, dan alat kesehatan lengkap, ditambah cek kolesterol, gula darah, asam urat, tensi, dan konsultasi obat gratis di ${esc(P.nama)}.</p>
+      <h1 id="judul-hero">Apotek untuk Kebutuhan Kesehatan Keluarga</h1>
+      <p>Tebus resep, cek kesehatan, dan konsultasi obat dengan apoteker.</p>
       <div class="s-aksi">
         ${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Hubungi Lewat WhatsApp</a>` : ''}
-        <a class="s-tombol s-tombol--sekunder" href="#produk">Lihat Produk</a>
+        <a class="s-tombol s-tombol--sekunder" href="#layanan">Lihat Layanan</a>
+        <button class="hero-jeda" type="button" data-jeda-gerak hidden>Jeda Animasi</button>
       </div>
-      <ul class="s-poin"><li>Obat asli dari distributor resmi</li><li>Konsultasi gratis</li><li>Pasar Jembatan Lima, Tambora</li></ul>
     </div>
-    <div class="s-hero__seni" aria-hidden="true">
-      <div class="s-hero__lingkar"></div>
-      <img class="s-hero__logo" src="/aset/img/logo-512.png" alt="" width="240" height="240">
-      <div class="s-kartu-melayang s-kartu-melayang--a"><b>Cek Gula Darah</b><span>Hasil dalam menit</span></div>
-      <div class="s-kartu-melayang s-kartu-melayang--b"><b>Tanya Apoteker</b><span>Gratis</span></div>
-    </div>
+    <figure class="s-hero__foto">
+      <img src="/aset/img/hero-apoteker.webp" alt="" width="800" height="800" fetchpriority="high">
+      <figcaption>Ilustrasi</figcaption>
+    </figure>
   </div>
 </section>
 

@@ -1,0 +1,35 @@
+.dasbor-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  gap: 20px;
+  padding: clamp(18px, 3vw, 34px);
+  border-radius: 24px;
+  background: var(--mb-biru-muda);
+  color: var(--mb-navy-gelap);
+}
+.dasbor-hero h1 { margin: 0 0 12px; font-size: clamp(1.6rem, 3vw, 2.5rem); line-height: 1.12; overflow-wrap: anywhere; }
+.dasbor-hero p { margin: 8px 0 16px; }
+.dasbor-hero__teks, .dasbor-grafik { min-width: 0; }
+.dasbor-hero__meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.dasbor-hero .hero-ornamen {
+  position: absolute;
+  z-index: -1;
+  width: 260px;
+  height: 260px;
+  right: -95px;
+  top: -130px;
+  border-radius: 50%;
+  background: var(--mb-pink-muda);
+  pointer-events: none;
+}
+.dasbor-grafik { margin: 0; background: var(--mb-putih); color: var(--mb-navy-gelap); padding: 16px; border-radius: 18px; }
+.dasbor-grafik figcaption { font-weight: 700; }
+.dasbor-grafik svg { display: block; width: 100%; height: auto; }
+.dasbor-grafik details { font-size: .875rem; }
+.dasbor-grafik summary { cursor: pointer; min-height: 44px; align-content: center; }
+.dasbor-grafik dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+.dasbor-grafik dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+@media (min-width: 760px) { .dasbor-hero { grid-template-columns: 1fr 1fr; } }

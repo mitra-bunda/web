@@ -36,11 +36,51 @@ function dasbor(req, res, sesi) {
   const terbaru = db.prepare(`SELECT j.*, (SELECT SUM(debit) FROM jurnal_baris WHERE jurnal_id = j.id) nilai FROM jurnal j ORDER BY j.id DESC LIMIT 5`).all();
   const ikonSumber = { penjualan: ['cart', 'pink'], pembelian: ['truck', ''], konsinyasi: ['hand', 'pink'], stok_awal: ['box', ''] };
 
+  const hariGrafik = Array.from({ length: 7 }, (_, i) =>
+    new Date(Date.parse(hari + 'T00:00:00Z') - (6 - i) * 86400000).toISOString().slice(0, 10));
+  const penjualanGrafik = db.prepare(`SELECT substr(j.tanggal, 1, 10) tanggal,
+      SUM(jb.kredit - jb.debit) nilai
+    FROM jurnal_baris jb JOIN jurnal j ON j.id = jb.jurnal_id
+    WHERE jb.akun_kode IN ('4-101', '4-103') AND substr(j.tanggal, 1, 10) BETWEEN ? AND ?
+    GROUP BY substr(j.tanggal, 1, 10)`).all(hariGrafik[0], hari);
+  const perHari = new Map(penjualanGrafik.map(({ tanggal, nilai }) => [tanggal, nilai]));
+  const nilaiGrafik = hariGrafik.map(tanggal => perHari.get(tanggal) ?? 0);
+  const min = Math.min(0, ...nilaiGrafik);
+  const max = Math.max(0, ...nilaiGrafik);
+  const y = nilai => 104 - (nilai - min) * 92 / (max - min || 1);
+  const titik = nilaiGrafik.map((nilai, i) => [20 + i * 46, y(nilai)]);
+  const kosong = nilaiGrafik.every(nilai => nilai === 0);
+
   const isi = `
-    <div class="adm-judul">
-      <h1>Selamat Datang, <span>${esc(sesi.pengguna.nama.split(' ')[0])}</span></h1>
-      <span class="adm-periode"><i aria-hidden="true"></i>${tgl(hari)}</span>
-    </div>
+    <section class="dasbor-hero" data-hero-gerak aria-labelledby="judul-dasbor">
+      <span class="hero-ornamen" aria-hidden="true"></span>
+      <div class="dasbor-hero__teks">
+        <div class="dasbor-hero__meta">
+          <time datetime="${hari}">${tgl(hari)}</time>
+          <button class="hero-jeda" type="button" data-jeda-gerak hidden>Jeda Animasi</button>
+        </div>
+        <h1 id="judul-dasbor">Selamat Datang, ${esc(sesi.pengguna.nama.split(' ')[0])}</h1>
+        <p>Pantau penjualan dan kelola persediaan hari ini.</p>
+        <div class="baris-aksi">
+          <a class="tombol tombol--primer" href="/admin/penjualan">Buka Kasir</a>
+          <a class="tombol tombol--sekunder" href="/admin/produk">Kelola Produk</a>
+        </div>
+      </div>
+      <figure class="dasbor-grafik">
+        <figcaption>Penjualan Bersih 7 Hari Terakhir</figcaption>
+        <svg viewBox="0 0 316 122" aria-hidden="true">
+          <defs><clipPath id="batas-sorot-penjualan"><rect x="20" y="12" width="276" height="92" rx="3"/></clipPath></defs>
+          <line x1="20" x2="296" y1="${y(0)}" y2="${y(0)}" stroke="var(--mb-abu)" stroke-opacity=".5"/>
+          <polyline points="${titik.map(t => t.join(',')).join(' ')}" fill="none" stroke="var(--mb-navy)" stroke-width="3" stroke-linejoin="round"/>
+          ${titik.map(([x, py]) => `<circle cx="${x}" cy="${py}" r="3" fill="var(--mb-navy)"/>`).join('')}
+          ${kosong ? '' : '<g clip-path="url(#batas-sorot-penjualan)"><rect class="grafik-sorot" x="-90" y="12" width="110" height="92" fill="var(--mb-pink)" opacity=".16"/></g>'}
+        </svg>
+        ${kosong ? '<p>Belum ada penjualan bersih pada periode ini.</p>' : ''}
+        <details><summary>Lihat Angka Harian</summary><dl>
+          ${hariGrafik.map((tanggal, i) => `<dt>${tgl(tanggal)}</dt><dd>${rupiah(nilaiGrafik[i])}</dd>`).join('')}
+        </dl></details>
+      </figure>
+    </section>
     <div class="adm-grid">
       <section class="adm-panel peringkat" aria-labelledby="judul-target">
         <h2 class="sr" id="judul-target">Kesehatan Apotek</h2>
@@ -61,19 +101,6 @@ function dasbor(req, res, sesi) {
           <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('truck')}</span><span>Pembelian Bulan Ini</span><b>${rupiah(pembelianBulan)}</b></section>
           <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('cash')}</span><span>Laba Kotor Bulan Ini</span><b>${rupiah(labaKotor)}</b></section>
         </div>
-        <section class="adm-panel">
-          <div class="banner">
-            <svg class="banner__seni" viewBox="0 0 600 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <defs><radialGradient id="bola1" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#FFB8D9"/><stop offset=".45" stop-color="#FF5BA7"/><stop offset="1" stop-color="#5A2FB8"/></radialGradient>
-              <radialGradient id="bola2" cx=".3" cy=".3" r=".8"><stop offset="0" stop-color="#9CC8FF"/><stop offset=".5" stop-color="#0D6EFD"/><stop offset="1" stop-color="#2A1F7A"/></radialGradient>
-              <linearGradient id="kapsul" x1="0" x2="1"><stop offset="0" stop-color="#FF5BA7"/><stop offset=".5" stop-color="#FF5BA7"/><stop offset=".5" stop-color="#E6F3FF"/><stop offset="1" stop-color="#9CC8FF"/></linearGradient></defs>
-              <circle cx="105" cy="150" r="78" fill="url(#bola2)"/><path d="M-40 175 A150 26 -14 0 0 260 110" fill="none" stroke="#E6F3FF" stroke-opacity=".8" stroke-width="10"/>
-              <circle cx="530" cy="70" r="90" fill="url(#bola1)"/><g transform="rotate(-35 460 180)"><rect x="420" y="166" width="90" height="30" rx="15" fill="url(#kapsul)"/></g>
-              <path d="M360 20l-60 60M385 30l-45 45M410 18l-35 35" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-            <div class="banner__isi"><h2>Kelola Produk Apotek</h2><p>Foto, harga, stok, dan tanggal kedaluwarsa di satu tempat.</p><a class="banner__tombol" href="/admin/produk/baru">Tambah Produk</a></div>
-          </div>
-        </section>
         <section class="adm-panel" aria-labelledby="judul-transaksi">
           <div class="kartu__kepala"><h2 id="judul-transaksi">Jurnal Terbaru</h2><a class="tautan-kecil" href="/admin/akuntansi">Lihat Semua</a></div>
           ${terbaru.length ? `<ul class="transaksi">${terbaru.map(j => { const [ik, kl] = ikonSumber[j.sumber] || ['book', '']; return `<li><span class="transaksi__gbr ${kl}">${ikon(ik)}</span><span><b>${esc(j.keterangan)}</b><small>${tgl(j.tanggal)}</small></span><strong>${rupiah(j.nilai)}</strong></li>`; }).join('')}</ul>`
@@ -81,7 +108,7 @@ function dasbor(req, res, sesi) {
         </section>
       </div>
     </div>`;
-  res.html(halaman({ judul: 'Dasbor', kini: '/admin', sesi, isi }));
+  res.html(halaman({ judul: 'Dasbor', kini: '/admin', sesi, isi, kepala: '<link rel="stylesheet" href="/aset/css/gerak-hero.css"><link rel="stylesheet" href="/aset/css/dasbor-hero.css"><script src="/aset/js/gerak-hero.js" defer></script>' }));
 }
 
 module.exports = { dasbor };
