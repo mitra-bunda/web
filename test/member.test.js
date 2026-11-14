@@ -307,6 +307,8 @@ test('unggah bukti pesanan menolak akses Customer lain dan CSRF yang salah', asy
     return { kuki, csrf: token(html) };
   };
   assert.equal((await minta('/member/pesanan')).headers.get('location'), '/member/masuk');
+  assert.equal((await minta('/member/pesanan/bukti', { method: 'POST', body: form({ id: 1 }) })).headers.get('location'), '/member/masuk');
+  assert.equal((await minta('/member/bukti', { method: 'POST', body: form({ id: 1 }) })).headers.get('location'), '/member/masuk');
   assert.equal((await minta('/member/nota?id=1')).headers.get('location'), '/member/masuk');
   assert.equal((await minta('/member/pesanan/pengembalian?id=1')).headers.get('location'), '/member/masuk');
   assert.equal((await minta('/member/pesanan', { method: 'POST', body: form({ produk: 1, jumlah: 1 }) })).headers.get('location'), '/member/masuk');
