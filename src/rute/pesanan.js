@@ -1,7 +1,7 @@
 'use strict';
 
 const { randomBytes } = require('node:crypto');
-const { db, transaksi, log } = require('../db');
+const { db, transaksi, log, DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan } = require('../db');
 const { samaAman } = require('../http');
 const { halaman } = require('../views/tata-letak');
 const { esc, rupiah } = require('../views/util');
@@ -20,7 +20,7 @@ const stok = id => db.prepare(`SELECT COALESCE(SUM(jumlah),0) n FROM batch
   WHERE produk_id = ? AND jumlah > 0 AND (kedaluwarsa IS NULL OR kedaluwarsa >= ?)`).get(id, hariIni()).n;
 function dipesan(id, kecuali = 0) {
   return db.prepare(`SELECT COALESCE(SUM(jumlah), 0) n FROM pesanan_ambil
-    WHERE produk_id = ? AND id != ? AND status IN ('bayar', 'periksa')`).get(id, kecuali).n;
+    WHERE produk_id = ? AND id != ? AND (status = 'periksa' OR (status = 'bayar' AND batas_bayar > ?))`).get(id, kecuali, Date.now()).n;
 }
 
 const arah = (res, jalur, pesan) => res.alih(jalur + (pesan ? '?pesan=' + encodeURIComponent(pesan) : ''));
@@ -31,13 +31,18 @@ function tautanWhatsApp(nomor, pesan, teks, kelas) {
   return `<a class="${kelas}" href="https://wa.me/${tujuan}?text=${encodeURIComponent(pesan)}" target="_blank" rel="noopener noreferrer">${teks}</a>`;
 }
 
+const formatBatas = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta',
+});
+const batasWib = batas => formatBatas.format(batas) + ' WIB';
+
 function drafAdmin(o, apotek) {
   const acuan = `pesanan AMB-${o.id}`;
   let isi;
   if (o.status === 'bayar' && o.alasan) {
-    isi = `Bukti transfer untuk ${acuan} belum dapat kami terima. Alasan: ${o.alasan} Silakan periksa kembali dan unggah bukti pengganti dari menu Pesanan dan Pembayaran.`;
+    isi = `Bukti transfer untuk ${acuan} belum dapat kami terima. Alasan: ${o.alasan} Silakan periksa kembali dan unggah bukti pengganti dari menu Pesanan dan Pembayaran sebelum ${batasWib(o.batas_bayar)}.`;
   } else if (o.status === 'bayar') {
-    isi = `Stok untuk ${acuan} sudah dikonfirmasi. Total yang perlu dibayar adalah ${rupiah(o.harga * o.jumlah)}. Silakan buka menu Pesanan dan Pembayaran untuk melihat instruksi transfer dan mengunggah bukti.`;
+    isi = `Stok untuk ${acuan} sudah dikonfirmasi. Total yang perlu dibayar adalah ${rupiah(o.harga * o.jumlah)}. Silakan buka menu Pesanan dan Pembayaran untuk melihat instruksi transfer dan mengunggah bukti sebelum ${batasWib(o.batas_bayar)}.`;
   } else if (o.status === 'siap') {
     isi = `Pembayaran untuk ${acuan} sudah diverifikasi. Pesanan Anda siap diambil di apotek. Mohon tunjukkan nomor AMB-${o.id} saat pengambilan.`;
   } else if (o.status === 'batal') {
@@ -96,6 +101,7 @@ function kartu(o, isi) {
   return `<article class="m-transaksi adm-panel"><div>
 <h3>AMB-${o.id} · ${esc(o.nama)}</h3><p>Jumlah ${o.jumlah} · ${label[o.status]}</p>
 ${o.harga ? `<p><strong>${rupiah(o.harga * o.jumlah)}</strong></p>` : ''}
+${o.status === 'bayar' ? `<p>Batas unggah bukti transfer <strong>${batasWib(o.batas_bayar)}</strong></p>` : ''}
 ${o.alasan ? `<p>${esc(o.alasan)}</p>` : ''}</div>${isi}</article>`;
 }
 
@@ -107,6 +113,7 @@ function customer(req, res) {
     AND p.golongan = 'non_obat' AND p.harga_jual > 0 AND EXISTS (
       SELECT 1 FROM batch b WHERE b.produk_id = p.id AND b.jumlah > 0
       AND (b.kedaluwarsa IS NULL OR b.kedaluwarsa >= ?)) ORDER BY nama`).all(hariIni());
+  kedaluwarsakanPesanan();
   const apotek = profil();
   const dipilih = Number(req.query.get('produk'));
   const csrf = `<input type="hidden" name="_csrf" value="${s.csrf}">`;
@@ -155,14 +162,15 @@ function ajukan(req, res) {
 function unggah(req, res) {
   const s = akses(req, res, true);
   if (!s) return;
+  kedaluwarsakanPesanan();
   const id = Number(req.form.kolom.id);
   const o = db.prepare("SELECT bukti FROM pesanan_ambil WHERE id = ? AND member_id = ? AND status = 'bayar'").get(id, s.member_id);
-  if (!o) return res.html('Pesanan tidak ditemukan.', 404);
+  if (!o) return arah(res, '/member/pesanan', 'Pesanan tidak dapat menerima bukti transfer. Periksa status pesanan.');
   let foto;
   try {
     foto = simpanFoto(req.form.berkas.bukti);
     if (!foto) throw new Error('Pilih gambar bukti transfer.');
-    const hasil = db.prepare("UPDATE pesanan_ambil SET bukti = ?, status = 'periksa', alasan = NULL WHERE id = ? AND status = 'bayar'").run(foto, id);
+    const hasil = db.prepare("UPDATE pesanan_ambil SET bukti = ?, status = 'periksa', alasan = NULL WHERE id = ? AND status = 'bayar' AND batas_bayar > ?").run(foto, id, Date.now());
     if (!hasil.changes) throw new Error('Status pesanan berubah. Muat ulang halaman.');
   } catch (e) {
     hapusFoto(foto);
@@ -173,6 +181,7 @@ function unggah(req, res) {
 }
 
 function admin(req, res, sesi) {
+  kedaluwarsakanPesanan();
   const apotek = profil();
   const pesan = req.query.get('pesan');
   const hasil = antrean(req.query);
@@ -218,6 +227,7 @@ function bukti(req, res) {
 
 function proses(req, res, sesi) {
   const k = req.form.kolom;
+  kedaluwarsakanPesanan();
   try {
     transaksi(() => {
       const o = db.prepare('SELECT * FROM pesanan_ambil WHERE id = ?').get(Number(k.id));
@@ -228,10 +238,11 @@ function proses(req, res, sesi) {
         const instruksi = String(k.instruksi || '').trim();
         if (!instruksi || instruksi.length > 300) throw new Error('Isi instruksi transfer hingga 300 karakter.');
         if (!p || !bolehPesan(p) || stok(p.id) - dipesan(p.id) < o.jumlah) throw new Error('Produk atau stok tidak tersedia.');
-        db.prepare("UPDATE pesanan_ambil SET status = 'bayar', harga = ?, instruksi = ? WHERE id = ?").run(p.harga_jual, instruksi, o.id);
+        db.prepare("UPDATE pesanan_ambil SET status = 'bayar', harga = ?, instruksi = ?, batas_bayar = ? WHERE id = ?").run(p.harga_jual, instruksi, Date.now() + DURASI_BAYAR_PESANAN, o.id);
       } else if ((['baru', 'bayar'].includes(o.status) && k.aksi === 'batal') || (o.status === 'periksa' && k.aksi === 'tolak')) {
         if (!alasan || alasan.length > 160) throw new Error('Isi alasan hingga 160 karakter.');
-        db.prepare('UPDATE pesanan_ambil SET status = ?, alasan = ? WHERE id = ?').run(k.aksi === 'batal' ? 'batal' : 'bayar', alasan, o.id);
+        db.prepare('UPDATE pesanan_ambil SET status = ?, alasan = ?, batas_bayar = ? WHERE id = ?')
+          .run(k.aksi === 'batal' ? 'batal' : 'bayar', alasan, k.aksi === 'tolak' ? Date.now() + DURASI_BAYAR_PESANAN : o.batas_bayar, o.id);
       } else if (o.status === 'periksa' && k.aksi === 'terima') {
         const nota = require('./penjualan').catatPenjualan({
           minta: new Map([[o.produk_id, o.jumlah]]), cara: 'transfer', tanggal: hariIni(), k: {}, sesi, pesanan: o,
