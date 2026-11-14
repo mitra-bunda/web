@@ -38,3 +38,22 @@ test('kasir tidak menjual stok yang dicadangkan pesanan Customer', async () => {
   assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 2);
   assert.equal(db.prepare("SELECT jumlah FROM pesanan_ambil WHERE produk_id = ? AND status = 'bayar'").get(produkId).jumlah, 2);
 });
+
+
+test('batch kedaluwarsa tidak dihitung sebagai stok jual dan tidak dikurangi', async () => {
+  const { kuki, csrf } = await masuk();
+  const produkId = Number(db.prepare(
+    "INSERT INTO produk (nama, harga_beli, harga_jual, golongan, konsinyasi) VALUES ('Uji ED AI02', 1000, 1500, 'bebas', 0)"
+  ).run().lastInsertRowid);
+  db.prepare("INSERT INTO batch (produk_id, kedaluwarsa, jumlah, harga_beli) VALUES (?, '2020-01-01', 10, 1000)").run(produkId);
+  const sebelum = db.prepare('SELECT COUNT(*) n FROM penjualan').get().n;
+  const body = new URLSearchParams({
+    _csrf: csrf, cara: 'tunai', diskon: '0', pelanggan: 'Customer Uji', dibayar: '10000',
+  });
+  body.append('produk_id[]', String(produkId));
+  body.append('jumlah[]', '1');
+  const hasil = await minta('/admin/penjualan', { method: 'POST', body, headers: { cookie: kuki } });
+  assert.equal(hasil.status, 422);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM penjualan').get().n, sebelum);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 10);
+});
