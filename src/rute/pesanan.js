@@ -1,7 +1,8 @@
 'use strict';
 
 const { randomBytes } = require('node:crypto');
-const { db, transaksi, log, catatJurnal, DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan } = require('../db');
+const { db, transaksi, log, catatJurnal, DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan, jumlahTindakanPesanan } = require('../db');
+const { kerangka } = require('../views/dasbor-member');
 const { samaAman } = require('../http');
 const { halaman } = require('../views/tata-letak');
 const { esc, rupiah } = require('../views/util');
@@ -120,14 +121,14 @@ function customer(req, res) {
   const apotek = profil();
   const dipilih = Number(req.query.get('produk'));
   const csrf = `<input type="hidden" name="_csrf" value="${s.csrf}">`;
-  member.halaman(res, 'Pesanan dan Pembayaran', `<a class="s-tombol s-tombol--sekunder" href="/member/akun">Kembali ke Dashboard</a>
+  const isi = `<section class="md-kartu md-halaman"><h1>Pesanan dan Pembayaran</h1>
 ${pesan ? `<p class="m-pembuka" role="status">${esc(pesan)}</p>` : ''}
 <section aria-labelledby="panduan-pesanan"><h2 id="panduan-pesanan">Panduan Pesanan</h2>
 <ol><li>Ajukan pesanan dan tunggu konfirmasi stok serta total.</li>
 <li>Transfer sesuai instruksi di pesanan dan unggah buktinya. Jika ditolak, baca alasannya dan unggah bukti pengganti.</li>
 <li>Datang ke apotek setelah pesanan siap. Tunjukkan nomor pesanan saat pengambilan.</li></ol>
 ${tautanWhatsApp(apotek.whatsapp, 'Halo, saya membutuhkan bantuan untuk memesan produk melalui situs apotek.', 'Hubungi Apotek', 's-tombol s-tombol--sekunder')}</section>
-<section><h2>Ajukan Pesanan untuk Diambil</h2><p>Apotek akan mengonfirmasi stok, total, dan instruksi transfer. Ambil pesanan setelah statusnya siap.</p>
+<section id="ajukan"><h2>Ajukan Pesanan untuk Diambil</h2><p>Apotek akan mengonfirmasi stok, total, dan instruksi transfer. Ambil pesanan setelah statusnya siap.</p>
 ${katalog.length ? `<form class="m-form" method="post" action="/member/pesanan">${csrf}
 <input type="hidden" name="token" value="${randomBytes(24).toString('hex')}">
 <label>Produk<select name="produk" required><option value="">Pilih Produk</option>${katalog.map(p => `<option value="${p.id}"${p.id === dipilih ? ' selected' : ''}>${esc(p.nama)} · ${rupiah(p.harga_jual)}</option>`).join('')}</select></label>
@@ -141,7 +142,9 @@ ${katalog.length ? `<form class="m-form" method="post" action="/member/pesanan">
   o.penjualan_id && o.status !== 'batal' ? `<a class="s-tombol s-tombol--sekunder" href="/member/nota?id=${o.penjualan_id}">Lihat dan Simpan Nota</a>` : '') +
   (o.dana_kembali ? `<a class="s-tombol s-tombol--sekunder" href="/member/pesanan/pengembalian?id=${o.id}">Lihat Bukti Pengembalian</a>` : '') +
   tautanWhatsApp(apotek.whatsapp, `Halo, saya membutuhkan bantuan terkait pesanan AMB-${o.id}. Mohon bantuannya. Terima kasih.`, 'Tanya Pesanan via WhatsApp', 's-tombol s-tombol--sekunder')
-)).join('') || '<p>Belum ada pesanan.</p>'}</section>`, 200, true);
+)).join('') || '<p>Belum ada pesanan.</p>'}</section></section>`;
+  const nama = (db.prepare('SELECT nama FROM member WHERE id = ?').get(s.member_id) || {}).nama || '';
+  res.html(kerangka({ judul: 'Pesanan dan Pembayaran', kini: '/member/pesanan', isi, data: s, nama, apotek, tindakan: jumlahTindakanPesanan(s.member_id) }));
 }
 
 function ajukan(req, res) {
