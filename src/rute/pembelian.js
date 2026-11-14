@@ -8,7 +8,6 @@ const { hariIni } = require('./produk');
 const harga = require('../harga');
 const { randomUUID } = require('node:crypto');
 
-const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d]/g, '')); return Number.isFinite(n) ? Math.trunc(n) : 0; };
 const tanggalSah = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(new Date(v)) ? v : null);
 const tambahHari = (t, n) => new Date(new Date(t + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
 const AKUN_BAYAR = { tunai: '1-101', transfer: '1-102', utang: '2-101' };
@@ -267,7 +266,7 @@ function rincian(req, res, sesi, id) {
 function bayar(req, res, sesi, id) {
   const k = req.form.kolom;
   try {
-    const jumlah = angka(k.jumlah), tanggal = tanggalSah(k.tanggal), cara = k.cara === 'transfer' ? 'transfer' : 'tunai';
+    const jumlah = bilangan(k.jumlah, 'Jumlah pembayaran'), tanggal = tanggalSah(k.tanggal), cara = k.cara === 'transfer' ? 'transfer' : 'tunai';
     transaksi(() => {
       const b = db.prepare('SELECT b.*, s.nama pemasok FROM pembelian b JOIN pemasok s ON s.id = b.pemasok_id WHERE b.id = ?').get(id);
       if (!b) throw new Error('Pembelian tidak ditemukan.');
