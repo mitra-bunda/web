@@ -127,6 +127,11 @@ CREATE TABLE IF NOT EXISTS pembayaran_utang (
   dibuat_oleh INTEGER REFERENCES pengguna(id),
   dibuat TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- pengaturan umum (profil apotek, dsb.)
+CREATE TABLE IF NOT EXISTS pengaturan (
+  kunci TEXT PRIMARY KEY,
+  nilai TEXT
+);
 -- modul penjualan (Claude)
 CREATE TABLE IF NOT EXISTS penjualan (
   id INTEGER PRIMARY KEY,
@@ -240,4 +245,12 @@ function log(penggunaId, aksi, rincian) {
   db.prepare('INSERT INTO log_aktivitas (pengguna_id, aksi, rincian) VALUES (?, ?, ?)').run(penggunaId, aksi, rincian ? JSON.stringify(rincian) : null);
 }
 
-module.exports = { db, transaksi, catatJurnal, log };
+function pengaturan(kunci, bawaan = '') {
+  const r = db.prepare('SELECT nilai FROM pengaturan WHERE kunci = ?').get(kunci);
+  return r && r.nilai != null ? r.nilai : bawaan;
+}
+function setelPengaturan(kunci, nilai) {
+  db.prepare('INSERT INTO pengaturan (kunci, nilai) VALUES (?, ?) ON CONFLICT(kunci) DO UPDATE SET nilai = excluded.nilai').run(kunci, nilai);
+}
+
+module.exports = { db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };

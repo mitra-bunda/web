@@ -4,6 +4,7 @@ const { halaman, halamanPolos } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
 const { hariIni, WAJIB_RESEP, simpanFoto, hapusFoto } = require('./produk');
+const { profil } = require('./pengaturan');
 
 const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d]/g, '')); return Number.isFinite(n) ? Math.trunc(n) : 0; };
 const tanggalSah = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(new Date(v)) ? v : null);
@@ -11,13 +12,6 @@ const AKUN_BAYAR = { tunai: '1-101', transfer: '1-102', qris: '1-102' };
 const LABEL_BAYAR = { tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS' };
 const jamWib = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 16);
 
-const PROFIL = {
-  nama: process.env.APOTEK_NAMA || 'Apotek Mitra Bunda',
-  alamat: process.env.APOTEK_ALAMAT || '',
-  telepon: process.env.APOTEK_TELEPON || '',
-  apoteker: process.env.APOTEK_APOTEKER || '',
-  sipa: process.env.APOTEK_SIPA || '',
-};
 
 function nomorBaru(tanggal) {
   const awal = `MB-${tanggal.replace(/-/g, '')}-`;
@@ -217,7 +211,8 @@ const terbilang = (n) => {
 function dokumen(req, res, sesi, id, jenis) {
   const p = ambil(id);
   if (!p) return res.alih('/admin/penjualan/riwayat');
-  const kop = `<header class="dok__kop"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(PROFIL.nama)}</b>${PROFIL.alamat ? `<span>${esc(PROFIL.alamat)}</span>` : ''}${PROFIL.telepon ? `<span>Telp. ${esc(PROFIL.telepon)}</span>` : ''}${PROFIL.apoteker ? `<span>Apoteker: ${esc(PROFIL.apoteker)}${PROFIL.sipa ? ` · SIPA ${esc(PROFIL.sipa)}` : ''}</span>` : ''}</div></header>`;
+  const PROFIL = profil();
+  const kop = `<header class="dok__kop"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(PROFIL.nama)}</b>${PROFIL.alamat ? `<span>${esc(PROFIL.alamat)}</span>` : ''}${PROFIL.telepon ? `<span>Telp. ${esc(PROFIL.telepon)}</span>` : ''}${PROFIL.apoteker ? `<span>Apoteker: ${esc(PROFIL.apoteker)}</span>` : ''}${PROFIL.sipa ? `<span>SIPA ${esc(PROFIL.sipa)}</span>` : ''}</div></header>`;
   const tabel = `<table class="dok__tabel"><thead><tr><th>Barang</th><th class="kanan">Jml</th><th class="kanan">Harga</th><th class="kanan">Jumlah</th></tr></thead><tbody>
     ${p.baris.map(b => `<tr><td>${esc(b.nama)}</td><td class="kanan">${b.jumlah} ${esc(b.satuan)}</td><td class="kanan">${rupiah(b.harga)}</td><td class="kanan">${rupiah(b.jumlah * b.harga)}</td></tr>`).join('')}
     </tbody><tfoot>
@@ -226,7 +221,9 @@ function dokumen(req, res, sesi, id, jenis) {
     ${p.cara === 'tunai' && jenis === 'nota' ? `<tr><td colspan="3" class="dok__label">Tunai</td><td class="kanan">${rupiah(p.dibayar)}</td></tr><tr><td colspan="3" class="dok__label">Kembalian</td><td class="kanan">${rupiah(p.dibayar - p.total)}</td></tr>` : ''}
     </tfoot></table>`;
   const catatanPajak = '<p class="dok__kecil">Harga sudah final. Penjual bukan Pengusaha Kena Pajak sehingga tidak memungut PPN.</p>';
-  const ttd = `<div class="dok__ttd"><span>${tgl(p.tanggal)}</span><span>Hormat kami,</span><span class="dok__garis">${esc(PROFIL.apoteker || PROFIL.nama)}</span></div>`;
+  const ttd = `<div class="dok__ttd"><span>Jakarta, ${tgl(p.tanggal)}</span><span>Hormat kami,</span>
+    <span class="dok__ttd-ruang">${PROFIL.ttd ? `<img src="/foto/${esc(PROFIL.ttd)}" alt="Tanda tangan ${esc(PROFIL.apoteker)}">` : ''}</span>
+    <span class="dok__ttd-nama">${esc(PROFIL.apoteker || PROFIL.nama)}</span><span class="dok__ttd-jabatan">${PROFIL.apoteker ? 'Apoteker Penanggung Jawab' : ''}</span></div>`;
   const judulJenis = { nota: 'Nota penjualan', invoice: 'Invoice', kuitansi: 'Kuitansi' }[jenis];
   let tubuh;
   if (jenis === 'kuitansi') {

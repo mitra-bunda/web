@@ -167,3 +167,5 @@ a.adm-kotak{text-decoration:none}
 .adm-stat small{color:var(--adm-teks-2)}
 .adm-stat small.naik{color:var(--warna-sukses)}
 .adm-stat small.turun{color:var(--warna-bahaya)}
+.pratinjau-ttd{width:180px;height:110px;background:#fff}
+.pratinjau-ttd img{object-fit:contain;padding:8px}

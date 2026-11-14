@@ -22,8 +22,9 @@ function cocokSandi(sandi, simpan) {
 function siapkanPemilik() {
   const ada = db.prepare('SELECT COUNT(*) n FROM pengguna').get().n;
   if (ada) return;
-  const email = process.env.ADMIN_EMAIL, sandi = process.env.ADMIN_PASSWORD;
-  if (!email || !sandi) { console.warn('Belum ada pengguna. Setel ADMIN_EMAIL dan ADMIN_PASSWORD lalu mulai ulang.'); return; }
+  // kolom `email` menyimpan nama pengguna login (boleh berupa email atau username biasa)
+  const email = (process.env.ADMIN_USERNAME || process.env.ADMIN_EMAIL || '').trim(), sandi = process.env.ADMIN_PASSWORD;
+  if (!email || !sandi) { console.warn('Belum ada pengguna. Setel ADMIN_USERNAME dan ADMIN_PASSWORD lalu mulai ulang.'); return; }
   if (sandi.length < 10) throw new Error('ADMIN_PASSWORD minimal 10 karakter.');
   db.prepare("INSERT INTO pengguna (nama, email, hash, peran) VALUES (?, ?, ?, 'pemilik')")
     .run(process.env.ADMIN_NAMA || 'Pemilik', email, hashSandi(sandi));
@@ -48,7 +49,7 @@ function masuk(email, sandi, ip) {
   const p = db.prepare('SELECT * FROM pengguna WHERE email = ? AND aktif = 1').get(String(email).trim());
   // tetap jalankan scrypt agar waktu respons sama saat email tidak terdaftar
   const ok = p ? cocokSandi(String(sandi), p.hash) : (cocokSandi('x', hashSandi('y')), false);
-  if (!ok) { catatGagal(kunci); return { galat: 'Email atau kata sandi salah.' }; }
+  if (!ok) { catatGagal(kunci); return { galat: 'Nama pengguna atau kata sandi salah.' }; }
   db.prepare('DELETE FROM percobaan_masuk WHERE kunci = ?').run(kunci);
   const id = crypto.randomBytes(32).toString('base64url');
   const csrf = crypto.randomBytes(24).toString('base64url');
