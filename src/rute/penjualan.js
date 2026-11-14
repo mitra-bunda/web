@@ -175,6 +175,20 @@ function rincian(req, res, sesi, id) {
   const rincianHpp = db.prepare(`SELECT pr.nama, b.no_batch, x.jumlah, x.hpp_satuan
     FROM penjualan_baris x JOIN produk pr ON pr.id = x.produk_id JOIN batch b ON b.id = x.batch_id
     WHERE x.penjualan_id = ? ORDER BY x.id`).all(id);
+  const terkait = db.prepare(`SELECT m.whatsapp, pm.bukti, pm.status FROM penjualan_member pm
+    JOIN member m ON m.id = pm.member_id WHERE pm.penjualan_id = ?`).get(id);
+  const akunMember = p.batal ? '' : terkait ? `
+    <section class="adm-panel"><h2 class="sub-judul">Akun Customer</h2><p>${esc(terkait.whatsapp)}</p>
+    ${terkait.bukti ? `<a class="tombol tombol--sekunder" href="/admin/penjualan/${id}/bukti-transfer" target="_blank" rel="noopener">Lihat Bukti Transfer</a>` : ''}
+    ${terkait.status === 'ditinjau' ? `<form method="post" action="/admin/penjualan/${id}/bukti-transfer" data-konfirmasi="Simpan hasil pemeriksaan bukti transfer?">
+    <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
+    <label class="medan"><span>Hasil Pemeriksaan Bukti</span><select name="status" required><option value="">Pilih Hasil</option><option value="diterima">Terima Bukti</option><option value="ditolak">Tolak Bukti</option></select></label>
+    <button class="tombol tombol--primer">Simpan Hasil</button></form>` : terkait.status ? `<p>Bukti ${esc(terkait.status)}.</p>` : ''}
+    </section>` : `<form class="adm-panel formulir" method="post" action="/admin/penjualan/${id}/member" data-konfirmasi="Tautkan transaksi ke akun Customer ini?">
+    <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
+    <h2 class="sub-judul">Tautkan Akun Customer</h2>
+    <label class="medan"><span>Nomor WhatsApp Terdaftar</span><input type="tel" name="whatsapp" maxlength="24" required></label>
+    <button class="tombol tombol--sekunder">Tautkan Transaksi</button></form>`;
   const isi = `
     <div class="adm-judul"><h1>Penjualan <span>${esc(p.nomor)}</span></h1><a class="tombol tombol--primer" href="/admin/penjualan">${ikon('plus')}Transaksi Baru</a></div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
@@ -198,6 +212,7 @@ function rincian(req, res, sesi, id) {
       </details>
       ${p.resep ? `<p class="petunjuk">Resep dr. ${esc(p.resep.dokter)} untuk ${esc(p.resep.pasien)}${p.resep.foto ? ` · <a href="/foto/${esc(p.resep.foto)}">Lihat Foto Resep</a>` : ''}</p>` : ''}
     </section>
+    ${akunMember}
     ${p.batal || p.tanggal !== hariIni() ? '' : `
     <form class="adm-panel formulir" method="post" action="/admin/penjualan/${p.id}/batal" data-konfirmasi="Batalkan transaksi ${esc(p.nomor)}? Stok dikembalikan dan jurnal dibalik.">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">

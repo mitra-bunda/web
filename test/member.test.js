@@ -117,3 +117,35 @@ test('admin mereset sandi, membuat draf sapaan Bapak, dan Customer mengganti san
   assert.equal((await login(sementara)).status, 401);
   assert.equal((await login(sandiBaru)).headers.get('location'), '/member/akun');
 });
+
+test('riwayat dan bukti transfer dibatasi ke Customer yang ditautkan', async () => {
+  const daftar = await ambilForm('/member/daftar');
+  const nomor = '081234567896';
+  const akun = await kirim('/member/daftar', daftar.cookie, {
+    _csrf: daftar.csrf, whatsapp: nomor, jenis_kelamin: 'perempuan', sandi, konfirmasi: sandi, setuju: 'ya',
+  });
+  const kuki = cookie(akun);
+  const id = db.prepare(`INSERT INTO penjualan (nomor,tanggal,waktu,subtotal,total,cara,dibayar)
+    VALUES ('NOTA-UJI-MEMBER','2026-11-14','10:00',25000,25000,'transfer',25000)`).run().lastInsertRowid;
+  const dashboard = async () => (await minta('/member/akun', { headers: { cookie: kuki } })).text();
+  const awal = await dashboard();
+  assert.doesNotMatch(awal, /NOTA-UJI-MEMBER/);
+  const unggah = async () => {
+    const data = new FormData();
+    data.set('_csrf', token(awal));
+    data.set('id', String(id));
+    data.set('bukti', new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yP6sAAAAASUVORK5CYII=', 'base64')]), 'uji.png');
+    return minta('/member/bukti', { method: 'POST', headers: { cookie: kuki }, body: data });
+  };
+  assert.equal((await unggah()).status, 404);
+  const admin = await masuk();
+  assert.equal((await kirim(`/admin/penjualan/${id}/member`, admin.kuki, { _csrf: admin.csrf, whatsapp: nomor })).status, 303);
+  assert.match(await dashboard(), /NOTA-UJI-MEMBER/);
+  assert.equal((await unggah()).status, 303);
+  const bukti = `/admin/penjualan/${id}/bukti-transfer`;
+  assert.equal((await minta(bukti, { headers: { cookie: kuki } })).headers.get('location'), '/admin/masuk');
+  assert.equal((await minta(bukti, { headers: { cookie: admin.kuki } })).headers.get('content-type'), 'image/png');
+  assert.equal((await kirim(bukti, admin.kuki, { _csrf: admin.csrf, status: 'diterima' })).status, 303);
+  assert.match(await dashboard(), /Bukti Diterima/);
+  assert.equal((await unggah()).status, 404);
+});

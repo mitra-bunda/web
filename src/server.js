@@ -45,6 +45,7 @@ r.post('/member/daftar', member.daftar);
 r.get('/member/masuk', member.formMasuk);
 r.post('/member/masuk', member.masuk);
 r.get('/member/akun', member.akun);
+r.post('/member/bukti', member.unggahBukti);
 r.post('/member/keluar', member.keluar);
 r.get('/member/kata-sandi', (req, res) => member.tampilGanti(req, res));
 r.post('/member/kata-sandi', member.simpanSandi);
@@ -96,6 +97,9 @@ r.get('/admin/penjualan/resep.csv', (req, res) => penjualan.resepCsv(req, res));
 r.get('/admin/penjualan/tutup', (req, res, sesi) => penjualan.tutup(req, res, sesi));
 r.post('/admin/penjualan/tutup', (req, res, sesi) => penjualan.simpanTutup(req, res, sesi));
 r.get('/admin/penjualan/:id', (req, res, sesi, p) => penjualan.rincian(req, res, sesi, Number(p.id)));
+r.post('/admin/penjualan/:id/member', (req, res, sesi, p) => member.tautkanPenjualan(req, res, sesi, Number(p.id)));
+r.get('/admin/penjualan/:id/bukti-transfer', (req, res, sesi, p) => member.lihatBukti(req, res, sesi, Number(p.id)));
+r.post('/admin/penjualan/:id/bukti-transfer', (req, res, sesi, p) => member.tinjauBukti(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan/:id/:jenis', (req, res, sesi, p) => (['nota', 'invoice', 'kuitansi'].includes(p.jenis) ? penjualan.dokumen(req, res, sesi, Number(p.id), p.jenis) : null));
 r.post('/admin/penjualan/:id/batal', (req, res, sesi, p) => penjualan.batal(req, res, sesi, Number(p.id)));
 
@@ -146,7 +150,7 @@ r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const PUBLIK = new Set(['/admin/masuk', '/']);
-const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/keluar', '/member/kata-sandi']);
+const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/bukti', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
   bantu(req, res);

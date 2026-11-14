@@ -313,6 +313,14 @@ CREATE TABLE IF NOT EXISTS batas_member (
   sampai INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS penjualan_member (
+  penjualan_id INTEGER PRIMARY KEY REFERENCES penjualan(id),
+  member_id INTEGER NOT NULL REFERENCES member(id),
+  bukti TEXT,
+  status TEXT CHECK (status IN ('ditinjau', 'diterima', 'ditolak'))
+);
+CREATE INDEX IF NOT EXISTS idx_penjualan_member ON penjualan_member(member_id, penjualan_id);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
