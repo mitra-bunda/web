@@ -6,6 +6,7 @@ const { ikon } = require('../views/ikon');
 const { bilangan, alokasi } = require('../biaya-pembelian');
 const { hariIni } = require('./produk');
 const harga = require('../harga');
+const { randomUUID } = require('node:crypto');
 
 const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d]/g, '')); return Number.isFinite(n) ? Math.trunc(n) : 0; };
 const tanggalSah = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(new Date(v)) ? v : null);
@@ -87,7 +88,7 @@ function formulir(res, sesi, d = {}, galat = '') {
       <div class="formulir__grid">
         <label class="medan"><span>Supplier</span><select name="pemasok_id"><option value="">Supplier Baru…</option>${pemasok.map(s => `<option value="${s.id}" data-tempo="${s.tempo_hari}"${Number(d.pemasok_id) === s.id ? ' selected' : ''}>${esc(s.nama)}</option>`).join('')}</select></label>
         <label class="medan" id="medan-pemasok-baru"><span>Nama Supplier Baru</span><input name="pemasok_baru" maxlength="80" value="${esc(d.pemasok_baru || '')}" placeholder="Contoh: PT Sehat Farma"></label>
-        <label class="medan"><span>No. Faktur</span><input name="no_faktur" required maxlength="40" value="${esc(d.no_faktur || '')}"></label>
+        <label class="medan"><span>No. Faktur Supplier (Opsional)</span><input name="no_faktur" maxlength="40" value="${esc(d.no_faktur || '')}"></label>
         <label class="medan"><span>Tanggal Faktur</span><input type="date" name="tanggal" required value="${esc(d.tanggal || hariIni())}"></label>
         <label class="medan"><span>Cara Bayar</span><select name="cara_bayar" id="cara-bayar">${Object.entries(LABEL_BAYAR).map(([k, t]) => `<option value="${k}"${(d.cara_bayar || 'utang') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="medan" id="medan-tempo"><span>Jatuh Tempo</span><input type="date" name="jatuh_tempo" value="${esc(d.jatuh_tempo || tambahHari(hariIni(), 30))}"></label>
@@ -129,7 +130,6 @@ function simpan(req, res, sesi) {
     const noFaktur = String(k.no_faktur || '').trim().slice(0, 40);
     const tanggal = tanggalSah(k.tanggal);
     const cara = AKUN_BAYAR[k.cara_bayar] ? k.cara_bayar : null;
-    if (!noFaktur) throw new Error('No. faktur wajib diisi.');
     if (!tanggal || tanggal > hariIni()) throw new Error('Tanggal faktur tidak valid atau melebihi hari ini.');
     if (!cara) throw new Error('Pilih cara bayar.');
     const jatuhTempo = cara === 'utang' ? tanggalSah(k.jatuh_tempo) : null;
@@ -186,7 +186,7 @@ function simpan(req, res, sesi) {
 
       const r = db.prepare(`INSERT INTO pembelian (pemasok_id, no_faktur, tanggal, total, cara_bayar, jatuh_tempo, terbayar, catatan, dibuat_oleh)
                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(pemasokId, noFaktur, tanggal, total, cara, jatuhTempo, cara === 'utang' ? 0 : total, String(k.catatan || '').slice(0, 200) || null, sesi.pengguna.id);
+        .run(pemasokId, noFaktur || `MB-${randomUUID()}`, tanggal, total, cara, jatuhTempo, cara === 'utang' ? 0 : total, String(k.catatan || '').slice(0, 200) || null, sesi.pengguna.id);
       const bid = Number(r.lastInsertRowid);
       const insBatch = db.prepare("INSERT INTO batch (produk_id, no_batch, kedaluwarsa, jumlah, harga_beli, sumber) VALUES (?, ?, ?, ?, ?, 'pembelian')");
       const insBaris = db.prepare('INSERT INTO pembelian_baris (pembelian_id, produk_id, batch_id, jumlah, harga, no_batch, kedaluwarsa) VALUES (?, ?, ?, ?, ?, ?, ?)');
