@@ -5,6 +5,7 @@ const { randomBytes } = require('node:crypto');
 const { siap, tutup, minta, masuk, form } = require('./bantu');
 const { db, transaksi, catatJurnal } = require('../src/db');
 const { dipesan } = require('../src/rute/pesanan');
+const { putus } = require('../src/rute/karantina');
 
 before(siap);
 after(tutup);
@@ -94,11 +95,22 @@ test('pembatalan kasir dua kali tidak menggandakan stok atau jurnal', async () =
     method: 'POST', body: form({ _csrf: csrf, alasan: 'Uji pembatalan ganda' }), headers: { cookie: kuki },
   });
   assert.equal((await batal()).status, 303);
-  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 3);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 1);
+  const q = db.prepare("SELECT * FROM karantina_retur WHERE sumber = 'penjualan' AND sumber_id = ?").get(id);
+  assert.equal(q.status, 'karantina');
+  assert.equal(q.jumlah, 2);
   const jumlahJurnal = db.prepare("SELECT COUNT(*) n FROM jurnal WHERE sumber = 'batal_penjualan' AND sumber_id = ?").get(id).n;
   assert.equal((await batal()).status, 303);
-  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 3);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 1);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM jurnal WHERE sumber = 'batal_penjualan' AND sumber_id = ?").get(id).n, jumlahJurnal);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM karantina_retur WHERE sumber = 'penjualan' AND sumber_id = ?").get(id).n, 1);
+  assert.throws(() => putus(q.id, 'lepas', 'Tidak ada pemeriksaan', { id: 1 }), /Status retur/);
+  assert.equal(putus(q.id, 'layak', 'Kondisi dan kemasan diperiksa', { id: 1 }), 'layak');
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 1);
+  assert.equal(putus(q.id, 'lepas', 'Disetujui untuk dijual kembali', { id: 1 }), 'dilepas');
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 3);
+  assert.throws(() => putus(q.id, 'lepas', 'Ulangi pelepasan', { id: 1 }), /Status retur/);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 3);
 });
 
 test('dua permintaan kasir bersamaan tidak menjual stok terakhir dua kali', async () => {
@@ -138,4 +150,20 @@ test('rollback SQLite memulihkan batch dan jurnal saat transaksi gagal', () => {
   assert.equal(db.prepare('SELECT jumlah FROM batch WHERE id = ?').get(batchId).jumlah, 2);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM jurnal').get().n, sebelum);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM jurnal WHERE sumber = 'uji_ai02'").get().n, 0);
+});
+
+test('barang retur tidak layak dimusnahkan tanpa mengembalikan stok', () => {
+  const produkId = Number(db.prepare(
+    "INSERT INTO produk (nama, harga_beli, harga_jual, golongan, konsinyasi) VALUES ('Uji Musnah AI02', 1000, 1500, 'bebas', 0)"
+  ).run().lastInsertRowid);
+  const batchId = Number(db.prepare(
+    "INSERT INTO batch (produk_id, kedaluwarsa, jumlah, harga_beli) VALUES (?, '2030-01-01', 0, 1000)"
+  ).run(produkId).lastInsertRowid);
+  const { catat } = require('../src/rute/karantina');
+  transaksi(() => catat('penjualan', 99999999, [{ batch_id: batchId, jumlah: 1 }], 'Kemasan rusak', 1));
+  const q = db.prepare("SELECT id FROM karantina_retur WHERE sumber = 'penjualan' AND sumber_id = 99999999").get();
+  assert.equal(putus(q.id, 'musnah', 'Rusak dan tidak layak dijual', { id: 1 }), 'musnah');
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE id = ?').get(batchId).jumlah, 0);
+  assert.throws(() => putus(q.id, 'layak', 'Coba aktifkan lagi', { id: 1 }), /Status retur/);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM karantina_riwayat WHERE karantina_id = ?').get(q.id).n, 2);
 });
