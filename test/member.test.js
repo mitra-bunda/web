@@ -180,9 +180,13 @@ test('riwayat dan bukti transfer dibatasi ke Customer yang ditautkan', async () 
   assert.match(await dashboard(), /Menunggu Verifikasi/);
   assert.equal((await kirim(bukti, admin.kuki, { _csrf: admin.csrf, status: 'diterima' })).status, 303);
   assert.match(await dashboard(), /Bukti Diterima/);
+  const invoiceTerverifikasi = await minta(invoice, { headers: { cookie: kuki } });
+  assert.equal(invoiceTerverifikasi.status, 200);
+  assert.match(await invoiceTerverifikasi.text(), /Pembayaran tercatat/);
   assert.doesNotMatch(await dashboard(), /Nominal &lt;tidak sesuai&gt;/);
   db.prepare('UPDATE penjualan SET batal = 1 WHERE id = ?').run(id);
   assert.equal((await minta(nota, { headers: { cookie: kuki } })).status, 404);
+  assert.equal((await minta(invoice, { headers: { cookie: kuki } })).status, 404);
   assert.equal((await unggah()).status, 404);
 });
 
