@@ -157,7 +157,7 @@ function simpan(req, res, sesi) {
     const ongkir = bilangan(k.ongkir, 'Ongkir');
     const bobot = item.map(x => x.jumlah * x.harga);
     const bruto = bobot.reduce((a, b) => a + b, 0);
-    if (!Number.isSafeInteger(bruto) || diskon > bruto) throw new Error('Nilai barang atau diskon faktur tidak valid.');
+    if (bobot.some(b => !Number.isSafeInteger(b)) || !Number.isSafeInteger(bruto) || diskon > bruto) throw new Error('Nilai barang atau diskon faktur tidak valid.');
     const potongan = alokasi(diskon, bobot);
     const neto = bobot.map((b, i) => b - potongan[i]);
     const manual = item.some(x => String(x.ppnInput ?? '').trim() !== '');
