@@ -292,6 +292,27 @@ CREATE TABLE IF NOT EXISTS koreksi_modal_awal (
   alasan TEXT NOT NULL,
   dibuat_oleh INTEGER NOT NULL REFERENCES pengguna(id)
 );
+-- Akun situs publik dan sesi Customer terpisah dari panel admin.
+CREATE TABLE IF NOT EXISTS member (
+  id INTEGER PRIMARY KEY,
+  whatsapp TEXT NOT NULL UNIQUE,
+  jenis_kelamin TEXT NOT NULL CHECK (jenis_kelamin IN ('laki-laki', 'perempuan')),
+  hash TEXT NOT NULL,
+  terdaftar INTEGER NOT NULL,
+  reset_sampai INTEGER
+);
+CREATE TABLE IF NOT EXISTS sesi_member (
+  id TEXT PRIMARY KEY,
+  member_id INTEGER NOT NULL REFERENCES member(id),
+  csrf TEXT NOT NULL,
+  kedaluwarsa INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS batas_member (
+  kunci TEXT PRIMARY KEY,
+  jumlah INTEGER NOT NULL,
+  sampai INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,

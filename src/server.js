@@ -13,6 +13,7 @@ const pengaturan = require('./rute/pengaturan');
 const konsinyasi = require('./rute/konsinyasi');
 const kontak = require('./rute/kontak');
 const situs = require('./rute/situs');
+const member = require('./rute/member');
 const sp = require('./rute/sp');
 const { halaman } = require('./views/tata-letak');
 
@@ -39,6 +40,17 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
 }
 
 r.get('/', (req, res) => situs.beranda(req, res));
+r.get('/member/daftar', member.formDaftar);
+r.post('/member/daftar', member.daftar);
+r.get('/member/masuk', member.formMasuk);
+r.post('/member/masuk', member.masuk);
+r.get('/member/akun', member.akun);
+r.post('/member/keluar', member.keluar);
+r.get('/member/kata-sandi', (req, res) => member.tampilGanti(req, res));
+r.post('/member/kata-sandi', member.simpanSandi);
+r.get('/admin/pengaturan/member', (req, res, sesi) => member.adminMember(req, res, sesi));
+r.post('/admin/pengaturan/member/reset', member.resetAdmin);
+r.get('/gambar/lokasi/:nama', (req, res, sesi, p) => situs.gambarLokasi(req, res, p.nama));
 r.get('/gambar/produk/:id', (req, res, sesi, p) => situs.gambar(req, res, Number(p.id)));
 r.get('/admin/masuk', (req, res, sesi) => (sesi ? res.alih('/admin') : halamanMasuk(res)));
 r.post('/admin/masuk', (req, res) => {
@@ -125,6 +137,7 @@ r.get('/admin/:modul', (req, res, sesi, p) => {
 });
 r.get('/admin/pengaturan', (req, res) => res.alih('/admin/pengaturan/apotek'));
 r.get('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.halamanProfil(req, res, sesi));
+r.post('/admin/pengaturan/apotek/foto-lokasi', pengaturan.simpanFotoLokasi);
 r.post('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.simpanProfil(req, res, sesi));
 r.get('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.halamanAkun(req, res, sesi));
 r.post('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.gantiSandi(req, res, sesi));
@@ -133,6 +146,7 @@ r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const PUBLIK = new Set(['/admin/masuk', '/']);
+const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
   bantu(req, res);
@@ -147,10 +161,11 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/sehat') return res.json({ ok: true });
 
     const cocok = r.cari(req.method, url.pathname);
-    if (!cocok) { res.html(halamanPolos({ judul: 'Tidak ditemukan', isi: '<main class="masuk-admin"><div class="adm-panel masuk-admin__kartu"><h1>Halaman Tidak Ditemukan</h1><a class="tombol tombol--primer" href="/admin">Ke Dashboard</a></div></main>' }), 404); return; }
+    if (!cocok) { res.html(halamanPolos({ judul: 'Tidak ditemukan', isi: '<main class="masuk-admin"><div class="adm-panel masuk-admin__kartu"><h1>Halaman Tidak Ditemukan</h1><a class="tombol tombol--primer" href="/">Kembali ke Beranda</a></div></main>' }), 404); return; }
 
-    const sesi = auth.ambilSesi(bacaCookie(req)[NAMA_KUKI]);
-    if (!PUBLIK.has(url.pathname) && !url.pathname.startsWith('/gambar/produk/') && !sesi) return res.alih('/admin/masuk');
+    const ruteMember = RUTE_MEMBER.has(url.pathname.replace(/\/$/, ''));
+    const sesi = ruteMember ? null : auth.ambilSesi(bacaCookie(req)[NAMA_KUKI]);
+    if (!ruteMember && !PUBLIK.has(url.pathname) && !url.pathname.startsWith('/gambar/produk/') && !url.pathname.startsWith('/gambar/lokasi/') && !sesi) return res.alih('/admin/masuk');
 
     if (req.method === 'POST') {
       const tipe = String(req.headers['content-type'] || '');

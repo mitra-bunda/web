@@ -1,0 +1,119 @@
+'use strict';
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { siap, tutup, minta, form, masuk } = require('./bantu');
+const { db } = require('../src/db');
+
+before(siap);
+after(tutup);
+
+const token = (html) => /name="_csrf" value="([^"]+)"/.exec(html)[1];
+const cookie = (res) => res.headers.getSetCookie()[0].split(';')[0];
+const sandi = 'kata-sandi-khusus-uji';
+
+async function ambilForm(jalur) {
+  const res = await minta(jalur);
+  assert.equal(res.status, 200);
+  return { cookie: cookie(res), csrf: token(await res.text()) };
+}
+
+function kirim(jalur, kuki, data) {
+  return minta(jalur, { method: 'POST', headers: { cookie: kuki }, body: form(data) });
+}
+
+test('registrasi, login dan logout member menggunakan akun dan sesi tersendiri', async () => {
+  const jalur = '/member/daftar';
+  const awal = await ambilForm(jalur);
+  const data = { _csrf: awal.csrf, whatsapp: '081234567890', jenis_kelamin: 'perempuan', sandi, konfirmasi: sandi, setuju: 'ya', peran: 'pemilik' };
+  assert.equal((await kirim(jalur, awal.cookie, { ...data, _csrf: '' })).status, 403);
+  assert.equal((await kirim(jalur, awal.cookie, { ...data, whatsapp: '1234' })).status, 400);
+  assert.equal((await kirim(jalur, awal.cookie, { ...data, konfirmasi: 'beda' })).status, 400);
+  assert.equal((await kirim(jalur, awal.cookie, { ...data, setuju: '' })).status, 400);
+  assert.equal((await kirim(jalur, awal.cookie, { ...data, jenis_kelamin: '' })).status, 400);
+
+  const hasil = await kirim(jalur, awal.cookie, data);
+  assert.equal(hasil.headers.get('location'), '/member/akun');
+  assert.match(hasil.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/);
+  const kuki = cookie(hasil);
+  const akun = await minta('/member/akun', { headers: { cookie: kuki } });
+  assert.equal(akun.status, 200);
+  assert.equal(akun.headers.get('cache-control'), 'no-store');
+  const html = await akun.text();
+  assert.match(html, /\+6281234567890/);
+  assert.match(html, /Selamat datang, Ibu/);
+  assert.match(db.prepare('SELECT hash FROM member').get().hash, /^scrypt\$/);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM pengguna').get().n, 1);
+  assert.equal((await minta('/admin', { headers: { cookie: kuki } })).headers.get('location'), '/admin/masuk');
+  assert.equal((await kirim(jalur, awal.cookie, { ...data, whatsapp: '+62 812-3456-7890' })).status, 409);
+
+  const keluar = '/member/keluar';
+  assert.equal((await kirim(keluar, kuki, { _csrf: 'salah' })).status, 403);
+  assert.equal((await kirim(keluar, kuki, { _csrf: token(html) })).headers.get('location'), '/');
+  assert.equal((await minta('/member/akun', { headers: { cookie: kuki } })).headers.get('location'), '/member/masuk');
+
+  const login = '/member/masuk';
+  const formulir = await ambilForm(login);
+  assert.equal((await kirim(login, formulir.cookie, { _csrf: formulir.csrf, whatsapp: '+6281234567890', sandi: 'salah' })).status, 401);
+  assert.equal((await kirim(login, formulir.cookie, { _csrf: formulir.csrf, whatsapp: '+6281234567890', sandi })).headers.get('location'), '/member/akun');
+  for (let i = 0; i < 5; i++) {
+    assert.equal((await kirim(login, formulir.cookie, { _csrf: formulir.csrf, whatsapp: '+6281234567890', sandi: 'salah' })).status, 401);
+  }
+  assert.equal((await kirim(login, formulir.cookie, { _csrf: formulir.csrf, whatsapp: '+6281234567890', sandi })).status, 429);
+});
+
+test('foto lokasi dipublikasikan lewat admin dan hanya foto aktif tersedia untuk publik', async () => {
+  const jalur = '/admin/pengaturan/apotek/foto-lokasi';
+  const admin = await masuk();
+  const data = new FormData();
+  data.append('_csrf', admin.csrf);
+  data.append('kamera', new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yP6sAAAAASUVORK5CYII=', 'base64')], { type: 'image/png' }), 'uji.png');
+  assert.equal((await minta(jalur, { method: 'POST', body: data })).headers.get('location'), '/admin/masuk');
+
+  const simpan = () => minta(jalur, { method: 'POST', body: data, headers: { cookie: admin.kuki } });
+  const fotoPublik = async () => /src="(\/gambar\/lokasi\/[^"]+)"/.exec(await (await minta('/')).text())?.[1];
+  assert.equal(await fotoPublik(), undefined);
+  assert.equal((await simpan()).status, 303);
+  const foto = await fotoPublik();
+  assert.ok(foto);
+  assert.equal((await minta(foto)).headers.get('content-type'), 'image/png');
+  assert.equal((await simpan()).status, 303);
+  assert.notEqual(await fotoPublik(), foto);
+  assert.equal((await minta(foto)).status, 404);
+});
+
+test('admin mereset sandi, membuat draf sapaan Bapak, dan Customer mengganti sandi sementara', async () => {
+  const daftar = await ambilForm('/member/daftar');
+  const nomor = '081234567893';
+  const akun = await kirim('/member/daftar', daftar.cookie, {
+    _csrf: daftar.csrf, whatsapp: nomor, jenis_kelamin: 'laki-laki', sandi, konfirmasi: sandi, setuju: 'ya',
+  });
+  const kukiAwal = cookie(akun);
+  const admin = await masuk();
+  const reset = '/admin/pengaturan/member/reset';
+  assert.equal((await kirim(reset, kukiAwal, { whatsapp: nomor })).headers.get('location'), '/admin/masuk');
+  assert.equal((await kirim(reset, admin.kuki, { whatsapp: nomor })).status, 403);
+  const hasil = await kirim(reset, admin.kuki, { _csrf: admin.csrf, whatsapp: nomor });
+  assert.equal(hasil.status, 200);
+  assert.equal(hasil.headers.get('cache-control'), 'no-store');
+  const draf = new URL(/href="(https:\/\/wa\.me\/6281234567893\?text=[^"]+)"/.exec(await hasil.text())[1]);
+  const pesan = draf.searchParams.get('text');
+  assert.match(pesan, /^Yth\. Bapak,/);
+  assert.match(pesan, /berlaku 30 menit/);
+  const sementara = /\*([A-Za-z0-9_-]+)\*/.exec(pesan)[1];
+  assert.notEqual(db.prepare('SELECT hash FROM member WHERE whatsapp = ?').get('+6281234567893').hash, sementara);
+  assert.equal((await minta('/member/akun', { headers: { cookie: kukiAwal } })).headers.get('location'), '/member/masuk');
+
+  const formLogin = await ambilForm('/member/masuk');
+  const login = (kataSandi) => kirim('/member/masuk', formLogin.cookie, { _csrf: formLogin.csrf, whatsapp: nomor, sandi: kataSandi });
+  assert.equal((await login(sandi)).status, 401);
+  const akses = await login(sementara);
+  assert.equal(akses.headers.get('location'), '/member/kata-sandi');
+  const kuki = cookie(akses);
+  const ganti = '/member/kata-sandi';
+  const html = await (await minta(ganti, { headers: { cookie: kuki } })).text();
+  assert.equal((await minta('/member/akun', { headers: { cookie: kuki } })).headers.get('location'), ganti);
+  const sandiBaru = 'kata-sandi-pengganti-uji';
+  assert.equal((await kirim(ganti, kuki, { _csrf: token(html), sandi: sandiBaru, konfirmasi: sandiBaru })).headers.get('location'), '/member/akun');
+  assert.equal((await login(sementara)).status, 401);
+  assert.equal((await login(sandiBaru)).headers.get('location'), '/member/akun');
+});
