@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
 const { siap, tutup, minta, masuk } = require('./bantu');
 const { db } = require('../src/db');
+const { dipesan } = require('../src/rute/pesanan');
 
 before(siap);
 after(tutup);
@@ -16,7 +17,7 @@ test('kasir tidak menjual stok yang dicadangkan pesanan Customer', async () => {
   db.prepare("INSERT INTO batch (produk_id, kedaluwarsa, jumlah, harga_beli) VALUES (?, '2030-01-01', 3, 1000)").run(produkId);
   const memberId = Number(db.prepare(
     "INSERT INTO member (whatsapp, jenis_kelamin, hash, terdaftar) VALUES (?, 'perempuan', 'hash-uji', ?)"
-  ).run('628' + randomBytes(6).toString('hex').replace(/[a-f]/g, '1').slice(0, 10), Date.now()).lastInsertRowid);
+  ).run('628' + Array.from(randomBytes(10), n => String(n % 10)).join(''), Date.now()).lastInsertRowid);
   db.prepare(`INSERT INTO pesanan_ambil (token, member_id, produk_id, jumlah, dibuat, status, batas_bayar, harga)
     VALUES (?, ?, ?, 2, ?, 'bayar', ?, 1500)`)
     .run(randomBytes(24).toString('hex'), memberId, produkId, Date.now(), Date.now() + 3600000);
@@ -56,4 +57,20 @@ test('batch kedaluwarsa tidak dihitung sebagai stok jual dan tidak dikurangi', a
   assert.equal(hasil.status, 422);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM penjualan').get().n, sebelum);
   assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 10);
+});
+
+test('reservasi kedaluwarsa tidak mengunci stok, status periksa tetap mengunci', () => {
+  const produkId = Number(db.prepare(
+    "INSERT INTO produk (nama, harga_beli, harga_jual, golongan, konsinyasi) VALUES ('Uji Status Reservasi AI02', 1000, 1500, 'non_obat', 0)"
+  ).run().lastInsertRowid);
+  const memberId = Number(db.prepare(
+    "INSERT INTO member (whatsapp, jenis_kelamin, hash, terdaftar) VALUES (?, 'perempuan', 'hash-uji', ?)"
+  ).run('628' + Array.from(randomBytes(10), n => String(n % 10)).join(''), Date.now()).lastInsertRowid);
+  const buat = db.prepare(`INSERT INTO pesanan_ambil
+    (token, member_id, produk_id, jumlah, dibuat, status, batas_bayar, harga)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 1500)`);
+  buat.run(randomBytes(24).toString('hex'), memberId, produkId, 4, Date.now(), 'bayar', Date.now() - 1000);
+  assert.equal(dipesan(produkId), 0);
+  buat.run(randomBytes(24).toString('hex'), memberId, produkId, 2, Date.now(), 'periksa', Date.now() - 1000);
+  assert.equal(dipesan(produkId), 2);
 });
