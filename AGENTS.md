@@ -27,6 +27,15 @@ Sistem internal Apotek Mitra Bunda. Tahap 1 hanya panel admin (login sebagai adm
 19. Analisis margin per produk dan per kategori.
 20. Laporan dead stock (tidak terjual 60–90 hari).
 21. Cadangan database otomatis harian ke Google Drive (kredensial lewat variabel lingkungan).
+22. Status pajak: apotek orang pribadi non-PKP. Tidak menerbitkan faktur pajak dan tidak memungut PPN; semua dokumen keluar berupa nota/invoice tanpa PPN. ("Faktur" di modul Pembelian = faktur dari pemasok.)
+23. Dokumen otomatis (cetak/PDF dengan kop dan logo apotek):
+    - Penjualan: nota kasir, invoice (otomatis + manual), kuitansi (termasuk cicilan), etiket obat (biru/putih), salinan resep, surat jalan/tanda terima.
+    - Pembelian & persediaan: surat pesanan (SP) reguler serta SP prekursor/OOT dari saran pesanan ulang, kartu stok per produk per batch, berita acara stok opname, berita acara pemusnahan, nota retur ke pemasok.
+    - Konsinyasi: tanda terima titipan, laporan penjualan + bukti setoran ke agen, nota retur titipan.
+    - Keuangan: bukti kas masuk/keluar, buku kas harian, laporan tutup kasir, neraca, laba rugi, CALK (SAK EMKM).
+    - Pajak: rekap peredaran bruto bulanan + perkiraan PPh final dan pengingat setor, bahan SPT Tahunan (peredaran bruto per bulan, harta & utang akhir tahun).
+    - Kepatuhan: buku register resep, laporan pemakaian prekursor/OOT per periode.
+    Prioritas: nota/invoice, kuitansi, SP, kartu stok, laporan keuangan + CALK, rekap PPh final.
 Ditunda: kirim nota lewat WhatsApp (nomor pembeli umumnya tidak diketahui), akun kasir terpisah dengan hak akses terbatas, data pelanggan/member.
 
 ## Stack
