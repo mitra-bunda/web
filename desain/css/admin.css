@@ -238,4 +238,4 @@
   .transaksi li{grid-template-columns:auto 1fr}
   .transaksi strong{grid-column:2}
 }
-@media (max-width:359px){.adm-merek-hp span{display:none}}
+@media (max-width:359px){.adm-merek-hp{flex:none}.adm-merek-hp span{display:none}}
