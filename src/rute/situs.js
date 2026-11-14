@@ -57,7 +57,7 @@ function beranda(req, res) {
 <main id="isi">
 <section class="s-hero s-hero--member" aria-labelledby="judul-hero">
   <div class="s-wadah"><div class="s-banner">
-    <figure class="s-banner__foto"><span class="s-banner__lingkar" aria-hidden="true"></span><img src="/aset/img/hero-member.webp" alt="Keluarga bahagia: ayah, bunda, dan anak" width="428" height="330" fetchpriority="high"></figure>
+    <figure class="s-banner__foto"><span class="s-banner__lingkar" aria-hidden="true"></span><img src="/aset/img/hero-member.webp" alt="Keluarga bahagia: ayah, bunda, dan anak" width="1284" height="990" fetchpriority="high"></figure>
     <div class="s-banner__teks">
       <span class="s-chip-hero">Member ${esc(P.nama)}</span>
       <h1 id="judul-hero">Jadi Member, Banyak Keuntungannya!</h1>
