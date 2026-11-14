@@ -523,3 +523,4 @@ if (!db.prepare('SELECT 1 FROM layanan LIMIT 1').get()) {
    ['Tebus Resep Dokter', 'Resep disiapkan dan diperiksa langsung oleh apoteker penanggung jawab.', null, 'resep'],
   ].forEach((x, i) => ins.run(...x, i + 1));
 }
+if (!db.prepare("SELECT 1 FROM pragma_table_info('produk') WHERE name = 'oot'").get()) db.exec('ALTER TABLE produk ADD COLUMN oot INTEGER NOT NULL DEFAULT 0');

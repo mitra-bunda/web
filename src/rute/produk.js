@@ -54,7 +54,7 @@ function status(p) {
     if (sisa < 0) tanda.push(['habis', 'Ada Batch Kedaluwarsa']);
     else if (sisa <= HARI_ED) tanda.push(['ed', `ED ${sisa} Hari Lagi`]);
   }
-  if (WAJIB_RESEP.has(p.golongan)) tanda.push(['keras', 'Wajib Resep']);
+  if (WAJIB_RESEP.has(p.golongan)) tanda.push(['keras', p.oot ? 'OOT, Wajib Resep' : 'Wajib Resep']);
   if (p.konsinyasi) tanda.push(['titip', 'Titipan']);
   return tanda;
 }
@@ -167,6 +167,7 @@ function formulir(res, sesi, p, galat) {
             <p class="medan petunjuk" id="h-rincian" aria-live="polite"></p>
           </div>
         </fieldset>
+        <label class="medan medan--centang"><input type="checkbox" name="oot" value="1"${p.oot ? ' checked' : ''}><span>Obat-Obat Tertentu (OOT), hanya untuk Obat Keras</span></label>
         <label class="medan medan--centang"><input type="checkbox" name="konsinyasi" value="1"${p.konsinyasi ? ' checked' : ''}><span>Barang Titipan Agent (Konsinyasi)</span></label>
         <label class="medan medan--centang"><input type="checkbox" name="tampil" value="1"${p.tampil === undefined || Number(p.tampil) ? ' checked' : ''}><span>Tampilkan di Situs (obat keras/prekursor tidak pernah ditampilkan)</span></label>
       </div>
@@ -198,6 +199,7 @@ function bacaIsian(k) {
     harga_otomatis: k.harga_otomatis === '1' ? 1 : 0,
     konsinyasi: k.konsinyasi === '1' ? 1 : 0,
     golongan: GOLONGAN[k.golongan] ? k.golongan : 'bebas',
+    oot: k.oot === '1' && k.golongan === 'keras' ? 1 : 0,
     bentuk: BENTUK[k.bentuk] ? k.bentuk : 'tablet',
     tampil: k.tampil === '1' ? 1 : 0,
   };
@@ -221,6 +223,7 @@ function simpanBaru(req, res, sesi) {
       const r = db.prepare(`INSERT INTO produk (kode, nama, kategori_id, satuan, harga_beli, harga_jual, stok_minimum, foto, konsinyasi, golongan, bentuk, tampil, margin, harga_otomatis)
                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(d.kode, d.nama, d.kategori_id, d.satuan, d.harga_beli, d.harga_jual, d.stok_minimum, foto, d.konsinyasi, d.golongan, d.bentuk, d.tampil, d.margin, d.harga_otomatis);
       const pid = Number(r.lastInsertRowid);
+      db.prepare('UPDATE produk SET oot = ? WHERE id = ?').run(d.oot, pid);
       if (stok > 0) {
         db.prepare("INSERT INTO batch (produk_id, no_batch, kedaluwarsa, jumlah, harga_beli, sumber) VALUES (?, ?, ?, ?, ?, 'awal')")
           .run(pid, String(kolom.no_batch || '').trim() || null, ed, stok, d.harga_beli);
@@ -251,6 +254,7 @@ function ubah(req, res, sesi, id) {
     foto = simpanFoto(berkas.foto);
     db.prepare(`UPDATE produk SET kode=?, nama=?, kategori_id=?, satuan=?, harga_beli=?, harga_jual=?, stok_minimum=?, konsinyasi=?, golongan=?, bentuk=?, tampil=?, margin=?, harga_otomatis=?, foto=COALESCE(?, foto) WHERE id=?`)
       .run(d.kode, d.nama, d.kategori_id, d.satuan, d.harga_beli, d.harga_jual, d.stok_minimum, d.konsinyasi, d.golongan, d.bentuk, d.tampil, d.margin, d.harga_otomatis, foto, id);
+    db.prepare('UPDATE produk SET oot = ? WHERE id = ?').run(d.oot, id);
     if (foto) hapusFoto(lama.foto);
     log(sesi.pengguna.id, 'produk.ubah', { id });
     res.alih(`/admin/produk?pesan=${encodeURIComponent(`Perubahan ${d.nama} tersimpan.`)}`);

@@ -61,3 +61,15 @@ test('kuitansi cicilan, laporan prekursor, dan bahan SPT tersedia', async () => 
   const spt = await ambil('/admin/akuntansi/spt?tahun=2026', kuki);
   assert.strictEqual(spt.status, 200); assert.match(await spt.text(), /Jumlah peredaran bruto setahun/);
 });
+
+test('penanda OOT hanya untuk obat keras dan muncul di laporan OOT', async () => {
+  const { kuki, csrf } = await masuk();
+  const kirimProduk = (nama, golongan) => minta('/admin/produk/baru', { method: 'POST', headers: { cookie: kuki },
+    body: new URLSearchParams({ _csrf: csrf, nama, golongan, oot: '1', satuan: 'strip', harga_beli: '1000', harga_jual: '2000', stok_awal: '5', kedaluwarsa: '2030-01-01' }) });
+  assert.strictEqual((await kirimProduk('Tramadol Uji', 'keras')).status, 303);
+  assert.strictEqual((await kirimProduk('Vitamin Bukan OOT', 'bebas')).status, 303);
+  assert.strictEqual(db.prepare("SELECT oot FROM produk WHERE nama = 'Tramadol Uji'").get().oot, 1);
+  assert.strictEqual(db.prepare("SELECT oot FROM produk WHERE nama = 'Vitamin Bukan OOT'").get().oot, 0);
+  const h = await (await ambil('/admin/penjualan/kepatuhan?golongan=oot&awal=2020-01-01', kuki)).text();
+  assert.match(h, /Obat-Obat Tertentu/); assert.match(h, /Tramadol Uji/); assert.doesNotMatch(h, /Vitamin Bukan OOT/);
+});

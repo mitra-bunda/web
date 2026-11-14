@@ -7,7 +7,9 @@ const { esc, tgl } = require('../views/util');
 const { hariIni } = require('./produk');
 const { csv } = require('./laporan-keuangan');
 
-const GOL = { prekursor: 'Prekursor', keras: 'Obat Keras' };
+const GOL = { prekursor: 'Prekursor', oot: 'Obat-Obat Tertentu (OOT)', keras: 'Obat Keras' };
+const SYARAT = (gol) => (gol === 'oot' ? 'p.oot = 1' : 'p.golongan = ?');
+const NILAI = (gol) => (gol === 'oot' ? [] : [gol]);
 const MUTASI = `
   SELECT pb.produk_id, p.tanggal t, 'masuk' jenis, pb.jumlah n FROM pembelian_baris pb JOIN pembelian p ON p.id = pb.pembelian_id
   UNION ALL SELECT x.produk_id, t.tanggal, 'masuk', x.jumlah FROM titipan_terima_baris x JOIN titipan_terima t ON t.id = x.terima_id
@@ -33,12 +35,12 @@ function data({ awal, akhir, gol }) {
       COALESCE((SELECT SUM(n) FROM m WHERE m.produk_id = p.id AND m.t BETWEEN ? AND ? AND m.jenis = 'masuk'), 0) masuk,
       COALESCE((SELECT -SUM(n) FROM m WHERE m.produk_id = p.id AND m.t BETWEEN ? AND ? AND m.jenis = 'jual'), 0) jual,
       COALESCE((SELECT -SUM(n) FROM m WHERE m.produk_id = p.id AND m.t BETWEEN ? AND ? AND m.jenis = 'lain'), 0) lain
-    FROM produk p WHERE p.golongan = ? ORDER BY p.nama`).all(akhir, awal, awal, akhir, awal, akhir, awal, akhir, gol)
+    FROM produk p WHERE ${SYARAT(gol)} ORDER BY p.nama`).all(akhir, awal, awal, akhir, awal, akhir, awal, akhir, ...NILAI(gol))
     .map(r => ({ ...r, awal: r.kini - r.sejak_awal, akhir: r.kini - r.setelah_akhir }))
     .filter(r => r.awal || r.akhir || r.masuk || r.jual || r.lain);
   const rinci = db.prepare(`SELECT p.tanggal, p.nomor, pr.nama, SUM(pb.jumlah) jumlah, pr.satuan, r.dokter, r.pasien
     FROM penjualan p JOIN penjualan_baris pb ON pb.penjualan_id = p.id JOIN produk pr ON pr.id = pb.produk_id LEFT JOIN resep r ON r.penjualan_id = p.id
-    WHERE p.batal = 0 AND pr.golongan = ? AND p.tanggal BETWEEN ? AND ? GROUP BY p.id, pr.id ORDER BY p.tanggal, p.id`).all(gol, awal, akhir);
+    WHERE p.batal = 0 AND ${SYARAT(gol).replace('p.', 'pr.')} AND p.tanggal BETWEEN ? AND ? GROUP BY p.id, pr.id ORDER BY p.tanggal, p.id`).all(...NILAI(gol), awal, akhir);
   return { ringkas, rinci };
 }
 
@@ -47,7 +49,7 @@ function laporan(req, res, sesi) {
   const q = `awal=${p.awal}&amp;akhir=${p.akhir}&amp;golongan=${p.gol}`;
   const isi = `
     <div class="adm-judul"><h1>Laporan Pemakaian ${GOL[p.gol]}</h1><a class="tombol tombol--sekunder" href="/admin/penjualan/kepatuhan.csv?${q}">Ekspor Excel</a></div>
-    <nav class="tab" aria-label="Penjualan"><a href="/admin/penjualan/riwayat">Transaksi</a><a href="/admin/penjualan/resep">Buku Resep</a><a href="/admin/penjualan/kepatuhan" aria-current="page">Prekursor dan Obat Keras</a><a href="/admin/invoice">Invoice Manual</a></nav>
+    <nav class="tab" aria-label="Penjualan"><a href="/admin/penjualan/riwayat">Transaksi</a><a href="/admin/penjualan/resep">Buku Resep</a><a href="/admin/penjualan/kepatuhan" aria-current="page">Prekursor, OOT, dan Obat Keras</a><a href="/admin/invoice">Invoice Manual</a></nav>
     <form method="get" class="adm-panel formulir"><div class="baris-2">
       <label class="medan"><span>Dari</span><input type="date" name="awal" value="${p.awal}"></label>
       <label class="medan"><span>Sampai</span><input type="date" name="akhir" value="${p.akhir}"></label></div>
