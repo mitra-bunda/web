@@ -15,21 +15,6 @@
   --adm-isi-progres:var(--mb-biru-muda);
   --adm-bayangan:0 24px 60px rgba(11,61,145,.14);
 }
-[data-tema="gelap"]{
-  --adm-latar:#0A1530;
-  --adm-bingkai:#14203F;
-  --adm-panel:#1B2A4D;
-  --adm-panel-2:#22345C;
-  --adm-garis:#26375E;
-  --adm-teks:#EEF2FA;
-  --adm-teks-2:#A3B0C8;
-  --adm-aktif:linear-gradient(90deg,#3A2550,rgba(58,37,80,0));
-  --adm-aktif-teks:#FFFFFF;
-  --adm-aktif-ikon:var(--mb-pink);
-  --adm-isi-progres:#2B3F6B;
-  --adm-bayangan:0 24px 60px rgba(0,0,0,.45);
-}
-
 .adm-body{margin:0;min-height:100vh;min-height:100dvh;background:var(--adm-latar);color:var(--adm-teks);font-family:var(--font);font-size:var(--fs-isi);line-height:var(--lh);overflow-wrap:break-word}
 .adm-body h1,.adm-body h2,.adm-body h3{color:var(--adm-teks)}
 
