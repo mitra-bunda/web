@@ -290,7 +290,6 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
 
 
 test('unggah bukti pesanan menolak akses Customer lain dan CSRF yang salah', async () => {
-  const daftar = await ambilForm('/member/daftar');
   const registrasi = async (whatsapp) => {
     const f = await ambilForm('/member/daftar');
     const hasil = await kirim('/member/daftar', f.cookie, {
