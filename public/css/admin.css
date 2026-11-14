@@ -244,3 +244,19 @@
 @media (prefers-reduced-motion:reduce){
   .adm,.adm-body *, .adm-body *::before,.adm-body *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* AI-04: elemen data padat tetap dapat diakses tanpa overflow halaman. */
+.adm-isi :is(.tabel-wrap,.table-wrap,.table-responsive){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
+.adm-isi table{border-collapse:collapse}
+.adm-isi table :is(th,td){vertical-align:top}
+.adm-isi table th{font-weight:700;text-align:start}
+.adm-isi :is(input,select,textarea){font:inherit;min-height:44px}
+.adm-isi textarea{min-height:96px;resize:vertical}
+.adm-isi :is(input,select,textarea)[aria-invalid="true"]{border-color:var(--mb-pink-tua);outline-color:var(--mb-pink-tua)}
+.adm-isi :is(.pesan-error,.error,.galat){overflow-wrap:anywhere}
+.adm-isi :is(.tombol,button){touch-action:manipulation}
+.adm-isi :is(.tombol,button):disabled{cursor:not-allowed;opacity:.58}
+.adm-isi :is(.tombol,button):focus-visible{outline:3px solid var(--mb-navy);outline-offset:3px}
+.adm-isi :is(.grafik,.chart,canvas,svg){max-width:100%}
+.adm-isi :is(.grafik,.chart){min-width:0}
+@media(max-width:767px){.adm-isi :is(.tabel-wrap,.table-wrap,.table-responsive){margin-inline:-4px;padding-inline:4px}}
