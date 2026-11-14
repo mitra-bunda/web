@@ -40,3 +40,13 @@
 
 .pesanan-badge { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; padding-inline: 5px; border-radius: 999px; background: #C8135F; color: #fff; font-size: .75rem; font-weight: 700; line-height: 1; }
 .m-navigasi a { gap: 6px; }
+
+/* Kebijakan Privasi */
+.m-panel.kp { max-width: 820px; line-height: 1.7; }
+.kp h2 { margin: 32px 0 8px; font-size: clamp(1.15rem, 3vw, 1.35rem); color: var(--mb-navy); scroll-margin-top: 90px; }
+.kp p, .kp li { color: var(--warna-teks); overflow-wrap: anywhere; }
+.kp ul, .kp ol { padding-left: 1.25rem; display: grid; gap: 6px; }
+.kp-berlaku { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px; background: var(--mb-biru-muda); color: var(--mb-navy); font-weight: 700; font-size: .875rem; }
+.kp-daftar { margin-top: 20px; padding: 16px 20px; border-radius: 16px; background: var(--mb-biru-muda); }
+.kp-daftar ol { margin: 8px 0 0; }
+.kp-daftar a { display: inline-flex; align-items: center; min-height: 36px; }

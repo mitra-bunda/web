@@ -16,7 +16,7 @@ function menu({ kini, wa, tindakan }) {
 ${grup('Belanja', [['/#produk', 'Katalog Produk'], ['/member/pesanan#ajukan', 'Pesan untuk Diambil']], kini === '/member/pesanan')}
 ${grup('Transaksi', [['/member/pesanan', 'Pesanan dan Pembayaran', tindakan], ['/member/akun#transaksi', 'Riwayat Belanja dan Nota']], true)}
 ${grup('Kesehatan', [[tautanWa(wa, 'Halo Apotek Mitra Bunda, saya ingin menebus resep dokter. Boleh saya kirim foto resepnya?'), 'Tebus Resep'], ['/#layanan', 'Layanan Cek Kesehatan'], [tautanWa(wa, 'Halo Apotek Mitra Bunda, saya ingin berkonsultasi dengan apoteker.'), 'Konsultasi Apoteker']])}
-${grup('Bantuan', [[tautanWa(wa, 'Halo Apotek Mitra Bunda, saya membutuhkan bantuan.'), 'Chat dengan Apotek'], ['/#lokasi', 'Lokasi dan Jam Buka']])}
+${grup('Bantuan', [[tautanWa(wa, 'Halo Apotek Mitra Bunda, saya membutuhkan bantuan.'), 'Chat dengan Apotek'], ['/#lokasi', 'Lokasi dan Jam Buka'], ['/kebijakan-privasi', 'Kebijakan Privasi']])}
 <a class="md-utama" href="/member/akun#profil">${ikon('gear')}Akun</a>`;
 }
 

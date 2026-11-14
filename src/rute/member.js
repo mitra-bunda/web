@@ -73,7 +73,7 @@ ${daftar ? `<label>Jenis Kelamin<select name="jenis_kelamin" required>
 ${daftar ? `<p class="m-petunjuk" id="petunjuk-sandi">Gunakan minimal 12 karakter.</p>
 <label>Konfirmasi Kata Sandi<input type="password" name="konfirmasi" autocomplete="new-password" required minlength="12" maxlength="128"></label>` : ''}
 <button class="m-tampil-sandi" type="button" aria-pressed="false" hidden>Tampilkan Kata Sandi</button>
-${daftar ? `<label class="m-setuju"><input type="checkbox" name="setuju" value="ya" required ${nilai.setuju === 'ya' ? 'checked' : ''}><span>Saya setuju Apotek Mitra Bunda menyimpan nomor WhatsApp dan jenis kelamin untuk mengelola akun dan menyesuaikan sapaan.</span></label>` : ''}
+${daftar ? `<label class="m-setuju"><input type="checkbox" name="setuju" value="ya" required ${nilai.setuju === 'ya' ? 'checked' : ''}><span>Saya setuju Apotek Mitra Bunda menyimpan nomor WhatsApp dan jenis kelamin untuk mengelola akun dan menyesuaikan sapaan, sesuai <a href="/kebijakan-privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>.</span></label>` : ''}
 <button class="s-tombol s-tombol--primer" type="submit">${daftar ? 'Buat Akun Member' : 'Masuk'}</button>
 </form>
 ${!daftar && bantuan ? `<p class="m-pembuka"><a href="https://wa.me/${bantuan.slice(1)}?text=${encodeURIComponent('Selamat pagi/siang, Admin Apotek Mitra Bunda. Saya ingin meminta bantuan pengaturan ulang kata sandi akun member. Saya menghubungi melalui nomor WhatsApp yang terdaftar. Terima kasih.')}" target="_blank" rel="noopener noreferrer">Lupa Kata Sandi? Hubungi Admin</a></p>` : ''}

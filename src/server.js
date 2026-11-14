@@ -53,6 +53,7 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
 }
 
 r.get('/', (req, res) => situs.beranda(req, res));
+r.get('/kebijakan-privasi', (req, res) => require('./rute/privasi').halaman(req, res));
 r.get('/member/daftar', member.formDaftar);
 r.post('/member/daftar', member.daftar);
 r.get('/member/masuk', member.formMasuk);
@@ -214,7 +215,7 @@ r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const TANPA_UJI = ['/admin/uji', '/admin/keluar', '/admin/pengaturan/akun', '/admin/pengaturan/cadangan'];
-const PUBLIK = new Set(['/admin/masuk', '/']);
+const PUBLIK = new Set(['/admin/masuk', '/', '/kebijakan-privasi']);
 const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
