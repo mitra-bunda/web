@@ -12,7 +12,7 @@ function produk(nama, { golongan = 'bebas', konsinyasi = 0, beli = 1000, jual = 
   return id;
 }
 async function jual(kuki, csrf, item, extra = {}) {
-  const b = new URLSearchParams({ _csrf: csrf, cara: 'tunai', diskon: '0', ...extra });
+  const b = new URLSearchParams({ _csrf: csrf, cara: 'tunai', diskon: '0', pelanggan: 'Pelanggan Umum', ...extra });
   for (const [id, n] of item) { b.append('produk_id[]', String(id)); b.append('jumlah[]', String(n)); }
   return minta('/admin/penjualan', { method: 'POST', body: b, headers: { cookie: kuki } });
 }
@@ -35,6 +35,15 @@ test('FEFO, HPP per batch, diskon, kembalian, jurnal seimbang', async () => {
     const t = await (await minta(`/admin/penjualan/${p.id}/${j}`, { headers: { cookie: kuki } })).text();
     assert.match(t, /Rp11\.000/); assert.match(t, /tidak memungut PPN|rupiah/);
   }
+});
+test('Customer wajib pada penjualan dan transaksi ditolak tanpa identitas', async () => {
+  const { kuki, csrf } = await masuk();
+  const id = produk('Produk validasi Customer', { batch: [[3, '2030-01-01']] });
+  const awal = db.prepare('SELECT COUNT(*) n FROM penjualan').get().n;
+  const r = await jual(kuki, csrf, [[id, 1]], { pelanggan: '', dibayar: '5000' });
+  assert.strictEqual(r.status, 422);
+  assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM penjualan').get().n, awal);
+  assert.strictEqual(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(id).jumlah, 3);
 });
 test('stok kurang dan uang kurang ditolak', async () => {
   const { kuki, csrf } = await masuk();
@@ -82,7 +91,7 @@ test('surat pesanan reguler & prekursor, kartu stok saldo cocok', async () => {
   const { kuki, csrf } = await masuk();
   const id = produk('Kartu uji', { jual: 3000, batch: [[10, '2030-01-01']] });
   db.prepare("UPDATE batch SET sumber = 'awal' WHERE produk_id = ?").run(id);
-  const j = new URLSearchParams({ _csrf: csrf, cara: 'tunai', diskon: '0', dibayar: '9000' }); j.append('produk_id[]', String(id)); j.append('jumlah[]', '3');
+  const j = new URLSearchParams({ _csrf: csrf, cara: 'tunai', diskon: '0', pelanggan: 'Pelanggan Umum', dibayar: '9000' }); j.append('produk_id[]', String(id)); j.append('jumlah[]', '3');
   await minta('/admin/penjualan', { method: 'POST', body: j, headers: { cookie: kuki } });
   const k = await (await minta(`/admin/produk/${id}/kartu-stok`, { headers: { cookie: kuki } })).text();
   assert.match(k, /KARTU STOK/); assert.match(k, /Saldo akhir sesuai stok sistem: 7/);
