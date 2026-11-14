@@ -204,7 +204,7 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   await tindakan('konfirmasi', { instruksi: 'Transfer ke rekening uji.' });
   assert.doesNotMatch(await dasbor('/admin', admin.kuki), badge);
   assert.match(await dasbor('/member/akun', kuki), badge);
-  const halamanAdmin = () => dasbor('/admin/pesanan', admin.kuki);
+  const halamanAdmin = () => dasbor('/admin/pesanan?status=semua', admin.kuki);
   const draf = async () => decodeURIComponent(/wa\.me\/6281234567898\?text=([^"]+)/.exec(await halamanAdmin())[1]);
   assert.match(await draf(), new RegExp('pesanan AMB-' + id));
   assert.match(await draf(), /Total yang perlu dibayar/);
@@ -237,5 +237,8 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   assert.match(await dasbor('/member/akun', kuki), badge);
   await tindakan('selesai');
   assert.doesNotMatch(await dasbor('/member/akun', kuki), badge);
+  assert.doesNotMatch(await dasbor('/admin/pesanan', admin.kuki), /Alat uji/);
+  assert.match(await dasbor('/admin/pesanan?status=selesai&cari=081234567898', admin.kuki), /Sudah Diambil/);
+  assert.match(await dasbor('/admin/pesanan?status=semua&cari=tidak-ada', admin.kuki), /Tidak ada pesanan yang cocok/);
   assert.match(await html(), /Sudah Diambil/);
 });

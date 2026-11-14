@@ -55,12 +55,41 @@ function akses(req, res, post = false) {
   return null;
 }
 
+const daftarSql = `SELECT o.*, p.nama, p.harga_jual, m.whatsapp FROM pesanan_ambil o
+  JOIN produk p ON p.id = o.produk_id JOIN member m ON m.id = o.member_id`;
+
 function daftar(id) {
-  const sql = `SELECT o.*, p.nama, m.whatsapp FROM pesanan_ambil o
-    JOIN produk p ON p.id = o.produk_id JOIN member m ON m.id = o.member_id`;
-  return id === undefined
-    ? db.prepare(sql + " ORDER BY CASE WHEN status IN ('baru','periksa') THEN 0 WHEN status IN ('bayar','siap') THEN 1 ELSE 2 END, o.id DESC LIMIT 100").all()
-    : db.prepare(sql + ' WHERE o.member_id = ? ORDER BY o.id DESC').all(id);
+  return db.prepare(daftarSql + ' WHERE o.member_id = ? ORDER BY o.id DESC').all(id);
+}
+
+function antrean(query) {
+  const status = query.get('status');
+  const filter = status === 'semua' || Object.hasOwn(label, status) ? status : 'tindakan';
+  const cari = (query.get('cari') || '').trim().slice(0, 80);
+  const kondisi = [];
+  const nilai = [];
+  if (filter === 'tindakan') kondisi.push("o.status IN ('baru','periksa')");
+  else if (filter !== 'semua') {
+    kondisi.push('o.status = ?');
+    nilai.push(filter);
+  }
+  if (cari) {
+    const nomor = cari.replace(/[\s()+-]/g, '').replace(/^0/, '62');
+    kondisi.push("(instr('AMB-' || o.id, upper(?)) > 0 OR instr(lower(p.nama), lower(?)) > 0 OR (? != '' AND instr(m.whatsapp, ?) > 0))");
+    nilai.push(cari, cari, nomor, nomor);
+  }
+  const dari = ' FROM pesanan_ambil o JOIN produk p ON p.id = o.produk_id JOIN member m ON m.id = o.member_id';
+  const where = kondisi.length ? ' WHERE ' + kondisi.join(' AND ') : '';
+  const total = db.prepare('SELECT COUNT(*) n' + dari + where).get(...nilai).n;
+  const batas = 20;
+  const akhir = Math.max(1, Math.ceil(total / batas));
+  const diminta = Number(query.get('halaman'));
+  const halaman = Number.isSafeInteger(diminta) ? Math.max(1, Math.min(akhir, diminta)) : 1;
+  const data = db.prepare('SELECT o.*, p.nama, p.harga_jual, m.whatsapp' + dari + where +
+    " ORDER BY CASE WHEN o.status IN ('baru','periksa') THEN 0 WHEN o.status IN ('bayar','siap') THEN 1 ELSE 2 END, o.id DESC LIMIT ? OFFSET ?")
+    .all(...nilai, batas, (halaman - 1) * batas);
+  const tautan = n => '/admin/pesanan?' + new URLSearchParams({ status: filter, cari, halaman: n });
+  return { data, total, filter, cari, halaman, akhir, tautan };
 }
 
 function kartu(o, isi) {
@@ -146,14 +175,21 @@ function unggah(req, res) {
 function admin(req, res, sesi) {
   const apotek = profil();
   const pesan = req.query.get('pesan');
+  const hasil = antrean(req.query);
+  const opsi = { tindakan: 'Perlu Tindakan', semua: 'Semua Pesanan', ...label };
   const isi = `<div class="adm-judul"><h1>Pesanan Customer</h1></div>
 ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}
-${daftar().map(o => kartu(o, `<div><p>WhatsApp ${esc(o.whatsapp)}</p>
+<form class="adm-panel formulir" method="get" action="/admin/pesanan">
+<label class="medan"><span>Cari Pesanan</span><input name="cari" type="search" maxlength="80" value="${esc(hasil.cari)}" placeholder="Nomor pesanan, produk, atau WhatsApp"></label>
+<label class="medan"><span>Status</span><select name="status">${Object.entries(opsi).map(([k, nama]) => `<option value="${k}"${hasil.filter === k ? ' selected' : ''}>${esc(nama)}</option>`).join('')}</select></label>
+<button class="tombol tombol--primer">Tampilkan Pesanan</button></form>
+<p>${hasil.total} pesanan</p>
+${hasil.data.map(o => kartu(o, `<div><p>WhatsApp ${esc(o.whatsapp)}</p>
 ${drafAdmin(o, apotek.nama)}
 ${o.bukti ? `<a class="tombol tombol--sekunder" href="/admin/pesanan/bukti?id=${o.id}">Lihat Bukti Transfer</a>` : ''}
 ${['baru','bayar','periksa','siap'].includes(o.status) ? `<form class="formulir" method="post" action="/admin/pesanan" data-konfirmasi="Simpan tindakan untuk pesanan ini?">
 <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="id" value="${o.id}">
-${o.status === 'baru' ? `<p>Harga saat ini ${rupiah(produk(o.produk_id).harga_jual)} per unit.</p>
+${o.status === 'baru' ? `<p>Harga saat ini ${rupiah(o.harga_jual)} per unit.</p>
 <label class="medan">Instruksi Transfer<textarea name="instruksi" maxlength="300"></textarea></label>
 <label class="medan">Alasan Pembatalan<textarea name="alasan" maxlength="160"></textarea></label>
 <button name="aksi" value="konfirmasi" class="tombol tombol--primer">Konfirmasi Stok dan Harga</button>
@@ -165,7 +201,12 @@ o.status === 'periksa' ? `<p>Cocokkan nominal dan pengirim dengan mutasi bank.</
 <button name="aksi" value="terima" class="tombol tombol--primer">Verifikasi dan Catat Penjualan</button>
 <button name="aksi" value="tolak" class="tombol tombol--sekunder">Tolak Bukti</button>` :
 '<button name="aksi" value="selesai" class="tombol tombol--primer">Tandai Sudah Diambil</button>'}
-</form>` : ''}</div>`)).join('') || '<p>Belum ada pesanan.</p>'}`;
+</form>` : ''}</div>`)).join('') || '<p>Tidak ada pesanan yang cocok.</p>'}
+${hasil.akhir > 1 ? `<nav class="baris-aksi" aria-label="Halaman pesanan">
+${hasil.halaman > 1 ? `<a class="tombol tombol--sekunder" href="${esc(hasil.tautan(hasil.halaman - 1))}">Sebelumnya</a>` : ''}
+<span>Halaman ${hasil.halaman} dari ${hasil.akhir}</span>
+${hasil.halaman < hasil.akhir ? `<a class="tombol tombol--sekunder" href="${esc(hasil.tautan(hasil.halaman + 1))}">Berikutnya</a>` : ''}
+</nav>` : ''}`;
   res.html(halaman({ judul: 'Pesanan Customer', kini: '/admin/pesanan', sesi, isi }));
 }
 
@@ -205,9 +246,9 @@ function proses(req, res, sesi) {
       log(sesi.pengguna.id, 'pesanan.' + k.aksi, { id: o.id });
     });
   } catch (e) {
-    return arah(res, '/admin/pesanan', e.message);
+    return res.alih('/admin/pesanan?status=semua&cari=AMB-' + Number(k.id) + '&pesan=' + encodeURIComponent(e.message));
   }
-  arah(res, '/admin/pesanan', 'Pesanan diperbarui.');
+  res.alih('/admin/pesanan?status=semua&cari=AMB-' + Number(k.id) + '&pesan=' + encodeURIComponent('Pesanan diperbarui.'));
 }
 
 module.exports = { dipesan, bolehPesan, customer, ajukan, unggah, admin, bukti, proses };
