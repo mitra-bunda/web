@@ -405,6 +405,35 @@ for (const k of ['Obat bebas', 'Obat bebas terbatas', 'Obat keras', 'Vitamin dan
   db.prepare('INSERT OR IGNORE INTO kategori (nama) VALUES (?)').run(k);
 }
 
+// Migrasi aditif: barang retur dikarantina di luar stok batch yang dapat dijual.
+db.exec(`CREATE TABLE IF NOT EXISTS karantina_retur (
+  id INTEGER PRIMARY KEY,
+  sumber TEXT NOT NULL CHECK (sumber IN ('penjualan','pesanan')),
+  sumber_id INTEGER NOT NULL,
+  batch_id INTEGER NOT NULL REFERENCES batch(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  status TEXT NOT NULL DEFAULT 'karantina' CHECK (status IN ('karantina','layak','dilepas','musnah')),
+  alasan TEXT NOT NULL,
+  dibuat_oleh INTEGER REFERENCES pengguna(id),
+  diperiksa_oleh INTEGER REFERENCES pengguna(id),
+  disetujui_oleh INTEGER REFERENCES pengguna(id),
+  catatan TEXT,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now')),
+  diperiksa TEXT,
+  diputus TEXT,
+  UNIQUE(sumber, sumber_id, batch_id)
+);
+CREATE TABLE IF NOT EXISTS karantina_riwayat (
+  id INTEGER PRIMARY KEY,
+  karantina_id INTEGER NOT NULL REFERENCES karantina_retur(id),
+  aksi TEXT NOT NULL,
+  dari_status TEXT,
+  ke_status TEXT NOT NULL,
+  pengguna_id INTEGER REFERENCES pengguna(id),
+  catatan TEXT,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);`);
+
 function transaksi(fn) {
   db.exec('BEGIN IMMEDIATE');
   try { const h = fn(); db.exec('COMMIT'); return h; }
