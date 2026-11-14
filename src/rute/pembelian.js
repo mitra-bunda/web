@@ -1,5 +1,5 @@
 'use strict';
-const { randomUUID } = require('node:crypto');
+const { randomBytes } = require('node:crypto');
 const { db, transaksi, catatJurnal, log } = require('../db');
 const { halaman } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
@@ -126,7 +126,7 @@ function formulir(res, sesi, d = {}, galat = '') {
 function simpan(req, res, sesi) {
   const k = req.form.kolom;
   try {
-    const noFaktur = String(k.no_faktur || '').trim().slice(0, 40) || `INT-${randomUUID().slice(0, 24)}`;
+    const noFaktur = String(k.no_faktur || '').trim().slice(0, 40) || `INT-${randomBytes(12).toString('hex')}`;
     const tanggal = tanggalSah(k.tanggal);
     const cara = AKUN_BAYAR[k.cara_bayar] ? k.cara_bayar : null;
     if (!tanggal || tanggal > hariIni()) throw new Error('Tanggal faktur tidak valid atau melebihi hari ini.');
