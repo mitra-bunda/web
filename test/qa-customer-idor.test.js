@@ -26,7 +26,7 @@ test('unggah bukti pesanan menolak akses Customer lain dan CSRF yang salah', asy
     });
     assert.equal(hasil.status, 303);
     const kuki = cookie(hasil);
-    const html = await (await minta('/member/pesanan', { headers: { cookie: kuki } })).text();
+    const html = await (await minta('/member/akun', { headers: { cookie: kuki } })).text();
     return { kuki, csrf: token(html) };
   };
   assert.equal((await minta('/member/pesanan')).headers.get('location'), '/member/masuk');
