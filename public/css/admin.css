@@ -15,21 +15,6 @@
   --adm-isi-progres:var(--mb-biru-muda);
   --adm-bayangan:0 24px 60px rgba(11,61,145,.14);
 }
-[data-tema="gelap"]{
-  --adm-latar:#0A1530;
-  --adm-bingkai:#14203F;
-  --adm-panel:#1B2A4D;
-  --adm-panel-2:#22345C;
-  --adm-garis:#26375E;
-  --adm-teks:#EEF2FA;
-  --adm-teks-2:#A3B0C8;
-  --adm-aktif:linear-gradient(90deg,#3A2550,rgba(58,37,80,0));
-  --adm-aktif-teks:#FFFFFF;
-  --adm-aktif-ikon:var(--mb-pink);
-  --adm-isi-progres:#2B3F6B;
-  --adm-bayangan:0 24px 60px rgba(0,0,0,.45);
-}
-
 .adm-body{margin:0;min-height:100vh;min-height:100dvh;background:var(--adm-latar);color:var(--adm-teks);font-family:var(--font);font-size:var(--fs-isi);line-height:var(--lh);overflow-wrap:break-word}
 .adm-body h1,.adm-body h2,.adm-body h3{color:var(--adm-teks)}
 
@@ -241,3 +226,21 @@
 
 .pesanan-badge { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; padding-inline: 5px; border-radius: 999px; background: #C8135F; color: #fff; font-size: .75rem; font-weight: 700; line-height: 1; }
 .adm.ringkas .adm-menu .pesanan-badge { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
+
+/* AI-04: fokus, responsivitas, hierarki dan motion yang aman. */
+.adm-body :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--mb-navy);outline-offset:3px}
+.adm-panel,.adm-grid>*{min-width:0}
+.adm-panel :is(table,.tabel){max-width:100%}
+.adm-panel :is(input,select,textarea){max-width:100%}
+.adm-menu a,.adm-menu button,.adm-kotak{touch-action:manipulation}
+.adm-menu a[aria-current="page"]{font-weight:800}
+.adm-body .dialog__aksi button{min-height:44px}
+.adm-body :is(.adm-panel,.peringkat,.adm-stat){transition:box-shadow 180ms ease,transform 180ms ease}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .adm-body :is(.adm-panel,.peringkat,.adm-stat):hover{box-shadow:0 8px 28px rgba(11,61,145,.10)}
+  .adm-kotak:hover{transform:translateY(-2px)}
+}
+@media (max-width:390px){.adm-isi{padding-inline:12px}.adm-panel{padding:clamp(12px,4vw,20px)}.adm-atas{gap:4px}}
+@media (prefers-reduced-motion:reduce){
+  .adm,.adm-body *, .adm-body *::before,.adm-body *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
