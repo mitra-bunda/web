@@ -55,8 +55,8 @@ function dasbor(req, res, sesi) {
     const { d, k } = saldo(kode, dari, hari);
     return k - d;
   };
-  const penjualanHari = neto('4-101', hari) + neto('4-103', hari);
-  const penjualanBulan = neto('4-101', awalBulan) + neto('4-103', awalBulan);
+  const penjualanHari = neto('4-101', hari) + neto('4-104', hari) + neto('4-103', hari);
+  const penjualanBulan = neto('4-101', awalBulan) + neto('4-104', awalBulan) + neto('4-103', awalBulan);
   const labaKotor = penjualanBulan + neto('5-101', awalBulan);
   const pembelianBulan = db.prepare(`SELECT COALESCE(SUM(jb.debit),0) n FROM jurnal_baris jb JOIN jurnal j ON j.id = jb.jurnal_id
                                      WHERE jb.akun_kode = '1-104' AND j.sumber = 'pembelian' AND substr(j.tanggal, 1, 10) BETWEEN ? AND ?`).get(awalBulan, hari).n;
@@ -78,7 +78,7 @@ function dasbor(req, res, sesi) {
   const penjualanGrafik = db.prepare(`SELECT substr(j.tanggal, 1, 10) tanggal,
       SUM(jb.kredit - jb.debit) nilai
     FROM jurnal_baris jb JOIN jurnal j ON j.id = jb.jurnal_id
-    WHERE jb.akun_kode IN ('4-101', '4-103') AND substr(j.tanggal, 1, 10) BETWEEN ? AND ?
+    WHERE jb.akun_kode IN ('4-101', '4-104', '4-103') AND substr(j.tanggal, 1, 10) BETWEEN ? AND ?
     GROUP BY substr(j.tanggal, 1, 10)`).all(hariGrafik[0], hari);
   const perHari = new Map(penjualanGrafik.map(({ tanggal, nilai }) => [tanggal, nilai]));
   const nilaiGrafik = hariGrafik.map(tanggal => perHari.get(tanggal) ?? 0);

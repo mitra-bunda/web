@@ -161,7 +161,7 @@ function peredaranBruto({ tahun }) {
   const data = db.prepare(`WITH transaksi AS (
     SELECT substr(j.tanggal, 1, 7) bulan, j.sumber,
       SUM(CASE WHEN a.kode IN ('1-101', '1-102', '1-103') THEN b.debit - b.kredit ELSE 0 END) tagihan,
-      SUM(CASE WHEN a.kode = '4-101' THEN b.kredit - b.debit ELSE 0 END) penjualan,
+      SUM(CASE WHEN a.kode IN ('4-101', '4-104') THEN b.kredit - b.debit ELSE 0 END) penjualan,
       SUM(CASE WHEN a.kode = '4-103' THEN b.debit - b.kredit ELSE 0 END) diskon,
       SUM(CASE WHEN a.kode = '4-102' THEN b.kredit - b.debit ELSE 0 END) komisi,
       SUM(CASE WHEN a.kode = '2-102' THEN b.kredit - b.debit ELSE 0 END) bagian_agen

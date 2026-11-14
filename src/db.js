@@ -415,6 +415,16 @@ CREATE TABLE IF NOT EXISTS layanan (
   urutan INTEGER NOT NULL DEFAULT 0
 );
 
+-- Jasa layanan yang dijual lewat Kasir (Claude)
+CREATE TABLE IF NOT EXISTS penjualan_jasa (
+  id INTEGER PRIMARY KEY,
+  penjualan_id INTEGER NOT NULL REFERENCES penjualan(id),
+  layanan_id INTEGER REFERENCES layanan(id),
+  nama TEXT NOT NULL,
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  harga INTEGER NOT NULL CHECK (harga >= 0)
+);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
@@ -457,6 +467,7 @@ const AKUN_AWAL = [
   ['5-205', 'Beban pajak (PPh final)', 'beban', 'debit'],
   ['5-299', 'Beban lain-lain', 'beban', 'debit'],
   ['5-206', 'Selisih stok opname', 'beban', 'debit'],
+  ['4-104', 'Pendapatan jasa layanan', 'pendapatan', 'kredit'],
 ];
 const tambahAkun = db.prepare('INSERT OR IGNORE INTO akun (kode, nama, jenis, saldo_normal) VALUES (?, ?, ?, ?)');
 for (const a of AKUN_AWAL) tambahAkun.run(...a);

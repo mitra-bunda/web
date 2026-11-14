@@ -53,6 +53,9 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
           <span class="langkah-jumlah"><button type="button" class="adm-kotak" data-ubah="-1" aria-label="Kurangi">−</button><input name="jumlah[]" inputmode="numeric" aria-label="Jumlah"><button type="button" class="adm-kotak" data-ubah="1" aria-label="Tambah">+</button></span>
           <strong class="keranjang__sub"></strong></li></template>
 
+        ${(() => { const jasa = db.prepare('SELECT * FROM layanan WHERE harga IS NOT NULL ORDER BY urutan, id').all(); return jasa.length ? `<details class="kasir__jasa"${jasa.some(j => angka([].concat(isian.layanan_jumlah || [])[jasa.indexOf(j)])) ? ' open' : ''}><summary>Tambah Jasa Layanan</summary><ul class="daftar-jasa">${jasa.map((j, i) => `<li>
+          <input type="hidden" name="layanan_id[]" value="${j.id}"><span><b>${esc(j.nama)}</b><small>${j.harga ? rupiah(j.harga) : 'Gratis'}</small></span>
+          <label class="medan"><span class="sr">Jumlah ${esc(j.nama)}</span><input name="layanan_jumlah[]" inputmode="numeric" maxlength="3" value="${esc([].concat(isian.layanan_jumlah || [])[i] || '')}" placeholder="0" data-harga-jasa="${j.harga}"></label></li>`).join('')}</ul></details>` : ''; })()}
         <fieldset class="resep" id="isian-resep" hidden>
           <legend>Data Resep (Wajib untuk Obat Keras/prekursor)</legend>
           <label class="medan"><span>Nama Dokter</span><input name="dokter" maxlength="80" value="${esc(isian.dokter || '')}"></label>
@@ -85,7 +88,14 @@ function simpan(req, res, sesi) {
     const ids = [].concat(k.produk_id || []), jml = [].concat(k.jumlah || []);
     const minta = new Map();
     ids.forEach((id, i) => { const pid = Number(id), n = angka(jml[i]); if (pid && n > 0) minta.set(pid, (minta.get(pid) || 0) + n); });
-    if (!minta.size) throw new Error('Keranjang masih kosong.');
+    const jasaIds = [].concat(k.layanan_id || []), jasaJml = [].concat(k.layanan_jumlah || []);
+    const jasa = [];
+    jasaIds.forEach((lid, i) => { const n = angka(jasaJml[i]); if (!n) return;
+      const l = db.prepare('SELECT * FROM layanan WHERE id = ? AND harga IS NOT NULL').get(Number(lid));
+      if (!l) throw new Error('Layanan tidak ditemukan atau belum diberi harga.');
+      if (n > 99) throw new Error('Jumlah layanan terlalu besar.');
+      jasa.push({ id: l.id, nama: l.nama, jumlah: n, harga: l.harga }); });
+    if (!minta.size && !jasa.length) throw new Error('Keranjang masih kosong.');
     const cara = LABEL_BAYAR[k.cara] ? k.cara : null;
     if (!cara) throw new Error('Pilih cara bayar.');
     const tanggal = hariIni();
@@ -108,6 +118,8 @@ function simpan(req, res, sesi) {
         if (sisa) throw new Error(`Stok ${p.nama} tidak cukup (kurang ${sisa} ${p.satuan}). Batch kedaluwarsa tidak bisa dijual.`);
         subtotal += n * p.harga_jual;
       }
+      const subJasa = jasa.reduce((t, j) => t + j.jumlah * j.harga, 0);
+      subtotal += subJasa;
       hpp = baris.reduce((s, b) => s + b.jumlah * b.hpp_satuan, 0);
       const diskon = angka(k.diskon);
       if (diskon > subtotal) throw new Error('Diskon tidak boleh melebihi subtotal.');
@@ -140,6 +152,8 @@ function simpan(req, res, sesi) {
         if (!kurangi.run(b.jumlah, b.batch_id, b.jumlah).changes) throw new Error(`Stok ${b.nama} berubah. Ulangi transaksi.`);
         ins.run(jid, b.produk_id, b.batch_id, b.jumlah, b.harga, b.hpp_satuan, b.konsinyasi);
       }
+      const insJasa = db.prepare('INSERT INTO penjualan_jasa (penjualan_id, layanan_id, nama, jumlah, harga) VALUES (?, ?, ?, ?, ?)');
+      for (const j of jasa) insJasa.run(jid, j.id, j.nama, j.jumlah, j.harga);
       if (resep) {
         foto = simpanFoto(berkas.foto_resep);
         db.prepare('INSERT INTO resep (penjualan_id, dokter, pasien, tanggal_resep, foto) VALUES (?, ?, ?, ?, ?)').run(jid, resep.dokter, resep.pasien, resep.tanggal_resep, foto);
@@ -147,7 +161,7 @@ function simpan(req, res, sesi) {
       // Barang sendiri: HPP mengurangi persediaan. Barang titipan: "HPP" = kewajiban ke agen (utang konsinyasi).
       const hppSendiri = baris.filter(b => !b.konsinyasi).reduce((s, b) => s + b.jumlah * b.hpp_satuan, 0);
       const hppTitip = hpp - hppSendiri;
-      const jb = [{ akun: AKUN_BAYAR[cara], debit: total }, { akun: '4-101', kredit: subtotal }];
+      const jb = [{ akun: AKUN_BAYAR[cara], debit: total }, { akun: '4-101', kredit: subtotal - subJasa }, { akun: '4-104', kredit: subJasa }];
       if (diskon) jb.push({ akun: '4-103', debit: diskon });
       if (hppSendiri) jb.push({ akun: '5-101', debit: hppSendiri }, { akun: '1-104', kredit: hppSendiri });
       if (hppTitip) jb.push({ akun: '5-101', debit: hppTitip }, { akun: '2-102', kredit: hppTitip });
@@ -172,6 +186,7 @@ function ambil(id) {
   p.baris = db.prepare(`SELECT p.nama, p.satuan, SUM(pb.jumlah) jumlah, pb.harga, GROUP_CONCAT(COALESCE(b.no_batch,'-'), ', ') batch
                         FROM penjualan_baris pb JOIN produk p ON p.id = pb.produk_id JOIN batch b ON b.id = pb.batch_id
                         WHERE pb.penjualan_id = ? GROUP BY pb.produk_id, pb.harga ORDER BY MIN(pb.id)`).all(id);
+  p.baris.push(...db.prepare("SELECT nama, 'kali' satuan, jumlah, harga, '-' batch FROM penjualan_jasa WHERE penjualan_id = ? ORDER BY id").all(id));
   p.resep = db.prepare('SELECT * FROM resep WHERE penjualan_id = ?').get(id);
   return p;
 }

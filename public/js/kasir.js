@@ -14,6 +14,7 @@
       sub+=j*Number(d.harga);n+=j;if(d.resep==='1')resep=true;
       li.querySelector('.keranjang__sub').textContent=rupiah(j*Number(d.harga));
     });
+    form.querySelectorAll('[data-harga-jasa]').forEach(function(i){var j=angka(i.value);sub+=j*Number(i.dataset.hargaJasa);n+=j;});
     var total=Math.max(0,sub-angka(diskon.value));
     document.getElementById('total').textContent=rupiah(total);
     var tunai=cara.value==='tunai';document.getElementById('medan-dibayar').hidden=!tunai;
@@ -40,7 +41,7 @@
   daftar.addEventListener('click',function(e){var b=e.target.closest('.kasir__item');if(b&&!b.disabled)tambah(b.dataset.id);});
   keranjang.addEventListener('click',function(e){var b=e.target.closest('[data-ubah]');if(!b)return;var li=b.closest('li'),i=li.querySelector('[name="jumlah[]"]');
     var v=angka(i.value)+Number(b.dataset.ubah);if(v<=0)li.remove();else i.value=v;hitung();});
-  keranjang.addEventListener('input',hitung);[diskon,cara,dibayar].forEach(function(el){el.addEventListener('input',hitung);el.addEventListener('change',hitung);});
+  keranjang.addEventListener('input',hitung);form.querySelectorAll('[data-harga-jasa]').forEach(function(i){i.addEventListener('input',hitung);});[diskon,cara,dibayar].forEach(function(el){el.addEventListener('input',hitung);el.addEventListener('change',hitung);});
   cari.addEventListener('input',function(){var q=cari.value.trim().toLowerCase();
     daftar.querySelectorAll('li').forEach(function(li){var d=li.firstElementChild.dataset;li.hidden=q&&d.nama.toLowerCase().indexOf(q)<0&&d.kode.toLowerCase()!==q;});});
   cari.addEventListener('keydown',function(e){if(e.key!=='Enter')return;e.preventDefault();
