@@ -33,3 +33,35 @@
 .dasbor-grafik dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
 .dasbor-grafik dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 @media (min-width: 760px) { .dasbor-hero { grid-template-columns: 1fr 1fr; } }
+
+/* Grafik garis Penjualan Bersih 7 Hari: kurva halus, area gradasi, animasi berulang. */
+.gr{display:block;width:100%;height:auto;overflow:visible;margin-top:8px}
+.gr-zona{fill:var(--mb-biru-muda);opacity:.75}
+.gr-zona__teks{font-size:9px;font-weight:800;letter-spacing:.06em;fill:var(--mb-navy)}
+.gr-bantu{stroke:var(--mb-abu);stroke-opacity:.18;stroke-width:1}
+.gr-sumbu{font-size:11px;fill:var(--mb-abu);font-weight:600}
+.gr-sumbu--x{fill:var(--mb-navy-gelap)}
+.gr-rata{stroke:var(--mb-pink-tua);stroke-width:1.5;stroke-dasharray:5 4}
+.gr-rata__teks{font-size:10px;font-weight:800;fill:var(--mb-pink-tua)}
+.gr-area{animation:gr-area 6s ease-in-out infinite}
+.gr-garis{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:0;animation:gr-gambar 6s ease-in-out infinite}
+.gr-titik circle{fill:var(--mb-putih);stroke:var(--mb-navy);stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:gr-titik 6s ease-in-out infinite}
+.gr-titik text,.gr-rata__teks,.gr-zona__teks{paint-order:stroke;stroke:var(--mb-putih);stroke-width:3.5px;stroke-linejoin:round}
+.gr-titik text{font-size:11px;font-weight:800;fill:var(--mb-navy-gelap);animation:gr-angka 6s ease-in-out infinite}
+.gr-titik.t1 circle,.gr-titik.t1 text{animation-delay:.25s}
+.gr-titik.t2 circle,.gr-titik.t2 text{animation-delay:.5s}
+.gr-titik.t3 circle,.gr-titik.t3 text{animation-delay:.75s}
+.gr-titik.t4 circle,.gr-titik.t4 text{animation-delay:1s}
+.gr-titik.t5 circle,.gr-titik.t5 text{animation-delay:1.25s}
+.gr-titik.t6 circle,.gr-titik.t6 text{animation-delay:1.5s}
+.gr-denyut{fill:var(--mb-pink);opacity:.35;transform-box:fill-box;transform-origin:center;animation:gr-denyut 2s ease-out infinite}
+.gr-jalan{fill:var(--mb-pink-tua);stroke:var(--mb-putih);stroke-width:2}
+@keyframes gr-gambar{0%{stroke-dashoffset:1}30%,88%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
+@keyframes gr-area{0%,8%{opacity:0}35%,85%{opacity:1}100%{opacity:0}}
+@keyframes gr-titik{0%,10%{transform:scale(0)}20%{transform:scale(1.35)}26%,86%{transform:scale(1)}100%{transform:scale(0)}}
+@keyframes gr-angka{0%,14%{opacity:0;transform:translateY(4px)}26%,86%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes gr-denyut{0%{transform:scale(1);opacity:.45}100%{transform:scale(3.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .gr-area,.gr-garis,.gr-titik circle,.gr-titik text,.gr-denyut{animation:none}
+  .gr-jalan{display:none}
+}

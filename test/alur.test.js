@@ -110,7 +110,8 @@ test('hero dashboard menampilkan grafik bersih dari jurnal', async () => {
   const h = await (await minta('/admin', { headers: { cookie: kuki } })).text();
   assert.match(h, /Penjualan Bersih 7 Hari Terakhir/);
   assert.match(h, /<dd>Rp12\.345<\/dd>/);
-  assert.match(h, /grafik-sorot/);
+  assert.match(h, /class="gr-garis"/);
+  assert.match(h, /Rata-rata 1,8 rb/);
 });
 
 test('margin: harga jual otomatis dari harga PBF + PPN 11% + margin 18%, ikut berubah saat pembelian', async () => {
