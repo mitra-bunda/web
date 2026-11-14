@@ -7,7 +7,7 @@ before(siap);
 after(tutup);
 const token = html => /name="_csrf" value="([^"]+)"/.exec(html)[1];
 const cookie = res => res.headers.getSetCookie()[0].split(';')[0];
-const sandi = 'kata-sandi-khusus-uji';
+const sandi = 'Sandi-khusus-2026';
 async function ambilForm(jalur) {
   const res = await minta(jalur);
   assert.equal(res.status, 200);

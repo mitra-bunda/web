@@ -13,7 +13,7 @@ function daftar(req, res, sesi, galat = '') {
   const pesan = req.query.get('pesan');
   const pilihIkon = (nilai) => Object.entries(IKON).map(([k, v]) => `<option value="${k}"${k === nilai ? ' selected' : ''}>${v}</option>`).join('');
   const isi = `
-    <div class="adm-judul"><h1>Layanan dan Harga</h1><a class="tombol tombol--sekunder" href="/#layanan" target="_blank" rel="noopener">Lihat di Situs</a></div>
+    <div class="adm-judul"><h1>Layanan dan Harga</h1><a class="tombol tombol--sekunder" href="/layanan" target="_blank" rel="noopener">Lihat di Situs</a></div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <form method="post" action="/admin/layanan" class="adm-panel formulir" data-konfirmasi="Simpan perubahan layanan dan harga? Situs publik langsung diperbarui.">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">

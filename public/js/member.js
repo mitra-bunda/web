@@ -44,3 +44,27 @@ if (tombolSandi) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sisi.classList.contains('buka')) setLaci(false); });
   sisi.addEventListener('click', (e) => { if (hp.matches && e.target.closest('a[href^="/"], a[href^="#"]')) { sisi.classList.remove('buka'); tirai.hidden = true; buka.setAttribute('aria-expanded', 'false'); } });
 })();
+
+// Syarat kata sandi: tandai yang sudah terpenuhi saat pengguna mengetik.
+(function () {
+  var uji = {
+    panjang: function (s) { return s.length >= 8; },
+    huruf: function (s) { return /[A-Za-z]/.test(s); },
+    angka: function (s) { return /\d/.test(s); },
+    spesial: function (s) { return /[!@#$%^&*_-]/.test(s); },
+  };
+  document.querySelectorAll('[data-syarat-untuk]').forEach(function (daftar) {
+    var input = document.getElementById(daftar.getAttribute('data-syarat-untuk'));
+    if (!input) return;
+    var butir = daftar.querySelectorAll('[data-aturan]');
+    function segarkan() {
+      butir.forEach(function (li) {
+        var ok = uji[li.getAttribute('data-aturan')](input.value);
+        li.classList.toggle('ok', ok);
+        li.setAttribute('aria-label', li.textContent + (ok ? ', terpenuhi' : ', belum terpenuhi'));
+      });
+    }
+    input.addEventListener('input', segarkan);
+    segarkan();
+  });
+})();

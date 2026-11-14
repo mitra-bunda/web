@@ -53,11 +53,24 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
 }
 
 r.get('/', (req, res) => situs.beranda(req, res));
+r.get('/produk', (req, res) => situs.halamanProduk(req, res));
+r.get('/layanan', (req, res) => situs.halamanLayanan(req, res));
+r.get('/lokasi', (req, res) => situs.halamanLokasi(req, res));
 r.get('/kebijakan-privasi', (req, res) => require('./rute/privasi').halaman(req, res));
 r.get('/member/daftar', member.formDaftar);
 r.post('/member/daftar', member.daftar);
 r.get('/member/masuk', member.formMasuk);
-r.post('/member/masuk', member.masuk);
+// Masuk terpadu: nomor WhatsApp untuk Customer, nama pengguna (berisi huruf) untuk admin.
+r.post('/member/masuk', (req, res) => {
+  const id = String(req.form.kolom.whatsapp || '').trim();
+  if (!id || /^[+\d][\d\s().-]*$/.test(id)) return member.masuk(req, res);
+  if (!member.csrfSah(req)) return member.galatMasuk(req, res, 'Muat ulang formulir dan coba lagi.', 403, id);
+  const h = auth.masuk(id.slice(0, 64), String(req.form.kolom.sandi || ''), req.ip);
+  if (h.galat) return member.galatMasuk(req, res, /Terlalu banyak/.test(h.galat) ? h.galat : 'Nomor WhatsApp, nama pengguna, atau kata sandi salah.', /Terlalu banyak/.test(h.galat) ? 429 : 401, id);
+  res.alih('/admin', kuki(h.sesiId, auth.UMUR_SESI / 1000));
+});
+r.get('/masuk', (req, res) => res.alih('/member/masuk'));
+r.get('/daftar', (req, res) => res.alih('/member/daftar'));
 r.get('/member/akun', member.akun);
 r.get('/member/pesanan', pesanan.customer);
 r.post('/member/pesanan', pesanan.ajukan);
@@ -215,7 +228,7 @@ r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const TANPA_UJI = ['/admin/uji', '/admin/keluar', '/admin/pengaturan/akun', '/admin/pengaturan/cadangan'];
-const PUBLIK = new Set(['/admin/masuk', '/', '/kebijakan-privasi']);
+const PUBLIK = new Set(['/admin/masuk', '/', '/kebijakan-privasi', '/masuk', '/daftar', '/produk', '/layanan', '/lokasi']);
 const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
