@@ -106,6 +106,7 @@ function daftar(req, res, sesi) {
     <div class="adm-judul">
       <h1 id="awal-produk" tabindex="-1">Produk <span>${baris.length}</span></h1>
       <div class="baris-aksi">
+        <a class="tombol tombol--sekunder" href="/admin/produk/dead-stock">Dead Stock</a>
         <a class="tombol tombol--sekunder" href="/admin/produk/ekspor.csv">Ekspor Excel</a>
         <form method="post" action="/admin/produk/impor-katalog" data-konfirmasi="Tambahkan katalog produk umum apotek (±330 produk) dengan perkiraan harga pasar? Produk yang namanya sudah ada dilewati. Stok awal 0 dan semua produk disembunyikan dari situs; periksa harga, lalu tampilkan satu per satu."><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><button class="tombol tombol--sekunder" type="submit">Impor Katalog Umum</button></form>
         <a class="tombol tombol--primer" href="/admin/produk/baru">${ikon('plus')}Tambah Produk</a>

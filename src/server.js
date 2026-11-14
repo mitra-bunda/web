@@ -11,6 +11,7 @@ const pembelian = require('./rute/pembelian');
 const penjualan = require('./rute/penjualan');
 const invoice = require('./rute/invoice');
 const opname = require('./rute/opname');
+const deadStock = require('./rute/dead-stock');
 const pengaturan = require('./rute/pengaturan');
 const konsinyasi = require('./rute/konsinyasi');
 const kontak = require('./rute/kontak');
@@ -66,6 +67,8 @@ r.post('/admin/keluar', (req, res, sesi) => { auth.keluar(sesi.id); res.alih('/a
 
 r.get('/admin', (req, res, sesi) => dasbor(req, res, sesi));
 r.get('/admin/produk', (req, res, sesi) => produk.daftar(req, res, sesi));
+r.get('/admin/produk/dead-stock', (req, res, sesi) => deadStock.laporan(req, res, sesi));
+r.get('/admin/produk/dead-stock.csv', (req, res) => deadStock.eksporCsv(req, res));
 r.get('/admin/produk/ekspor.csv', (req, res) => produk.eksporCsv(req, res));
 r.get('/admin/produk/baru', (req, res, sesi) => produk.formulir(res, sesi, {}));
 r.post('/admin/produk/baru', (req, res, sesi) => produk.simpanBaru(req, res, sesi));
