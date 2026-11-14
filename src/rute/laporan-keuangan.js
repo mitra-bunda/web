@@ -2,7 +2,8 @@
 const { esc, rupiah, tgl } = require('../views/util');
 const { hariIni } = require('./produk');
 
-const KEPALA = '<link rel="stylesheet" href="/aset/css/cetak.css"><script src="/aset/js/cetak-laporan.js" defer></script>';
+const GERAK = '<link rel="stylesheet" href="/aset/css/gerak-keuangan.css">';
+const KEPALA = GERAK + '<link rel="stylesheet" href="/aset/css/cetak.css"><script src="/aset/js/cetak-laporan.js" defer></script>';
 
 function tanggalSah(nilai) {
   if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(nilai || '')) return false;
@@ -64,4 +65,4 @@ function csv(res, nama, kolom, baris, total) {
   res.unduh('\uFEFF' + data.map(r => r.map(sel).join(';')).join('\r\n'), nama + '.csv', 'text/csv; charset=utf-8');
 }
 
-module.exports = { KEPALA, tanggalSah, periode, medanTanggal, saring, judulLaporan, tabel, csv };
+module.exports = { GERAK, KEPALA, tanggalSah, periode, medanTanggal, saring, judulLaporan, tabel, csv };
