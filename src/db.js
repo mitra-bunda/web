@@ -313,6 +313,14 @@ CREATE TABLE IF NOT EXISTS batas_member (
   sampai INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS penjualan_member (
+  penjualan_id INTEGER PRIMARY KEY REFERENCES penjualan(id),
+  member_id INTEGER NOT NULL REFERENCES member(id),
+  bukti TEXT,
+  status TEXT CHECK (status IN ('ditinjau', 'diterima', 'ditolak'))
+);
+CREATE INDEX IF NOT EXISTS idx_penjualan_member ON penjualan_member(member_id, penjualan_id);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
@@ -324,6 +332,7 @@ CREATE TABLE IF NOT EXISTS log_aktivitas (
 
 // kolom tambahan untuk basis data lama
 const kolomAda = (t, k) => db.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === k);
+if (!kolomAda('penjualan_member', 'alasan_tolak')) db.exec('ALTER TABLE penjualan_member ADD COLUMN alasan_tolak TEXT');
 if (!kolomAda('produk', 'agen_id')) db.exec('ALTER TABLE produk ADD COLUMN agen_id INTEGER REFERENCES agen(id)');
 if (!kolomAda('penjualan', 'pelanggan_alamat')) db.exec('ALTER TABLE penjualan ADD COLUMN pelanggan_alamat TEXT');
 if (!kolomAda('produk', 'tampil')) db.exec('ALTER TABLE produk ADD COLUMN tampil INTEGER NOT NULL DEFAULT 1');
@@ -391,3 +400,4 @@ function setelPengaturan(kunci, nilai) {
 }
 
 module.exports = { db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
+
