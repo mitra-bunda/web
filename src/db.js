@@ -459,6 +459,15 @@ CREATE TABLE IF NOT EXISTS penjualan_jasa (
   harga INTEGER NOT NULL CHECK (harga >= 0)
 );
 
+-- Cadangan: foto yang sudah diunggah ke Google Drive (unggah bertahap, nama berkas foto tidak pernah berubah)
+CREATE TABLE IF NOT EXISTS cadangan_foto (
+  nama TEXT PRIMARY KEY,
+  drive_id TEXT NOT NULL,
+  bytes INTEGER NOT NULL,
+  sha256 TEXT NOT NULL,
+  waktu TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
