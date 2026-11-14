@@ -65,7 +65,7 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
           <label class="medan"><span>Diskon (Rp)</span><input name="diskon" inputmode="numeric" value="0" id="diskon"></label>
           <label class="medan"><span>Cara Bayar</span><select name="cara" id="cara">${Object.entries(LABEL_BAYAR).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
           <label class="medan" id="medan-dibayar"><span>Uang Diterima (Rp)</span><input name="dibayar" inputmode="numeric" id="dibayar"></label>
-          <label class="medan"><span>Nama Customer (Opsional)</span><input name="pelanggan" maxlength="80" list="daftar-pelanggan"></label>
+          <label class="medan"><span>Nama Customer</span><input name="pelanggan" required maxlength="80" list="daftar-pelanggan"></label>
           <datalist id="daftar-pelanggan">${db.prepare('SELECT nama FROM pelanggan WHERE aktif = 1 ORDER BY nama').all().map(c => `<option value="${esc(c.nama)}">`).join('')}</datalist>
         </div>
         <dl class="ringkas-total ringkas-total--kasir"><dt>Total</dt><dd id="total">Rp0</dd><dt>Kembalian</dt><dd id="kembali">Rp0</dd></dl>
@@ -136,10 +136,13 @@ function catatPenjualan({ minta, cara, tanggal, k, berkas, sesi, simpanResep, pe
     resep = { dokter, pasien, tanggal_resep: tanggalSah(k.tanggal_resep) };
   }
 
+  // Pesanan online memakai identitas member yang tertaut, bukan nama kosong dari formulir kasir.
+  const pelanggan = pesanan ? `Customer Online #${pesanan.member_id}` : String(k.pelanggan || '').trim().slice(0, 80);
+  if (!pelanggan) throw new Error('Pilih atau isi Customer sebelum menyimpan penjualan.');
   const nomor = nomorBaru(tanggal);
   const r = db.prepare(`INSERT INTO penjualan (nomor, tanggal, waktu, subtotal, diskon, total, hpp, cara, dibayar, pelanggan, dibuat_oleh)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(nomor, tanggal, jamWib(), subtotal, diskon, total, hpp, cara, dibayar, String(k.pelanggan || '').trim().slice(0, 80) || null, sesi.pengguna.id);
+    .run(nomor, tanggal, jamWib(), subtotal, diskon, total, hpp, cara, dibayar, pelanggan, sesi.pengguna.id);
   const jid = Number(r.lastInsertRowid);
   const kurangi = db.prepare('UPDATE batch SET jumlah = jumlah - ? WHERE id = ? AND jumlah >= ?');
   const ins = db.prepare('INSERT INTO penjualan_baris (penjualan_id, produk_id, batch_id, jumlah, harga, hpp_satuan, konsinyasi) VALUES (?, ?, ?, ?, ?, ?, ?)');
