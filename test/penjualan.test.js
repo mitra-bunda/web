@@ -77,3 +77,21 @@ test('pembatalan mengembalikan stok dan membalik jurnal; tutup kasir mencatat se
   assert.strictEqual(saldo('5-299'), 500);
   seimbang();
 });
+
+test('surat pesanan reguler & prekursor, kartu stok saldo cocok', async () => {
+  const { kuki, csrf } = await masuk();
+  const id = produk('Kartu uji', { jual: 3000, batch: [[10, '2030-01-01']] });
+  db.prepare("UPDATE batch SET sumber = 'awal' WHERE produk_id = ?").run(id);
+  const j = new URLSearchParams({ _csrf: csrf, cara: 'tunai', diskon: '0', dibayar: '9000' }); j.append('produk_id[]', String(id)); j.append('jumlah[]', '3');
+  await minta('/admin/penjualan', { method: 'POST', body: j, headers: { cookie: kuki } });
+  const k = await (await minta(`/admin/produk/${id}/kartu-stok`, { headers: { cookie: kuki } })).text();
+  assert.match(k, /KARTU STOK/); assert.match(k, /Saldo akhir sesuai stok sistem: 7/);
+  const pre = produk('Pseudoefedrin uji', { golongan: 'prekursor' });
+  const b = new URLSearchParams({ _csrf: csrf, pemasok_baru: 'PBF Uji', alamat: 'Jl. Uji 1', jenis: 'reguler' }); b.append('produk_id[]', String(pre)); b.append('jumlah[]', '2');
+  assert.strictEqual((await minta('/admin/pembelian/sp/baru', { method: 'POST', body: b, headers: { cookie: kuki } })).status, 422);
+  b.set('jenis', 'prekursor');
+  const r = await minta('/admin/pembelian/sp/baru', { method: 'POST', body: b, headers: { cookie: kuki } });
+  assert.strictEqual(r.status, 303);
+  const d = await (await minta(r.headers.get('location'), { headers: { cookie: kuki } })).text();
+  assert.match(d, /SURAT PESANAN PREKURSOR FARMASI/); assert.match(d, /Dua/); assert.match(d, /SP-PREK/);
+});

@@ -24,7 +24,7 @@ function sisi(kini, sub, csrf) {
     <span class="adm-menu__sorot" aria-hidden="true"></span>
     ${MENU.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`).join('\n    ')}
     <button type="button" class="sakelar-sub" aria-expanded="false" aria-controls="${sub}">${ikon('gear')}Pengaturan${ikon('down', 'panah')}</button>
-    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil Apotek</a><a href="/admin/kontak">Customer dan Agent</a><a href="/admin/pengaturan/kategori">Kategori</a></div>
+    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil Apotek</a><a href="/admin/pengaturan/akun">Akun Saya</a><a href="/admin/kontak">Customer dan Agent</a><a href="/admin/pengaturan/kategori">Kategori</a></div>
   </nav>
   <form class="adm-menu adm-keluar" method="post" action="/admin/keluar" data-konfirmasi="keluar">
     <input type="hidden" name="_csrf" value="${esc(csrf)}">
@@ -66,7 +66,7 @@ ${sisi(kini, 'sub-pengaturan', sesi.csrf)}
     <a class="adm-merek-hp" href="/admin"><img src="/aset/img/logo-96.png" alt="" width="30" height="30"><span>Mitra Bunda</span></a>
     <div class="adm-kanan-atas">
       <a class="adm-kotak" href="/admin" aria-label="Notifikasi">${ikon('bell')}</a>
-      <a class="adm-pengguna" href="/admin/pengaturan/apotek"><span>${esc(p.nama)}</span><span class="adm-foto"><b>${esc(inisial(p.nama))}</b></span></a>
+      <a class="adm-pengguna" href="/admin/pengaturan/akun"><span>${esc(p.nama)}</span><span class="adm-foto"><b>${esc(inisial(p.nama))}</b></span></a>
     </div>
   </header>
   <main class="adm-isi masuk" id="isi">

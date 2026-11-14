@@ -50,3 +50,7 @@
 .dok__ttd-dua .dok__ttd{margin:0}
 .dok__sub{font-size:1rem;color:#0B3D91;margin:16px 0 4px}
 .dok__meta dd small,.dok__kuitansi dd small{font-weight:400;color:#4B5563}
+.dok__paragraf{margin:10px 0 4px}
+.dok--lebar{max-width:900px}
+.dok__gulir{overflow-x:auto}
+@media screen and (max-width:380px){.dok--lebar .dok__tabel th:nth-child(3),.dok--lebar .dok__tabel td:nth-child(3){display:table-cell}}

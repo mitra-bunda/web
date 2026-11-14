@@ -127,6 +127,23 @@ CREATE TABLE IF NOT EXISTS pembayaran_utang (
   dibuat_oleh INTEGER REFERENCES pengguna(id),
   dibuat TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- surat pesanan ke PBF (Claude)
+CREATE TABLE IF NOT EXISTS surat_pesanan (
+  id INTEGER PRIMARY KEY,
+  nomor TEXT NOT NULL UNIQUE,
+  tanggal TEXT NOT NULL,
+  pemasok_id INTEGER NOT NULL REFERENCES pemasok(id),
+  jenis TEXT NOT NULL CHECK (jenis IN ('reguler','prekursor','oot')),
+  catatan TEXT,
+  dibuat_oleh INTEGER REFERENCES pengguna(id)
+);
+CREATE TABLE IF NOT EXISTS surat_pesanan_baris (
+  id INTEGER PRIMARY KEY,
+  sp_id INTEGER NOT NULL REFERENCES surat_pesanan(id) ON DELETE CASCADE,
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  keterangan TEXT
+);
 -- pengaturan umum (profil apotek, dsb.)
 CREATE TABLE IF NOT EXISTS pengaturan (
   kunci TEXT PRIMARY KEY,
