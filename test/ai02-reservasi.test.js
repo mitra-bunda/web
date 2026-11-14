@@ -1,0 +1,40 @@
+'use strict';
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { randomBytes } = require('node:crypto');
+const { siap, tutup, minta, masuk } = require('./bantu');
+const { db } = require('../src/db');
+
+before(siap);
+after(tutup);
+
+test('kasir tidak menjual stok yang dicadangkan pesanan Customer', async () => {
+  const { kuki, csrf } = await masuk();
+  const produkId = Number(db.prepare(
+    "INSERT INTO produk (nama, harga_beli, harga_jual, golongan, konsinyasi) VALUES ('Uji Reservasi AI02', 1000, 1500, 'non_obat', 0)"
+  ).run().lastInsertRowid);
+  db.prepare("INSERT INTO batch (produk_id, kedaluwarsa, jumlah, harga_beli) VALUES (?, '2030-01-01', 3, 1000)").run(produkId);
+  const memberId = Number(db.prepare(
+    "INSERT INTO member (whatsapp, jenis_kelamin, hash, terdaftar) VALUES (?, 'perempuan', 'hash-uji', ?)"
+  ).run('628' + randomBytes(6).toString('hex').replace(/[a-f]/g, '1').slice(0, 10), Date.now()).lastInsertRowid);
+  db.prepare(`INSERT INTO pesanan_ambil (token, member_id, produk_id, jumlah, dibuat, status, batas_bayar, harga)
+    VALUES (?, ?, ?, 2, ?, 'bayar', ?, 1500)`)
+    .run(randomBytes(24).toString('hex'), memberId, produkId, Date.now(), Date.now() + 3600000);
+
+  const sebelum = db.prepare('SELECT COUNT(*) n FROM penjualan').get().n;
+  const body = new URLSearchParams({
+    _csrf: csrf, cara: 'tunai', diskon: '0', pelanggan: 'Customer Uji', dibayar: '10000',
+  });
+  body.append('produk_id[]', String(produkId));
+  body.append('jumlah[]', '2');
+  const ditolak = await minta('/admin/penjualan', { method: 'POST', body, headers: { cookie: kuki } });
+  assert.equal(ditolak.status, 422);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM penjualan').get().n, sebelum);
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 3);
+
+  body.set('jumlah[]', '1');
+  const diterima = await minta('/admin/penjualan', { method: 'POST', body, headers: { cookie: kuki } });
+  assert.equal(diterima.status, 303, await diterima.text());
+  assert.equal(db.prepare('SELECT jumlah FROM batch WHERE produk_id = ?').get(produkId).jumlah, 2);
+  assert.equal(db.prepare("SELECT jumlah FROM pesanan_ambil WHERE produk_id = ? AND status = 'bayar'").get(produkId).jumlah, 2);
+});
