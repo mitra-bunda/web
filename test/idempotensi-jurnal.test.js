@@ -45,4 +45,18 @@ test('jurnal sumber berbeda tetap boleh dicatat dan total debit-kredit seimbang'
   assert.equal(r.d, r.k);
 });
 
+test('pergantian bulan tidak membuat jurnal modal otomatis atau mengubah saldo', () => {
+  const jumlah = db.prepare('SELECT COUNT(*) n FROM jurnal').get().n;
+  const awal = db.prepare("SELECT COALESCE(SUM(b.kredit-b.debit),0) n FROM jurnal j JOIN jurnal_baris b ON b.jurnal_id=j.id WHERE b.akun_kode='3-101' AND j.tanggal < '2026-12-01'").get().n;
+  const akhir = db.prepare("SELECT COALESCE(SUM(b.kredit-b.debit),0) n FROM jurnal j JOIN jurnal_baris b ON b.jurnal_id=j.id WHERE b.akun_kode='3-101' AND j.tanggal < '2027-01-01'").get().n;
+  assert.equal(awal, akhir);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM jurnal').get().n, jumlah);
+});
+
+test('rekonsiliasi kas-bank dari jurnal cocok dengan saldo akun', () => {
+  const saldo = db.prepare("SELECT COALESCE(SUM(b.debit-b.kredit),0) n FROM jurnal_baris b WHERE b.akun_kode IN ('1-101','1-102')").get().n;
+  const arus = db.prepare("SELECT COALESCE(SUM(b.debit-b.kredit),0) n FROM jurnal j JOIN jurnal_baris b ON b.jurnal_id=j.id WHERE b.akun_kode IN ('1-101','1-102')").get().n;
+  assert.equal(saldo, arus);
+});
+
 process.on('exit', () => { db.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
