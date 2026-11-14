@@ -95,7 +95,8 @@ function kirimStatis(res, akar, p) {
 
 // Versi aset: berubah setiap deploy sehingga CSS/JS lama di cache peramban tidak terpakai.
 const VERSI_ASET = String(process.env.RAILWAY_GIT_COMMIT_SHA || process.env.RAILWAY_DEPLOYMENT_ID || Date.now().toString(36)).slice(0, 12);
-const berversi = (html) => html.replace(/(\/aset\/(?:css|js)\/[\w.-]+\.(?:css|js))(["'])/g, `$1?v=${VERSI_ASET}$2`);
+// Penanda versi lama di URL (mis. ?v=pesanan-1) diganti, agar setiap deploy selalu memaksa aset terbaru.
+const berversi = (html) => html.replace(/(\/aset\/(?:css|js)\/[\w.-]+\.(?:css|js))(?:\?v=[\w.-]*)?(["'])/g, `$1?v=${VERSI_ASET}$2`);
 
 function bantu(req, res) {
   res.html = (isi, status = 200) => { res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...HEADER_AMAN }); res.end(berversi(isi.replace(/[—]|&mdash;|&#(?:8212|x2014);/gi, '-'))); };
