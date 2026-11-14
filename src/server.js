@@ -8,6 +8,7 @@ const { esc } = require('./views/util');
 const produk = require('./rute/produk');
 const { dasbor } = require('./rute/dasbor');
 const pembelian = require('./rute/pembelian');
+const penjualan = require('./rute/penjualan');
 const { halaman } = require('./views/tata-letak');
 
 const PRODUKSI = process.env.NODE_ENV === 'production';
@@ -62,8 +63,19 @@ r.get('/admin/pembelian/saran', (req, res, sesi) => pembelian.saran(req, res, se
 r.get('/admin/pembelian/:id', (req, res, sesi, p) => pembelian.rincian(req, res, sesi, Number(p.id)));
 r.post('/admin/pembelian/:id/bayar', (req, res, sesi, p) => pembelian.bayar(req, res, sesi, Number(p.id)));
 
+r.get('/admin/penjualan', (req, res, sesi) => penjualan.kasir(req, res, sesi));
+r.post('/admin/penjualan', (req, res, sesi) => penjualan.simpan(req, res, sesi));
+r.get('/admin/penjualan/riwayat', (req, res, sesi) => penjualan.riwayat(req, res, sesi));
+r.get('/admin/penjualan/resep', (req, res, sesi) => penjualan.bukuResep(req, res, sesi));
+r.get('/admin/penjualan/resep.csv', (req, res) => penjualan.resepCsv(req, res));
+r.get('/admin/penjualan/tutup', (req, res, sesi) => penjualan.tutup(req, res, sesi));
+r.post('/admin/penjualan/tutup', (req, res, sesi) => penjualan.simpanTutup(req, res, sesi));
+r.get('/admin/penjualan/:id', (req, res, sesi, p) => penjualan.rincian(req, res, sesi, Number(p.id)));
+r.get('/admin/penjualan/:id/:jenis', (req, res, sesi, p) => (['nota', 'invoice', 'kuitansi'].includes(p.jenis) ? penjualan.dokumen(req, res, sesi, Number(p.id), p.jenis) : null));
+r.post('/admin/penjualan/:id/batal', (req, res, sesi, p) => penjualan.batal(req, res, sesi, Number(p.id)));
+
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
-const SEGERA = { penjualan: 'Penjualan', konsinyasi: 'Konsinyasi', invoice: 'Invoice', keuangan: 'Keuangan', akuntansi: 'Akuntansi', pengaturan: 'Pengaturan' };
+const SEGERA = { konsinyasi: 'Konsinyasi', invoice: 'Invoice', keuangan: 'Keuangan', akuntansi: 'Akuntansi', pengaturan: 'Pengaturan' };
 r.get('/admin/:modul', (req, res, sesi, p) => {
   if (!SEGERA[p.modul]) return null;
   res.html(halaman({ judul: SEGERA[p.modul], kini: '/admin/' + p.modul, sesi, isi: `

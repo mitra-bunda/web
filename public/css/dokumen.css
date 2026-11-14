@@ -1,0 +1,41 @@
+/* dokumen cetak: nota, invoice, kuitansi (selalu hitam di atas putih) */
+.dok-bilah{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:max(16px,env(safe-area-inset-top)) 16px 12px}
+.dok{position:relative;background:#fff;color:#111827;max-width:720px;margin:0 auto 32px;padding:28px 24px;border-radius:16px;box-shadow:var(--adm-bayangan);font-size:.9375rem;line-height:1.5}
+.dok h1{color:#0B3D91;font-size:1.25rem;letter-spacing:.08em;margin:16px 0 8px;text-align:center}
+.dok__kop{display:flex;gap:14px;align-items:center;border-bottom:2px solid #0B3D91;padding-bottom:12px}
+.dok__kop img{width:56px;height:56px;flex:none}
+.dok__kop div{display:grid}
+.dok__kop b{font-size:1.125rem;color:#0B3D91}
+.dok__kop span{font-size:.8125rem;color:#4B5563}
+.dok__meta,.dok__kuitansi{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:12px 0}
+.dok__meta dt,.dok__kuitansi dt{color:#4B5563}
+.dok__meta dd,.dok__kuitansi dd{margin:0;font-weight:600}
+.dok__tabel{width:100%;border-collapse:collapse;margin:12px 0}
+.dok__tabel th,.dok__tabel td{padding:8px 6px;border-bottom:1px solid #E5E7EB;text-align:left;vertical-align:top}
+.dok__tabel th{font-size:.8125rem;color:#4B5563;font-weight:700}
+.dok__tabel .kanan{text-align:right;white-space:nowrap}
+.dok__tabel tfoot td{border-bottom:0;padding:4px 6px}
+.dok__total td{font-weight:800;font-size:1.0625rem;border-top:2px solid #111827!important;padding-top:8px!important}
+.dok__kecil{font-size:.8125rem;color:#4B5563;margin-top:8px}
+.dok__tengah{text-align:center}
+.dok__nomor{text-align:center;color:#4B5563;margin:0}
+.dok__nominal{display:inline-block;margin:12px 0;padding:8px 18px;border:2px solid #0B3D91;border-radius:10px;font-size:1.25rem;font-weight:800;color:#0B3D91}
+.dok__ttd{display:grid;justify-items:center;gap:4px;margin:20px 0 0 auto;width:220px;max-width:100%;text-align:center}
+.dok__garis{margin-top:56px;border-top:1px solid #111827;padding-top:4px;width:100%;font-weight:700}
+.dok__cap{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-18deg);font-size:2.5rem;font-weight:900;color:rgba(180,35,24,.25);border:4px solid rgba(180,35,24,.25);padding:6px 18px;border-radius:12px;pointer-events:none}
+.dok--nota{max-width:380px;font-size:.875rem}
+@media (max-width:420px){.dok{padding:20px 14px;border-radius:0;box-shadow:none}.dok__tabel th,.dok__tabel td{padding:6px 3px}}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff!important}
+  .dok-bilah{display:none}
+  .dok{box-shadow:none;margin:0;padding:0;max-width:none}
+  .dok--nota{max-width:80mm}
+}
+@media screen and (max-width:380px){
+  .dok{font-size:.8125rem}
+  .dok__tabel th:nth-child(3),.dok__tabel td:nth-child(3){display:none}
+  .dok__tabel tfoot td[colspan="3"]{width:auto}
+  .dok__tabel td:first-child{overflow-wrap:anywhere}
+}
+@media screen and (max-width:380px){.dok__tabel tfoot .dok__label{display:table-cell}}

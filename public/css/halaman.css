@@ -116,3 +116,54 @@ a.adm-kotak{text-decoration:none}
   .adm-stat b{font-size:1.125rem;grid-column:2;grid-row:1;text-align:right}
   .adm-stat small{grid-column:1/-1}
 }
+.tanda--keras{background:#FDE2E1;color:#9B1C1C}
+[data-tema="gelap"] .tanda--keras{background:#4D1C1A;color:#FFB4AB}
+
+/* kasir */
+.kasir{display:grid;gap:var(--r-4);grid-template-columns:minmax(0,1fr);align-items:start}
+@media (min-width:900px){.kasir{grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr)}.kasir__keranjang{position:sticky;top:16px}}
+.kasir__cari{display:flex;gap:8px;margin-bottom:12px}
+.kasir__cari .medan{flex:1}
+.kasir__daftar{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));max-height:min(62vh,640px);overflow:auto;overscroll-behavior:contain}
+.kasir__item{width:100%;display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-areas:"foto nama" "foto harga";gap:2px 12px;align-items:center;text-align:left;padding:10px;border-radius:14px;border:1px solid var(--adm-garis);background:var(--adm-panel-2);color:var(--adm-teks);font:inherit;cursor:pointer;min-height:68px;transition:transform var(--durasi-1) var(--halus),border-color var(--durasi-2)}
+.kasir__item:hover{border-color:var(--mb-biru)}
+.kasir__item:active{transform:scale(.97)}
+.kasir__item:disabled{opacity:.5;cursor:not-allowed}
+.kasir__item .produk__foto{grid-area:foto;width:48px;height:48px}
+.kasir__nama{grid-area:nama;display:grid;min-width:0}
+.kasir__nama b{font-size:.9375rem}
+.kasir__nama small{font-size:.75rem;color:var(--adm-teks-2)}
+.kasir__item strong{grid-area:harga;font-size:.9375rem;color:var(--adm-aktif-ikon)}
+.keranjang{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.keranjang__baris{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nama nama" "jumlah sub";gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--adm-panel-2)}
+.keranjang__baris.baru{animation:naik var(--durasi-3) var(--pegas)}
+.keranjang__nama{grid-area:nama;display:grid;min-width:0}
+.keranjang__nama small{font-size:.75rem;color:var(--adm-teks-2)}
+.keranjang__sub{grid-area:sub;text-align:right;white-space:nowrap}
+.langkah-jumlah{grid-area:jumlah;display:flex;align-items:center;gap:6px}
+.langkah-jumlah .adm-kotak{font-size:1.25rem;font-weight:700}
+.langkah-jumlah input{width:64px;min-height:var(--sentuh-min);text-align:center;border:1px solid var(--adm-garis);border-radius:12px;background:var(--adm-panel);color:var(--adm-teks);font:inherit;font-weight:700}
+.kasir__keranjang{display:grid;gap:14px}
+.resep{display:grid;gap:10px;border:1px solid var(--mb-pink);border-radius:16px;padding:14px;margin:0;min-width:0;background:var(--mb-pink-muda)}
+.resep legend{font-weight:700;color:#A3104D;padding:0 6px}
+[data-tema="gelap"] .resep{background:#2A1530}
+[data-tema="gelap"] .resep legend{color:#FFB8D9}
+.resep input[type=file]{padding:9px 10px}
+.ringkas-total--kasir{display:grid;grid-template-columns:1fr auto;margin:0}
+.ringkas-total--kasir dt{font-weight:600}
+.ringkas-total--kasir dd{margin:0;text-align:right;font-weight:800;font-size:1.125rem}
+.ringkas-total--kasir dd#total{font-size:1.5rem}
+#tombol-bayar{min-height:52px;font-size:1.0625rem}
+#tombol-bayar:disabled{opacity:.5;cursor:not-allowed}
+.saringan--tanggal{grid-template-columns:1fr auto;align-items:end}
+@media (min-width:640px){.saringan--tanggal{grid-template-columns:minmax(0,260px) auto;justify-content:start}}
+.teks-bahaya{color:var(--warna-bahaya)}
+.dokumen-aksi{margin-bottom:12px}
+.kasir__bayar{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media (max-width:399px){.kasir__bayar{grid-template-columns:minmax(0,1fr)!important}}
+.ke-keranjang{position:fixed;z-index:26;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 18px;border-radius:16px;background:var(--warna-aksi);color:var(--warna-aksi-teks);text-decoration:none;font-weight:700;box-shadow:var(--bayangan-2);animation:naik var(--durasi-3) var(--pegas)}
+@media (min-width:900px){.ke-keranjang{display:none!important}}
+@media (max-width:899px){.kasir__keranjang{scroll-margin-top:80px}}
+.adm-stat small{color:var(--adm-teks-2)}
+.adm-stat small.naik{color:var(--warna-sukses)}
+.adm-stat small.turun{color:var(--warna-bahaya)}

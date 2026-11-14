@@ -127,6 +127,54 @@ CREATE TABLE IF NOT EXISTS pembayaran_utang (
   dibuat_oleh INTEGER REFERENCES pengguna(id),
   dibuat TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- modul penjualan (Claude)
+CREATE TABLE IF NOT EXISTS penjualan (
+  id INTEGER PRIMARY KEY,
+  nomor TEXT NOT NULL UNIQUE,
+  tanggal TEXT NOT NULL,
+  waktu TEXT NOT NULL,
+  subtotal INTEGER NOT NULL,
+  diskon INTEGER NOT NULL DEFAULT 0,
+  total INTEGER NOT NULL,
+  hpp INTEGER NOT NULL DEFAULT 0,
+  cara TEXT NOT NULL CHECK (cara IN ('tunai','transfer','qris')),
+  dibayar INTEGER NOT NULL,
+  pelanggan TEXT,
+  batal INTEGER NOT NULL DEFAULT 0,
+  alasan_batal TEXT,
+  jurnal_id INTEGER,
+  dibuat_oleh INTEGER REFERENCES pengguna(id)
+);
+CREATE INDEX IF NOT EXISTS idx_penjualan_tgl ON penjualan(tanggal);
+CREATE TABLE IF NOT EXISTS penjualan_baris (
+  id INTEGER PRIMARY KEY,
+  penjualan_id INTEGER NOT NULL REFERENCES penjualan(id) ON DELETE CASCADE,
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  batch_id INTEGER NOT NULL REFERENCES batch(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  harga INTEGER NOT NULL,
+  hpp_satuan INTEGER NOT NULL,
+  konsinyasi INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS resep (
+  id INTEGER PRIMARY KEY,
+  penjualan_id INTEGER NOT NULL UNIQUE REFERENCES penjualan(id) ON DELETE CASCADE,
+  dokter TEXT NOT NULL,
+  pasien TEXT NOT NULL,
+  tanggal_resep TEXT,
+  foto TEXT
+);
+CREATE TABLE IF NOT EXISTS tutup_kasir (
+  id INTEGER PRIMARY KEY,
+  tanggal TEXT NOT NULL UNIQUE,
+  modal_awal INTEGER NOT NULL,
+  tunai_sistem INTEGER NOT NULL,
+  kas_fisik INTEGER NOT NULL,
+  selisih INTEGER NOT NULL,
+  catatan TEXT,
+  dibuat_oleh INTEGER REFERENCES pengguna(id),
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
@@ -135,6 +183,10 @@ CREATE TABLE IF NOT EXISTS log_aktivitas (
   waktu TEXT NOT NULL DEFAULT (datetime('now'))
 );
 `);
+
+// kolom tambahan untuk basis data lama
+const kolomAda = (t, k) => db.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === k);
+if (!kolomAda('produk', 'golongan')) db.exec("ALTER TABLE produk ADD COLUMN golongan TEXT NOT NULL DEFAULT 'bebas'");
 
 const AKUN_AWAL = [
   ['1-101', 'Kas', 'aset', 'debit'],
@@ -150,6 +202,7 @@ const AKUN_AWAL = [
   ['4-101', 'Penjualan', 'pendapatan', 'kredit'],
   ['4-102', 'Pendapatan komisi konsinyasi', 'pendapatan', 'kredit'],
   ['4-103', 'Diskon penjualan', 'pendapatan', 'debit'],
+  ['4-109', 'Pendapatan lain-lain', 'pendapatan', 'kredit'],
   ['5-101', 'Harga pokok penjualan', 'beban', 'debit'],
   ['5-201', 'Beban gaji', 'beban', 'debit'],
   ['5-202', 'Beban sewa', 'beban', 'debit'],

@@ -89,13 +89,13 @@ ${BAWAH.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`)
 </html>`;
 }
 
-function halamanPolos({ judul, isi }) {
+function halamanPolos({ judul, isi, kepala = '' }) {
   return `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B3D91"><title>${esc(judul)} — Apotek Mitra Bunda</title>
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/app.css"><link rel="stylesheet" href="/aset/css/admin.css"><link rel="stylesheet" href="/aset/css/halaman.css">
-<script src="/aset/js/tema.js"></script></head>
+<script src="/aset/js/tema.js"></script>${kepala}</head>
 <body class="adm-body">${isi}</body></html>`;
 }
 

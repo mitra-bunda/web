@@ -9,7 +9,9 @@ const { ikon } = require('../views/ikon');
 
 const DIR_FOTO = process.env.FOTO_DIR || path.join(__dirname, '..', '..', 'data', 'foto');
 fs.mkdirSync(DIR_FOTO, { recursive: true });
-const HARI_ED = 90; // hampir kedaluwarsa bila <= 90 hari
+const HARI_ED = 90;
+const GOLONGAN = { bebas: 'Obat bebas', bebas_terbatas: 'Obat bebas terbatas', keras: 'Obat keras (wajib resep)', prekursor: 'Prekursor/OOT (wajib resep)', non_obat: 'Bukan obat' };
+const WAJIB_RESEP = new Set(['keras', 'prekursor']); // hampir kedaluwarsa bila <= 90 hari
 
 const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d-]/g, '')); return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0; };
 const hariIni = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); // WIB
@@ -47,6 +49,7 @@ function status(p) {
     if (sisa < 0) tanda.push(['habis', 'Ada batch kedaluwarsa']);
     else if (sisa <= HARI_ED) tanda.push(['ed', `ED ${sisa} hari lagi`]);
   }
+  if (WAJIB_RESEP.has(p.golongan)) tanda.push(['keras', 'Wajib resep']);
   if (p.konsinyasi) tanda.push(['titip', 'Titipan']);
   return tanda;
 }
@@ -126,6 +129,7 @@ function formulir(res, sesi, p, galat) {
         <label class="medan medan--lebar"><span>Nama produk</span><input name="nama" required maxlength="120" value="${v('nama')}"></label>
         <label class="medan"><span>Kode / barcode</span><input name="kode" maxlength="40" value="${v('kode')}" inputmode="numeric"></label>
         <label class="medan"><span>Kategori</span><select name="kategori_id"><option value="">Tanpa kategori</option>${kategori.map(k => `<option value="${k.id}"${k.id === Number(p.kategori_id) ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>
+        <label class="medan"><span>Golongan</span><select name="golongan">${Object.entries(GOLONGAN).map(([k, t]) => `<option value="${k}"${(p.golongan || 'bebas') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="medan"><span>Satuan</span><input name="satuan" maxlength="20" value="${v('satuan') || 'pcs'}"></label>
         <label class="medan"><span>Stok minimum</span><input name="stok_minimum" inputmode="numeric" value="${v('stok_minimum') || 0}"></label>
         <label class="medan"><span>Harga beli (Rp)</span><input name="harga_beli" inputmode="numeric" required value="${v('harga_beli')}"></label>
@@ -157,6 +161,7 @@ function bacaIsian(k) {
     harga_beli: angka(k.harga_beli),
     harga_jual: angka(k.harga_jual),
     konsinyasi: k.konsinyasi === '1' ? 1 : 0,
+    golongan: GOLONGAN[k.golongan] ? k.golongan : 'bebas',
   };
   if (!d.nama) throw new Error('Nama produk wajib diisi.');
   if (d.harga_jual < d.harga_beli) throw new Error('Harga jual tidak boleh lebih rendah dari harga beli.');
@@ -172,8 +177,8 @@ function simpanBaru(req, res, sesi) {
     const stok = angka(kolom.stok_awal);
     const ed = /^\d{4}-\d{2}-\d{2}$/.test(kolom.kedaluwarsa || '') ? kolom.kedaluwarsa : null;
     const id = transaksi(() => {
-      const r = db.prepare(`INSERT INTO produk (kode, nama, kategori_id, satuan, harga_beli, harga_jual, stok_minimum, foto, konsinyasi)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(d.kode, d.nama, d.kategori_id, d.satuan, d.harga_beli, d.harga_jual, d.stok_minimum, foto, d.konsinyasi);
+      const r = db.prepare(`INSERT INTO produk (kode, nama, kategori_id, satuan, harga_beli, harga_jual, stok_minimum, foto, konsinyasi, golongan)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(d.kode, d.nama, d.kategori_id, d.satuan, d.harga_beli, d.harga_jual, d.stok_minimum, foto, d.konsinyasi, d.golongan);
       const pid = Number(r.lastInsertRowid);
       if (stok > 0) {
         db.prepare("INSERT INTO batch (produk_id, no_batch, kedaluwarsa, jumlah, harga_beli, sumber) VALUES (?, ?, ?, ?, ?, 'awal')")
@@ -203,8 +208,8 @@ function ubah(req, res, sesi, id) {
   let foto = null;
   try {
     foto = simpanFoto(berkas.foto);
-    db.prepare(`UPDATE produk SET kode=?, nama=?, kategori_id=?, satuan=?, harga_beli=?, harga_jual=?, stok_minimum=?, konsinyasi=?, foto=COALESCE(?, foto) WHERE id=?`)
-      .run(d.kode, d.nama, d.kategori_id, d.satuan, d.harga_beli, d.harga_jual, d.stok_minimum, d.konsinyasi, foto, id);
+    db.prepare(`UPDATE produk SET kode=?, nama=?, kategori_id=?, satuan=?, harga_beli=?, harga_jual=?, stok_minimum=?, konsinyasi=?, golongan=?, foto=COALESCE(?, foto) WHERE id=?`)
+      .run(d.kode, d.nama, d.kategori_id, d.satuan, d.harga_beli, d.harga_jual, d.stok_minimum, d.konsinyasi, d.golongan, foto, id);
     if (foto) hapusFoto(lama.foto);
     log(sesi.pengguna.id, 'produk.ubah', { id });
     res.alih(`/admin/produk?pesan=${encodeURIComponent(`Perubahan ${d.nama} tersimpan.`)}`);
@@ -239,4 +244,4 @@ function kirimFoto(req, res, nama) {
   fs.createReadStream(f).pipe(res);
 }
 
-module.exports = { daftar, formulir, simpanBaru, ubah, hapus, eksporCsv, kirimFoto, status, SQL_DAFTAR, hariIni, HARI_ED };
+module.exports = { GOLONGAN, WAJIB_RESEP, simpanFoto, hapusFoto, jenisGambar, daftar, formulir, simpanBaru, ubah, hapus, eksporCsv, kirimFoto, status, SQL_DAFTAR, hariIni, HARI_ED };
