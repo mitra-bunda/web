@@ -44,24 +44,50 @@
 
   /* dialog konfirmasi untuk semua formulir bertanda data-konfirmasi */
   var dlg=document.getElementById('dialog-konfirmasi');
+  var menunggu=null;
+  if(dlg)dlg.addEventListener('close',function(){
+    var pilihan=menunggu;menunggu=null;
+    if(!pilihan||dlg.returnValue!=='ya')return;
+    var f=pilihan.form;
+    f.dataset.lolos='1';
+    if(f.requestSubmit)f.requestSubmit(pilihan.submitter || undefined);else f.submit();
+  });
   document.querySelectorAll('form[data-konfirmasi]').forEach(function(f){f.addEventListener('submit',function(e){
     if(f.dataset.lolos==='1'||!dlg||!dlg.showModal)return;
     e.preventDefault();
-    var submitter=e.submitter;
+    if(dlg.open)return;
+    menunggu={form:f,submitter:e.submitter};
     var t=f.dataset.konfirmasi;
     document.getElementById('teks-konfirmasi').textContent=t==='keluar'?'Sesi Anda akan diakhiri di perangkat ini.':t;
     document.getElementById('judul-konfirmasi').textContent=t==='keluar'?'Logout dari Panel Admin?':'Konfirmasi';
     document.getElementById('ya-konfirmasi').textContent=t==='keluar'?'Logout':'Lanjutkan';
     dlg.returnValue='';dlg.showModal();
-    dlg.addEventListener('close',function h(){dlg.removeEventListener('close',h);if(dlg.returnValue==='ya'){f.dataset.lolos='1';if(f.requestSubmit)f.requestSubmit(submitter || undefined);else f.submit();}}, {once:true});
+
   });});
+
+  /* Filter yang dapat dilipat tanpa mengubah parameter atau submit backend. */
+  document.querySelectorAll('[data-filter-target]').forEach(function(tombol){
+    var id=tombol.getAttribute('data-filter-target');
+    var panel=id&&document.getElementById(id);
+    if(!panel)return;
+    tombol.setAttribute('aria-controls',id);
+    tombol.setAttribute('aria-expanded',String(!panel.hidden));
+    tombol.addEventListener('click',function(){
+      panel.hidden=!panel.hidden;
+      tombol.setAttribute('aria-expanded',String(!panel.hidden));
+      if(!panel.hidden){var pertama=panel.querySelector('input,select,button');if(pertama)pertama.focus();}
+    });
+  });
 
   /* pratinjau foto produk */
   var mf=document.getElementById('masukan-foto'),pf=document.getElementById('pratinjau-foto');
+  var urlFoto=null;
   if(mf&&pf)mf.addEventListener('change',function(){
     var b=mf.files&&mf.files[0];if(!b)return;
     if(b.size>5*1024*1024){mf.value='';kabar('Foto maksimal 5 MB.');return;}
-    var img=document.createElement('img');img.alt='';img.src=URL.createObjectURL(b);pf.replaceChildren(img);
+    if(urlFoto)URL.revokeObjectURL(urlFoto);
+    urlFoto=URL.createObjectURL(b);
+    var img=document.createElement('img');img.alt='Pratinjau foto produk';img.src=urlFoto;pf.replaceChildren(img);
   });
 
   var toast=document.querySelector('.toast'),tm;
