@@ -145,6 +145,11 @@ test('riwayat dan bukti transfer dibatasi ke Customer yang ditautkan', async () 
   const bukti = `/admin/penjualan/${id}/bukti-transfer`;
   assert.equal((await minta(bukti, { headers: { cookie: kuki } })).headers.get('location'), '/admin/masuk');
   assert.equal((await minta(bukti, { headers: { cookie: admin.kuki } })).headers.get('content-type'), 'image/png');
+  assert.match(await dashboard(), /Menunggu Verifikasi/);
+  assert.equal((await kirim(bukti, admin.kuki, { _csrf: admin.csrf, status: 'ditolak' })).status, 303);
+  assert.match(await dashboard(), /Bukti Ditolak/);
+  assert.equal((await unggah()).status, 303);
+  assert.match(await dashboard(), /Menunggu Verifikasi/);
   assert.equal((await kirim(bukti, admin.kuki, { _csrf: admin.csrf, status: 'diterima' })).status, 303);
   assert.match(await dashboard(), /Bukti Diterima/);
   assert.equal((await unggah()).status, 404);

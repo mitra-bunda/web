@@ -99,6 +99,7 @@ Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kar
 - 2026-11-14: identitas panel admin menggunakan aset resmi logo dan nama. Tanda em dash dihapus dari antarmuka dan dicatat dalam aturan penulisan.
 - 2026-11-14: panel admin memakai satu gambar logo dan nama per area merek, dengan ukuran lebih besar di sidebar dan header HP. Header landing page dan halaman member memakai aset resmi yang sama. Bagian member memakai foto keluarga, Kunjungi Kami menampilkan data profil apotek dan foto unggahan, dan footer memuat tautan menu serta kontak. URL CSS diperbarui agar browser mengambil aturan ukuran terbaru.
 - 2026-11-14: Dashboard Customer menampilkan transaksi kasir yang ditautkan admin, menerima bukti transfer privat, dan menampilkan hasil pemeriksaan tanpa mengubah pencatatan kasir.
+- 2026-11-14: 23 uji otomatis lulus, termasuk penolakan, unggah ulang, dan penerimaan bukti. Uji visual empat lebar menunggu peramban yang dapat dijalankan.
 - Berikutnya: Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → cadangan ke Google Drive.
 
 ## Batasan dan aturan kerja AI
@@ -165,3 +166,4 @@ Branch integrasi: `panel-admin`. Setiap AI bekerja di branch sendiri yang dibuat
 
 ## Pertanyaan terbuka
 - Maskot resmi Mitra Bunda (draf memakai maskot sementara "Bu Bunda").
+
