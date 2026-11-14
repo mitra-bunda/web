@@ -165,3 +165,50 @@ test('seluruh laporan dapat dicetak dan diekspor, dengan akses admin dan filter 
   assert.equal((await ambil(AKUNTANSI + '/peredaran-bruto?tahun=abcd')).status, 400);
   assert.equal((await ambil(DASAR + '?awal=2026-02-30')).status, 400);
 });
+
+test('faktur dengan PPN dan pembulatan tetap cocok dengan persediaan dan jurnal', async () => {
+  const pid = db.prepare("INSERT INTO produk (nama, harga_jual) VALUES ('Barang faktur uji', 2000)").run().lastInsertRowid;
+  const isi = { _csrf: csrf, pemasok_baru: 'Pemasok uji PPN', no_faktur: 'PPN-001', tanggal: awal,
+    cara_bayar: 'utang', jatuh_tempo: akhir, 'produk_id[]': pid, 'jumlah[]': 3, 'harga[]': 1000,
+    mode_ppn: 'terpisah', ppn: '330', ongkir: '2', diskon_faktur: '1', total_faktur: '3331', margin: '20' };
+  const kirim = (data) => minta('/admin/pembelian/baru', { method: 'POST', headers: { cookie: kuki }, body: form(data) });
+  assert.equal((await kirim({ ...isi, total_faktur: '3332' })).status, 422);
+  const respons = await kirim(isi);
+  assert.equal(respons.status, 303);
+  assert.equal(db.prepare('SELECT SUM(jumlah * harga_beli) n FROM batch WHERE produk_id = ?').get(pid).n, 3331);
+  assert.equal(db.prepare('SELECT harga_jual FROM produk WHERE id = ?').get(pid).harga_jual, 2000);
+  const lokasi = respons.headers.get('location').split('?')[0];
+  const detail = await (await ambil(lokasi)).text();
+  assert.match(detail, /Rp330/);
+  assert.match(detail, /Saran Jual Rp1\.389/);
+  const jurnal = await (await ambil(AKUNTANSI + '/jurnal-umum?' + periode)).text();
+  assert.ok(jurnal.includes('href="' + lokasi + '"'));
+});
+
+test('saldo awal modal dibawa ke bulan baru dan dapat dikoreksi sekali dengan jurnal berimbang', async () => {
+  const bulan = '2025-04-01';
+  const h = await (await ambil(AKUNTANSI + '/modal-awal?bulan=' + bulan)).text();
+  const saldo = h.match(/name="saldo_sebelum" value="(\d+)"/)[1];
+  const kunci = h.match(/name="kunci" value="([^"]+)"/)[1];
+  const data = { _csrf: csrf, tanggal: bulan, saldo_sebelum: saldo, kunci, target: Number(saldo) + 1000, lawan: '1-102', alasan: 'Saldo pembuka bank uji' };
+  const kirim = () => minta(AKUNTANSI + '/modal-awal', { method: 'POST', headers: { cookie: kuki }, body: form(data) });
+  assert.equal((await kirim()).status, 303);
+  assert.equal((await kirim()).status, 303);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM koreksi_modal_awal WHERE kunci=?').get(kunci).n, 1);
+  const ekspor = await csv(AKUNTANSI + '/jurnal-umum/ekspor.csv?awal=2025-04-01&akhir=2025-05-31&bagian=saldo-awal');
+  assert.ok(ekspor.includes('2025-04-01;' + data.target));
+  assert.ok(ekspor.includes('2025-05-01;' + data.target));
+});
+
+test('margin mengalokasikan diskon nota dan memakai HPP historis', async () => {
+  const produk = db.prepare("INSERT INTO produk (nama, harga_beli) VALUES ('Barang margin uji', 9000)").run().lastInsertRowid;
+  const batch = db.prepare('INSERT INTO batch (produk_id, jumlah) VALUES (?, 0)').run(produk).lastInsertRowid;
+  const nota = db.prepare(`INSERT INTO penjualan (nomor,tanggal,waktu,subtotal,diskon,total,hpp,cara,dibayar)
+    VALUES ('MARGIN-UJI', ?, '10:00', 2000, 300, 1700, 1000, 'tunai', 1700)`).run(awal).lastInsertRowid;
+  db.prepare(`INSERT INTO penjualan_baris (penjualan_id,produk_id,batch_id,jumlah,harga,hpp_satuan)
+    VALUES (?, ?, ?, 2, 1000, 500)`).run(nota, produk, batch);
+  const hasil = await csv(AKUNTANSI + '/margin/ekspor.csv?' + periode);
+  assert.match(hasil, /Barang margin uji;2000;300;1700;1000;700;41.18/);
+  db.prepare('UPDATE penjualan SET batal = 1 WHERE id = ?').run(nota);
+  assert.doesNotMatch(await csv(AKUNTANSI + '/margin/ekspor.csv?' + periode), /Barang margin uji/);
+});

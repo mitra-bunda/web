@@ -109,6 +109,9 @@ r.get('/admin/keuangan/baru', (req, res, sesi) => keuangan.formulir(req, res, se
 r.post('/admin/keuangan/baru', (req, res, sesi) => keuangan.simpan(req, res, sesi));
 r.get('/admin/keuangan/bukti/:id', (req, res, sesi, p) => keuangan.bukti(req, res, sesi, Number(p.id)));
 r.get('/admin/akuntansi', (req, res, sesi) => akuntansi.tampil(req, res, sesi));
+const modalAwal = require('./rute/modal-awal');
+r.get('/admin/akuntansi/modal-awal', modalAwal.formulir);
+r.post('/admin/akuntansi/modal-awal', modalAwal.simpan);
 r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan));
 r.get('/admin/akuntansi/:laporan/ekspor.csv', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan, true));
 
