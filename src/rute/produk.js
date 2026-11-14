@@ -152,7 +152,7 @@ function formulir(res, sesi, p, galat) {
         <label class="medan"><span>Tanggal Kedaluwarsa</span><input type="date" name="kedaluwarsa"></label>
         <p class="medan--lebar petunjuk">Stok awal produk milik apotek otomatis dicatat di jurnal sebagai persediaan dan modal pemilik. Barang titipan tidak dijurnal sebagai persediaan.</p>
       </fieldset>` : `
-      <div class="medan--lebar"><h2 class="sub-judul">Batch Tersedia</h2>
+      <div class="medan--lebar"><div class="kartu__kepala"><h2 class="sub-judul">Batch Tersedia</h2><a class="tombol tombol--sekunder" href="/admin/produk/${p.id}/kartu-stok">Kartu Stok</a></div>
       ${batch.length ? `<ul class="daftar-batch">${batch.map(b => `<li><b>${esc(b.no_batch || 'Tanpa no. batch')}</b><span>ED ${tgl(b.kedaluwarsa)}</span><span>${b.jumlah} ${v('satuan')}</span></li>`).join('')}</ul>` : '<p class="petunjuk">Belum ada stok. Stok bertambah lewat menu Pembelian atau Konsinyasi.</p>'}</div>`}
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/produk">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Produk</button></div>
     </form>`;

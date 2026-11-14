@@ -13,6 +13,7 @@ const pengaturan = require('./rute/pengaturan');
 const konsinyasi = require('./rute/konsinyasi');
 const kontak = require('./rute/kontak');
 const situs = require('./rute/situs');
+const sp = require('./rute/sp');
 const { halaman } = require('./views/tata-letak');
 
 const PRODUKSI = process.env.NODE_ENV === 'production';
@@ -67,6 +68,11 @@ r.get('/admin/pembelian', (req, res, sesi) => pembelian.daftar(req, res, sesi));
 r.get('/admin/pembelian/baru', (req, res, sesi) => pembelian.formulir(res, sesi));
 r.post('/admin/pembelian/baru', (req, res, sesi) => pembelian.simpan(req, res, sesi));
 r.get('/admin/pembelian/saran', (req, res, sesi) => pembelian.saran(req, res, sesi));
+r.get('/admin/pembelian/sp', (req, res, sesi) => sp.daftar(req, res, sesi));
+r.get('/admin/pembelian/sp/baru', (req, res, sesi) => sp.formulir(req, res, sesi));
+r.post('/admin/pembelian/sp/baru', (req, res, sesi) => sp.simpan(req, res, sesi));
+r.get('/admin/pembelian/sp/:id', (req, res, sesi, p) => sp.dokumen(req, res, sesi, Number(p.id)));
+r.get('/admin/produk/:id/kartu-stok', (req, res, sesi, p) => sp.kartuStok(req, res, sesi, Number(p.id)));
 r.get('/admin/pembelian/:id', (req, res, sesi, p) => pembelian.rincian(req, res, sesi, Number(p.id)));
 r.post('/admin/pembelian/:id/bayar', (req, res, sesi, p) => pembelian.bayar(req, res, sesi, Number(p.id)));
 
@@ -117,6 +123,8 @@ r.get('/admin/:modul', (req, res, sesi, p) => {
 r.get('/admin/pengaturan', (req, res) => res.alih('/admin/pengaturan/apotek'));
 r.get('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.halamanProfil(req, res, sesi));
 r.post('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.simpanProfil(req, res, sesi));
+r.get('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.halamanAkun(req, res, sesi));
+r.post('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.gantiSandi(req, res, sesi));
 r.get('/admin/pengaturan/kategori', (req, res, sesi) => pengaturan.halamanKategori(req, res, sesi));
 r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req, res));
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));

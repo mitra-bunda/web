@@ -91,4 +91,36 @@ function tambahKategori(req, res) {
   res.alih('/admin/pengaturan/kategori');
 }
 
-module.exports = { profil, siapkanTtd, halamanProfil, simpanProfil, halamanKategori, tambahKategori };
+function halamanAkun(req, res, sesi, galat = '') {
+  const pesan = req.query.get('pesan');
+  const isi = `
+    <div class="adm-judul"><h1>Akun Saya</h1></div>
+    ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
+    <form class="adm-panel formulir" method="post" action="/admin/pengaturan/akun" data-konfirmasi="Ganti kata sandi? Sesi di perangkat lain akan diakhiri.">
+      <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
+      <p class="petunjuk">Login sebagai <b>${esc(sesi.pengguna.email)}</b>. Kata sandi minimal 10 karakter.</p>
+      <div class="formulir__grid">
+        <label class="medan medan--lebar"><span>Kata Sandi Saat Ini</span><input type="password" name="lama" required autocomplete="current-password"></label>
+        <label class="medan"><span>Kata Sandi Baru</span><input type="password" name="baru" required minlength="10" autocomplete="new-password"></label>
+        <label class="medan"><span>Ulangi Kata Sandi Baru</span><input type="password" name="ulang" required minlength="10" autocomplete="new-password"></label>
+      </div>
+      <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Ganti Kata Sandi</button></div>
+    </form>`;
+  res.html(halaman({ judul: 'Akun Saya', kini: '/admin/pengaturan', sesi, isi }), galat ? 422 : 200);
+}
+
+function gantiSandi(req, res, sesi) {
+  const { cocokSandi, hashSandi } = require('../auth');
+  const k = req.form.kolom;
+  const p = db.prepare('SELECT hash FROM pengguna WHERE id = ?').get(sesi.pengguna.id);
+  if (!p || !cocokSandi(String(k.lama || ''), p.hash)) return halamanAkun(req, res, sesi, 'Kata sandi saat ini salah.');
+  const baru = String(k.baru || '');
+  if (baru.length < 10) return halamanAkun(req, res, sesi, 'Kata sandi baru minimal 10 karakter.');
+  if (baru !== String(k.ulang || '')) return halamanAkun(req, res, sesi, 'Ulangan kata sandi baru tidak sama.');
+  db.prepare('UPDATE pengguna SET hash = ? WHERE id = ?').run(hashSandi(baru), sesi.pengguna.id);
+  db.prepare('DELETE FROM sesi WHERE pengguna_id = ? AND id != ?').run(sesi.pengguna.id, sesi.id);
+  log(sesi.pengguna.id, 'akun.ganti_sandi', null);
+  res.alih('/admin/pengaturan/akun?pesan=' + encodeURIComponent('Kata sandi berhasil diganti. Sesi di perangkat lain sudah diakhiri.'));
+}
+
+module.exports = { halamanAkun, gantiSandi, profil, siapkanTtd, halamanProfil, simpanProfil, halamanKategori, tambahKategori };

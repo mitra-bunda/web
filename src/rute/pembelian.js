@@ -33,6 +33,7 @@ function daftar(req, res, sesi) {
       <h1>Pembelian</h1>
       <div class="baris-aksi">
         <a class="tombol tombol--sekunder" href="/admin/pembelian/saran">Saran Pesanan Ulang</a>
+        <a class="tombol tombol--sekunder" href="/admin/pembelian/sp">Surat Pesanan</a>
         <a class="tombol tombol--primer" href="/admin/pembelian/baru">${ikon('plus')}Catat Pembelian</a>
       </div>
     </div>
@@ -258,7 +259,7 @@ function saran(req, res, sesi) {
     <section class="adm-panel"><h2 class="sub-judul">${esc(s)}</h2>
       <ul class="daftar-batch">${l.map(p => `<li><b>${esc(p.nama)}</b><span>Stok ${p.stok} ${esc(p.satuan)} (min. ${p.stok_minimum})</span><span>${p.hariHabis !== null ? `Habis ±${p.hariHabis} hari` : 'Belum ada data penjualan'}</span><strong>Pesan ${p.pesan} ${esc(p.satuan)}</strong></li>`).join('')}</ul>
     </section>`).join('')}
-    <div class="baris-aksi"><a class="tombol tombol--primer" href="/admin/pembelian/baru">Catat Pembelian</a></div>`
+    <div class="baris-aksi"><a class="tombol tombol--primer" href="/admin/pembelian/sp/baru?dari=saran">Buat SP dari Saran</a><a class="tombol tombol--sekunder" href="/admin/pembelian/baru">Catat Pembelian</a></div>`
     : `<section class="adm-panel"><div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Stok Aman</h3><p>Belum ada produk yang perlu dipesan ulang.</p></div></section>`}`;
   res.html(halaman({ judul: 'Saran pesanan ulang', kini: '/admin/pembelian', sesi, isi }));
 }

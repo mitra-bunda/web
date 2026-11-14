@@ -88,3 +88,14 @@ test('saran pesanan ulang tampil', async () => {
   const r = await minta('/admin/pembelian/saran', { headers: { cookie: kuki } });
   assert.strictEqual(r.status, 200);
 });
+
+test('ganti kata sandi: salah ditolak, benar diterima dan sesi lain diakhiri', async () => {
+  const a = await masuk(), b = await masuk();
+  const salah = await minta('/admin/pengaturan/akun', { method: 'POST', body: form({ _csrf: a.csrf, lama: 'keliru-sekali', baru: 'sandi-baru-panjang', ulang: 'sandi-baru-panjang' }), headers: { cookie: a.kuki } });
+  assert.strictEqual(salah.status, 422);
+  const ok = await minta('/admin/pengaturan/akun', { method: 'POST', body: form({ _csrf: a.csrf, lama: 'sandi-uji-panjang', baru: 'sandi-baru-panjang', ulang: 'sandi-baru-panjang' }), headers: { cookie: a.kuki } });
+  assert.strictEqual(ok.status, 303);
+  assert.strictEqual((await minta('/admin', { headers: { cookie: b.kuki } })).status, 303); // sesi lain keluar
+  const { db } = require('../src/db'); const { hashSandi } = require('../src/auth');
+  db.prepare("UPDATE pengguna SET hash = ? WHERE email = 'pemilik@uji.id'").run(hashSandi('sandi-uji-panjang')); // pulihkan untuk uji lain
+});
