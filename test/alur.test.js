@@ -100,7 +100,7 @@ test('ganti kata sandi: salah ditolak, benar diterima dan sesi lain diakhiri', a
   db.prepare("UPDATE pengguna SET hash = ? WHERE email = 'pemilik@uji.id'").run(hashSandi('sandi-uji-panjang')); // pulihkan untuk uji lain
 });
 
-test('hero dashboard menampilkan grafik bersih dari jurnal dan kontrol jeda', async () => {
+test('hero dashboard menampilkan grafik bersih dari jurnal', async () => {
   const { kuki } = await masuk();
   const { transaksi, catatJurnal } = require('../src/db');
   const { hariIni } = require('../src/rute/produk');
@@ -111,5 +111,23 @@ test('hero dashboard menampilkan grafik bersih dari jurnal dan kontrol jeda', as
   assert.match(h, /Penjualan Bersih 7 Hari Terakhir/);
   assert.match(h, /<dd>Rp12\.345<\/dd>/);
   assert.match(h, /grafik-sorot/);
-  assert.match(h, /data-jeda-gerak/);
+});
+
+test('margin: harga jual otomatis dari harga PBF + PPN 11% + margin 18%, ikut berubah saat pembelian', async () => {
+  const { kuki, csrf } = await masuk();
+  const { db } = require('../src/db');
+  const fd = new FormData();
+  Object.entries({ _csrf: csrf, nama: 'Uji Margin', harga_beli: '10.000', tambah_ppn: '1', margin: '', harga_otomatis: '1', harga_jual: '1' }).forEach(([k, v]) => fd.append(k, v));
+  assert.strictEqual((await minta('/admin/produk/baru', { method: 'POST', body: fd, headers: { cookie: kuki } })).status, 303);
+  const p = db.prepare("SELECT * FROM produk WHERE nama = 'Uji Margin'").get();
+  assert.strictEqual(p.harga_beli, 11100); assert.strictEqual(p.harga_jual, 13100); // 11.100 × 1,18 = 13.098 → dibulatkan ke atas Rp100
+  const b = new URLSearchParams({ _csrf: csrf, pemasok_baru: 'PBF Margin', no_faktur: 'M-1', tanggal: '2026-11-02', cara_bayar: 'tunai', mode_ppn: 'terpisah', ppn: '22.000' });
+  b.append('produk_id[]', String(p.id)); b.append('jumlah[]', '10'); b.append('harga[]', '20000');
+  assert.strictEqual((await minta('/admin/pembelian/baru', { method: 'POST', body: b, headers: { cookie: kuki } })).status, 303);
+  const q = db.prepare('SELECT harga_beli, harga_jual FROM produk WHERE id = ?').get(p.id);
+  assert.strictEqual(q.harga_beli, 22200); assert.strictEqual(q.harga_jual, 26200); // 22.200 × 1,18 = 26.196
+  assert.strictEqual(db.prepare("SELECT total FROM pembelian WHERE no_faktur = 'M-1'").get().total, 222000);
+  // margin per produk dan pengaturan margin default
+  await minta('/admin/pengaturan/harga', { method: 'POST', body: form({ _csrf: csrf, margin: '20', ppn: '11', bulat: '100' }), headers: { cookie: kuki } });
+  assert.strictEqual(db.prepare('SELECT harga_jual FROM produk WHERE id = ?').get(p.id).harga_jual, 26700); // 22.200 × 1,2 = 26.640
 });

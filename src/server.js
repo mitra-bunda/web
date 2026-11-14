@@ -139,6 +139,7 @@ r.get('/admin/pengaturan', (req, res) => res.alih('/admin/pengaturan/apotek'));
 r.get('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.halamanProfil(req, res, sesi));
 r.post('/admin/pengaturan/apotek/foto-lokasi', pengaturan.simpanFotoLokasi);
 r.post('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.simpanProfil(req, res, sesi));
+r.post('/admin/pengaturan/harga', (req, res, sesi) => pengaturan.simpanHarga(req, res, sesi));
 r.get('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.halamanAkun(req, res, sesi));
 r.post('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.gantiSandi(req, res, sesi));
 r.get('/admin/pengaturan/kategori', (req, res, sesi) => pengaturan.halamanKategori(req, res, sesi));

@@ -5,6 +5,7 @@ const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
 const { bilangan, alokasi } = require('../biaya-pembelian');
 const { hariIni } = require('./produk');
+const harga = require('../harga');
 
 const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d]/g, '')); return Number.isFinite(n) ? Math.trunc(n) : 0; };
 const tanggalSah = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(new Date(v)) ? v : null);
@@ -205,14 +206,18 @@ function simpan(req, res, sesi) {
           barisUtama ??= Number(baris.lastInsertRowid);
         }
         rincianBiaya.run(barisUtama, potongan[i], porsiPpn[i], kirim[i], biaya);
-        updHarga.run(Math.ceil(biaya / x.jumlah), x.produk_id);
+        const pokok = Math.ceil(biaya / x.jumlah);
+        updHarga.run(pokok, x.produk_id);
+        // produk dengan "Hitung Harga Jual Otomatis" langsung mengikuti harga pokok terbaru
+        const pr = db.prepare('SELECT margin, harga_otomatis FROM produk WHERE id = ?').get(x.produk_id);
+        if (pr.harga_otomatis) db.prepare('UPDATE produk SET harga_jual = ? WHERE id = ?').run(harga.hargaJual(pokok, pr.margin), x.produk_id);
       }
       if (total > 0) catatJurnal({ tanggal, keterangan: `Pembelian ${pemasok} faktur ${noFaktur}`, sumber: 'pembelian', sumberId: bid, oleh: sesi.pengguna.id,
         baris: [{ akun: '1-104', debit: total }, { akun: AKUN_BAYAR[cara], kredit: total }] });
       log(sesi.pengguna.id, 'pembelian.simpan', { id: bid, total });
       return bid;
     });
-    res.alih(`/admin/pembelian/${id}?pesan=${encodeURIComponent('Pembelian tersimpan. Stok dan jurnal sudah diperbarui.')}`);
+    res.alih(`/admin/pembelian/${id}?pesan=${encodeURIComponent('Pembelian tersimpan. Stok, harga pokok, harga jual otomatis, dan jurnal sudah diperbarui.')}`);
   } catch (e) {
     formulir(res, sesi, k, /UNIQUE/.test(e.message) ? 'No. faktur ini sudah pernah dicatat untuk pemasok yang sama.' : e.message);
   }

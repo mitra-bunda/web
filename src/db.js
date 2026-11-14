@@ -326,6 +326,8 @@ CREATE TABLE IF NOT EXISTS log_aktivitas (
 const kolomAda = (t, k) => db.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === k);
 if (!kolomAda('produk', 'agen_id')) db.exec('ALTER TABLE produk ADD COLUMN agen_id INTEGER REFERENCES agen(id)');
 if (!kolomAda('penjualan', 'pelanggan_alamat')) db.exec('ALTER TABLE penjualan ADD COLUMN pelanggan_alamat TEXT');
+if (!kolomAda('produk', 'margin')) db.exec('ALTER TABLE produk ADD COLUMN margin REAL');
+if (!kolomAda('produk', 'harga_otomatis')) db.exec('ALTER TABLE produk ADD COLUMN harga_otomatis INTEGER NOT NULL DEFAULT 0');
 if (!kolomAda('produk', 'tampil')) db.exec('ALTER TABLE produk ADD COLUMN tampil INTEGER NOT NULL DEFAULT 1');
 if (!kolomAda('produk', 'bentuk')) db.exec("ALTER TABLE produk ADD COLUMN bentuk TEXT NOT NULL DEFAULT 'tablet'");
 if (!kolomAda('produk', 'golongan')) db.exec("ALTER TABLE produk ADD COLUMN golongan TEXT NOT NULL DEFAULT 'bebas'");
