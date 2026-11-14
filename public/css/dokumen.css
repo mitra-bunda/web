@@ -41,7 +41,8 @@
 @media screen and (max-width:380px){.dok__tabel tfoot .dok__label{display:table-cell}}
 /* blok tanda tangan */
 .dok__ttd{width:240px;gap:2px}
-.dok__ttd-ruang{display:grid;place-items:center;height:96px;width:100%;margin-top:6px}
-.dok__ttd-ruang img{max-height:96px;max-width:200px;object-fit:contain}
+.dok__ttd-ruang{display:grid;place-items:end center;height:120px;width:100%;margin-top:4px}
+.dok__ttd-ruang img{max-height:120px;max-width:210px;object-fit:contain;margin-bottom:-14px;position:relative}
+@media print{.dok__ttd-ruang img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .dok__ttd-nama{width:100%;border-top:1.5px solid #0B3D91;padding-top:6px;font-weight:700;color:#111827}
 .dok__ttd-jabatan{font-size:.75rem;color:#4B5563;letter-spacing:.02em}
