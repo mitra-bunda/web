@@ -42,6 +42,7 @@ function beranda(req, res) {
   const isi = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B3D91">
+<meta name="color-scheme" content="light">
 <title>${esc(P.nama)} — Apotek terpercaya di Jembatan Lima, Tambora</title>
 <meta name="description" content="${esc(P.nama)}: obat, vitamin, alat kesehatan, cek kolesterol, gula darah, asam urat, tensi, dan konsultasi apoteker gratis.">
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
@@ -52,7 +53,6 @@ function beranda(req, res) {
 <header class="s-atas"><div class="s-wadah s-atas__isi">
   <a class="s-merek" href="/"><img src="/aset/img/logo-96.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
   <nav class="s-nav" aria-label="Navigasi"><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
-  <button class="s-ikon" type="button" id="sakelar-tema" aria-label="Ganti ke tema gelap"><svg class="ikon-matahari" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ikon-bulan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg></button>
 </div></header>
 
 <main id="isi">
@@ -63,7 +63,7 @@ function beranda(req, res) {
       <h1 id="judul-hero">Sehat sekeluarga dimulai dari <em>apotek yang peduli</em></h1>
       <p>Obat, vitamin, dan alat kesehatan lengkap, ditambah cek kolesterol, gula darah, asam urat, tensi, dan konsultasi obat gratis di ${esc(P.nama)}.</p>
       <div class="s-aksi">
-        ${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Hubungi via WhatsApp</a>` : ''}
+        ${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Hubungi lewat WhatsApp</a>` : ''}
         <a class="s-tombol s-tombol--sekunder" href="#produk">Lihat produk</a>
       </div>
       <ul class="s-poin"><li>Obat asli dari distributor resmi</li><li>Konsultasi gratis</li><li>Pasar Jembatan Lima, Tambora</li></ul>
@@ -105,7 +105,7 @@ function beranda(req, res) {
           <span class="s-produk__kat">${esc(p.kategori || 'Lainnya')}</span>
           <h3>${esc(p.nama)}</h3>
           <div class="s-produk__bawah"><strong>${rupiah(p.harga_jual)}</strong><span class="s-stok ${p.stok > 0 ? 's-stok--ada' : ''}">${p.stok > 0 ? 'Tersedia' : 'Tanyakan stok'}</span></div>
-          ${P.whatsapp ? `<a class="s-tanya" href="${esc(tanyaProduk(p.nama))}" rel="noopener" target="_blank">Tanya via WhatsApp</a>` : ''}
+          ${P.whatsapp ? `<a class="s-tanya" href="${esc(tanyaProduk(p.nama))}" rel="noopener" target="_blank">Tanya lewat WhatsApp</a>` : ''}
         </div>
       </li>`).join('')}</ul>
     <p class="s-jumlah">Menampilkan ${produk.length} dari ${cocok.length} produk</p>
@@ -122,14 +122,14 @@ function beranda(req, res) {
       ${P.jam_buka ? `<p><b>Jam buka:</b> ${esc(P.jam_buka)}</p>` : ''}
       ${P.whatsapp ? `<p><b>WhatsApp:</b> <a href="${esc(wa)}" rel="noopener" target="_blank">${esc(P.whatsapp)}</a></p>` : ''}
       ${P.apoteker ? `<p><b>Apoteker penanggung jawab:</b> ${esc(P.apoteker)}${P.sipa ? `<br><small>SIPA ${esc(P.sipa)}</small>` : ''}</p>` : ''}
-      <div class="s-aksi">${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Chat WhatsApp</a>` : ''}${P.alamat ? `<a class="s-tombol s-tombol--sekunder" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(P.nama + ' ' + P.alamat)}" rel="noopener" target="_blank">Buka peta</a>` : ''}</div>
+      <div class="s-aksi">${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Kirim pesan WhatsApp</a>` : ''}${P.alamat ? `<a class="s-tombol s-tombol--sekunder" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(P.nama + ' ' + P.alamat)}" rel="noopener" target="_blank">Buka peta</a>` : ''}</div>
     </div>
   </div>
 </section>
 </main>
 
 <footer class="s-kaki"><div class="s-wadah"><p>© ${new Date().getFullYear()} ${esc(P.nama)}${P.nib ? ` · NIB ${esc(P.nib)}` : ''}</p><a href="/admin/masuk">Masuk admin</a></div></footer>
-${wa ? `<a class="s-wa-melayang" href="${esc(wa)}" rel="noopener" target="_blank" aria-label="Chat WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.4a.5.5 0 000-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>` : ''}
+${wa ? `<a class="s-wa-melayang" href="${esc(wa)}" rel="noopener" target="_blank" aria-label="Kirim pesan WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.4a.5.5 0 000-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>` : ''}
 </body></html>`;
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', ...require('../http').HEADER_AMAN });
   res.end(isi);

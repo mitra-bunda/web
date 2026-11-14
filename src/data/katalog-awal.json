@@ -1,0 +1,779 @@
+{
+ "keterangan": "Katalog awal produk umum apotek. Harga jual adalah perkiraan harga eceran pasar (riset web, November 2026) dan WAJIB disesuaikan admin; harga beli = perkiraan 82% harga jual.",
+ "produk": [
+  {
+   "nama": "Paracetamol 500 mg (generik) strip 10",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 4000,
+   "harga_beli": 3300,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Panadol Biru strip 10 kaplet",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 13500,
+   "harga_beli": 11100,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Panadol Extra strip 10 kaplet",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 15500,
+   "harga_beli": 12700,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Sanmol 500 mg strip 4 tablet",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 3500,
+   "harga_beli": 2900,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Sanmol Forte Sirup 60 ml",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 45000,
+   "harga_beli": 36900,
+   "bentuk": "sirup"
+  },
+  {
+   "nama": "Bodrex strip 10 tablet",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 6000,
+   "harga_beli": 4900,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Bodrex Extra strip 4 kaplet",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "strip",
+   "harga_jual": 3500,
+   "harga_beli": 2900,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Bodrex Migra strip 4 kaplet",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "strip",
+   "harga_jual": 3500,
+   "harga_beli": 2900,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Poldanmig strip 4 tablet",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "strip",
+   "harga_jual": 4500,
+   "harga_beli": 3700,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Feminax strip 4 kaplet",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 4500,
+   "harga_beli": 3700,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Neo Rheumacyl strip 10 tablet",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "strip",
+   "harga_jual": 6500,
+   "harga_beli": 5300,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Neozep Forte strip 4 tablet",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "strip",
+   "harga_jual": 4000,
+   "harga_beli": 3300,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Mixagrip Flu strip 4 kaplet",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "strip",
+   "harga_jual": 4500,
+   "harga_beli": 3700,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Mixagrip Flu & Batuk strip 4 kaplet",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "strip",
+   "harga_jual": 4500,
+   "harga_beli": 3700,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Decolsin strip 4 kapsul",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "strip",
+   "harga_jual": 4000,
+   "harga_beli": 3300,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Inza Flu & Batuk strip 4 kaplet",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "strip",
+   "harga_jual": 4000,
+   "harga_beli": 3300,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Bodrex Flu & Batuk PE strip 4 kaplet",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "strip",
+   "harga_jual": 3500,
+   "harga_beli": 2900,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "OBH Combi Batuk Berdahak 100 ml",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "botol",
+   "harga_jual": 22000,
+   "harga_beli": 18000,
+   "bentuk": "sirup"
+  },
+  {
+   "nama": "OBH Combi Anak Batuk Flu 60 ml",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "botol",
+   "harga_jual": 22000,
+   "harga_beli": 18000,
+   "bentuk": "sirup"
+  },
+  {
+   "nama": "OBH Itrasal Sirup 100 ml",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "botol",
+   "harga_jual": 10000,
+   "harga_beli": 8200,
+   "bentuk": "sirup"
+  },
+  {
+   "nama": "Termorex Plus Sirup 30 ml",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "botol",
+   "harga_jual": 14500,
+   "harga_beli": 11900,
+   "bentuk": "sirup"
+  },
+  {
+   "nama": "Strepsils Lemon 8 tablet hisap",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "pak",
+   "harga_jual": 21000,
+   "harga_beli": 17200,
+   "bentuk": "sachet"
+  },
+  {
+   "nama": "Degirol strip 4 tablet hisap",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 8000,
+   "harga_beli": 6600,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Tolak Angin Cair + Madu 15 ml (sachet)",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "sachet",
+   "harga_jual": 5500,
+   "harga_beli": 4500,
+   "bentuk": "sachet"
+  },
+  {
+   "nama": "Tolak Angin Cair Anak 15 ml (sachet)",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "sachet",
+   "harga_jual": 4500,
+   "harga_beli": 3700,
+   "bentuk": "sachet"
+  },
+  {
+   "nama": "Antangin Cair 15 ml (sachet)",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "sachet",
+   "harga_jual": 4000,
+   "harga_beli": 3300,
+   "bentuk": "sachet"
+  },
+  {
+   "nama": "Antangin Tablet strip 4",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 4500,
+   "harga_beli": 3700,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Promag strip 12 tablet",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 12000,
+   "harga_beli": 9800,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Mylanta strip 10 tablet",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 11000,
+   "harga_beli": 9000,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Mylanta Cair 150 ml",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 56000,
+   "harga_beli": 45900,
+   "bentuk": "sirup"
+  },
+  {
+   "nama": "New Diatabs strip 4 tablet",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 4000,
+   "harga_beli": 3300,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Diapet Anak (sachet)",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "sachet",
+   "harga_jual": 2500,
+   "harga_beli": 2000,
+   "bentuk": "sachet"
+  },
+  {
+   "nama": "Antimo strip 10 tablet",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "strip",
+   "harga_jual": 6000,
+   "harga_beli": 4900,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Antimo Anak (sachet)",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "sachet",
+   "harga_jual": 4500,
+   "harga_beli": 3700,
+   "bentuk": "sachet"
+  },
+  {
+   "nama": "Vermint kapsul isi 12",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 35000,
+   "harga_beli": 28700,
+   "bentuk": "kapsul"
+  },
+  {
+   "nama": "Enervon-C strip 4 tablet",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 6500,
+   "harga_beli": 5300,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Enervon-C botol 30 tablet",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 47000,
+   "harga_beli": 38500,
+   "bentuk": "kapsul"
+  },
+  {
+   "nama": "Holisticare Super Ester C strip 4 tablet",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 9500,
+   "harga_beli": 7800,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Vitacimin strip 2 tablet hisap",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 6600,
+   "harga_beli": 5400,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Becom-Zet strip 10 kaplet",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 34000,
+   "harga_beli": 27900,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Sangobion kapsul strip 10",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 26000,
+   "harga_beli": 21300,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Neurobion Forte strip 10 tablet",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 38000,
+   "harga_beli": 31200,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Renovit strip 4 kaplet",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 15500,
+   "harga_beli": 12700,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Imboost Force strip 10 kaplet",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "strip",
+   "harga_jual": 45000,
+   "harga_beli": 36900,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "CDR Effervescent tube 10 tablet",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "tube",
+   "harga_jual": 72000,
+   "harga_beli": 59000,
+   "bentuk": "botol"
+  },
+  {
+   "nama": "Redoxon Effervescent tube 10 tablet",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "tube",
+   "harga_jual": 57000,
+   "harga_beli": 46700,
+   "bentuk": "botol"
+  },
+  {
+   "nama": "Curcuma Plus Sirup 60 ml",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 21000,
+   "harga_beli": 17200,
+   "bentuk": "sirup"
+  },
+  {
+   "nama": "Scott's Emulsion Original 200 ml",
+   "kategori": "Vitamin dan suplemen",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 65000,
+   "harga_beli": 53300,
+   "bentuk": "sirup"
+  },
+  {
+   "nama": "Betadine Antiseptic Solution 5 ml",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 8500,
+   "harga_beli": 7000,
+   "bentuk": "cair"
+  },
+  {
+   "nama": "Betadine Antiseptic Solution 15 ml",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 21000,
+   "harga_beli": 17200,
+   "bentuk": "cair"
+  },
+  {
+   "nama": "Betadine Salep 10 g",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "tube",
+   "harga_jual": 33000,
+   "harga_beli": 27100,
+   "bentuk": "salep"
+  },
+  {
+   "nama": "Rivanol 100 ml",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 6000,
+   "harga_beli": 4900,
+   "bentuk": "cair"
+  },
+  {
+   "nama": "Alkohol 70% 100 ml",
+   "kategori": "Alat kesehatan",
+   "golongan": "non_obat",
+   "satuan": "botol",
+   "harga_jual": 9000,
+   "harga_beli": 7400,
+   "bentuk": "cair"
+  },
+  {
+   "nama": "Hansaplast Plester Jumbo (lembar)",
+   "kategori": "Alat kesehatan",
+   "golongan": "non_obat",
+   "satuan": "lembar",
+   "harga_jual": 2000,
+   "harga_beli": 1600,
+   "bentuk": "plester"
+  },
+  {
+   "nama": "Hansaplast Plester Rol 1,25 cm × 5 m",
+   "kategori": "Alat kesehatan",
+   "golongan": "non_obat",
+   "satuan": "rol",
+   "harga_jual": 18000,
+   "harga_beli": 14800,
+   "bentuk": "plester"
+  },
+  {
+   "nama": "Hansaplast Koyo Panas",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "pak",
+   "harga_jual": 13000,
+   "harga_beli": 10700,
+   "bentuk": "plester"
+  },
+  {
+   "nama": "Counterpain Krim 30 g",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "tube",
+   "harga_jual": 53000,
+   "harga_beli": 43500,
+   "bentuk": "salep"
+  },
+  {
+   "nama": "Salonpas Gel 15 g",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "tube",
+   "harga_jual": 17500,
+   "harga_beli": 14400,
+   "bentuk": "salep"
+  },
+  {
+   "nama": "Kalpanax Salep 6 g",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "tube",
+   "harga_jual": 12000,
+   "harga_beli": 9800,
+   "bentuk": "salep"
+  },
+  {
+   "nama": "Caladine Lotion 95 ml",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 30000,
+   "harga_beli": 24600,
+   "bentuk": "cair"
+  },
+  {
+   "nama": "Bedak Herocyn 150 g",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 25500,
+   "harga_beli": 20900,
+   "bentuk": "botol"
+  },
+  {
+   "nama": "Insto Regular Tetes Mata 7,5 ml",
+   "kategori": "Obat bebas terbatas",
+   "golongan": "bebas_terbatas",
+   "satuan": "botol",
+   "harga_jual": 18500,
+   "harga_beli": 15200,
+   "bentuk": "tetes"
+  },
+  {
+   "nama": "Minyak Kayu Putih Cap Lang 30 ml",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 15000,
+   "harga_beli": 12300,
+   "bentuk": "minyak"
+  },
+  {
+   "nama": "Minyak Kayu Putih Cap Lang 60 ml",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 27500,
+   "harga_beli": 22600,
+   "bentuk": "minyak"
+  },
+  {
+   "nama": "Minyak Kayu Putih Cap Lang 120 ml",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 53000,
+   "harga_beli": 43500,
+   "bentuk": "minyak"
+  },
+  {
+   "nama": "Minyak Telon Lang Plus 60 ml",
+   "kategori": "Perawatan ibu dan bayi",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 21500,
+   "harga_beli": 17600,
+   "bentuk": "minyak"
+  },
+  {
+   "nama": "Minyak Angin Cap Kapak 14 ml",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 34000,
+   "harga_beli": 27900,
+   "bentuk": "minyak"
+  },
+  {
+   "nama": "Minyak Angin Lang 12 ml",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 25500,
+   "harga_beli": 20900,
+   "bentuk": "minyak"
+  },
+  {
+   "nama": "Freshcare Strong Roll On 10 ml",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 17500,
+   "harga_beli": 14400,
+   "bentuk": "minyak"
+  },
+  {
+   "nama": "GPU Minyak Urut Sereh 30 ml",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "botol",
+   "harga_jual": 12500,
+   "harga_beli": 10200,
+   "bentuk": "minyak"
+  },
+  {
+   "nama": "Balsem Lang 20 g",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "pot",
+   "harga_jual": 12000,
+   "harga_beli": 9800,
+   "bentuk": "salep"
+  },
+  {
+   "nama": "Tolak Linu Herbal (sachet)",
+   "kategori": "Herbal",
+   "golongan": "bebas",
+   "satuan": "sachet",
+   "harga_jual": 4000,
+   "harga_beli": 3300,
+   "bentuk": "sachet"
+  },
+  {
+   "nama": "Bye Bye Fever kompres demam anak",
+   "kategori": "Perawatan ibu dan bayi",
+   "golongan": "non_obat",
+   "satuan": "sachet",
+   "harga_jual": 9500,
+   "harga_beli": 7800,
+   "bentuk": "plester"
+  },
+  {
+   "nama": "Kantong ASI 100 ml (pcs)",
+   "kategori": "Perawatan ibu dan bayi",
+   "golongan": "non_obat",
+   "satuan": "pcs",
+   "harga_jual": 2500,
+   "harga_beli": 2000,
+   "bentuk": "plester"
+  },
+  {
+   "nama": "Alat tes kehamilan (test pack)",
+   "kategori": "Alat kesehatan",
+   "golongan": "non_obat",
+   "satuan": "pcs",
+   "harga_jual": 15000,
+   "harga_beli": 12300,
+   "bentuk": "alat"
+  },
+  {
+   "nama": "Masker Medis 3 Ply (isi 50)",
+   "kategori": "Alat kesehatan",
+   "golongan": "non_obat",
+   "satuan": "kotak",
+   "harga_jual": 35000,
+   "harga_beli": 28700,
+   "bentuk": "alat"
+  },
+  {
+   "nama": "Sarung Tangan Medis (sepasang)",
+   "kategori": "Alat kesehatan",
+   "golongan": "non_obat",
+   "satuan": "pasang",
+   "harga_jual": 5000,
+   "harga_beli": 4100,
+   "bentuk": "alat"
+  },
+  {
+   "nama": "Termometer digital",
+   "kategori": "Alat kesehatan",
+   "golongan": "non_obat",
+   "satuan": "pcs",
+   "harga_jual": 35000,
+   "harga_beli": 28700,
+   "bentuk": "alat"
+  },
+  {
+   "nama": "Kapas 35 g",
+   "kategori": "Alat kesehatan",
+   "golongan": "non_obat",
+   "satuan": "pak",
+   "harga_jual": 8500,
+   "harga_beli": 7000,
+   "bentuk": "alat"
+  },
+  {
+   "nama": "Oralit (sachet)",
+   "kategori": "Obat bebas",
+   "golongan": "bebas",
+   "satuan": "sachet",
+   "harga_jual": 1500,
+   "harga_beli": 1200,
+   "bentuk": "sachet"
+  },
+  {
+   "nama": "Amoksisilin 500 mg (generik) strip 10",
+   "kategori": "Obat keras",
+   "golongan": "keras",
+   "satuan": "strip",
+   "harga_jual": 8000,
+   "harga_beli": 6600,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Asam Mefenamat 500 mg (generik) strip 10",
+   "kategori": "Obat keras",
+   "golongan": "keras",
+   "satuan": "strip",
+   "harga_jual": 5000,
+   "harga_beli": 4100,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Amlodipin 5 mg (generik) strip 10",
+   "kategori": "Obat keras",
+   "golongan": "keras",
+   "satuan": "strip",
+   "harga_jual": 6000,
+   "harga_beli": 4900,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Metformin 500 mg (generik) strip 10",
+   "kategori": "Obat keras",
+   "golongan": "keras",
+   "satuan": "strip",
+   "harga_jual": 5000,
+   "harga_beli": 4100,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Omeprazol 20 mg (generik) strip 10",
+   "kategori": "Obat keras",
+   "golongan": "keras",
+   "satuan": "strip",
+   "harga_jual": 10000,
+   "harga_beli": 8200,
+   "bentuk": "tablet"
+  },
+  {
+   "nama": "Cetirizin 10 mg (generik) strip 10",
+   "kategori": "Obat keras",
+   "golongan": "keras",
+   "satuan": "strip",
+   "harga_jual": 5000,
+   "harga_beli": 4100,
+   "bentuk": "tablet"
+  }
+ ]
+}

@@ -44,12 +44,12 @@ Node.js 22 tanpa dependensi npm: server `node:http` (src/http.js), HTML dirender
 - Uang disimpan sebagai bilangan bulat rupiah. Setiap transaksi yang memengaruhi uang/stok wajib memanggil `catatJurnal` di dalam `transaksi()`; jurnal yang tidak seimbang akan ditolak.
 
 ## Aturan wajib
-- Semua teks antarmuka berbahasa Indonesia baku.
+- Semua teks antarmuka berbahasa Indonesia baku (EYD V), profesional, tanpa slang dan emoji. Judul, tombol, label, tab, dan menu memakai *sentence case* ("Tambah produk", bukan "Tambah Produk"); nama diri, merek, dan singkatan tetap kapital (WhatsApp, SIPA, NIB, Excel). Pakai "dan"/"lewat", bukan "&"/"via". Pesan galat dan pemberitahuan berupa kalimat lengkap diakhiri titik. Judul dokumen resmi boleh kapital semua (INVOICE, KUITANSI). Rincian: skill `gaya-tulis-profesional`.
 - Tanpa atribut `style`/`script` inline dan tanpa `<style>`/`<script>` inline. CSP: `style-src 'self'; script-src 'self'`.
 - Perhitungan harga, stok, dan total hanya di server. Klien tidak dipercaya.
 - Setiap keputusan penting (bayar, simpan transaksi, batalkan, hapus) memakai dialog konfirmasi.
 - Mobile-first: tidak boleh ada teks tertimpa atau keluar kotak di lebar 320–1440 px; area sentuh minimal 44 px; hormati `env(safe-area-inset-*)` dan `prefers-reduced-motion`.
-- Tema terang dan gelap dari token yang sama (`:root` dan `[data-tema="gelap"]`), kontras minimal WCAG AA.
+- Hanya tema terang (keputusan pemilik 14 Nov 2026): tidak ada mode gelap maupun sakelar tema. Kontras minimal WCAG AA. Aturan `[data-tema="gelap"]` di CSS tidak dipakai.
 - Standar mutu: Apple Human Interface Guidelines (aksesibilitas, tata letak, tipografi, gerak), bukan meniru tampilannya.
 - Kerja di branch fitur, bukan langsung di `main`. Jangan menyimpan rahasia (kata sandi, kunci API) di repo; pakai variabel lingkungan.
 
@@ -86,6 +86,7 @@ Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kar
 - 2026-11-14: rilis 1 (branch `claude/rilis`): login memakai nama pengguna (`ADMIN_USERNAME`), Pengaturan > Profil apotek (kop dokumen + unggah tanda tangan apoteker, disimpan di volume, bukan di repo) dan Kategori; tanda tangan tampil di invoice dan kuitansi. Dokumen legal (izin apotek, SIPA) dan tanda tangan TIDAK boleh di-commit karena repo publik.
 - 2026-11-14: modul Konsinyasi + kontak (branch `claude/konsinyasi`): agen (jadwal setor), terima titipan multi-barang (batch/ED, harga agen ≤ harga jual, bukan persediaan, tanpa jurnal) + tanda terima cetak, kewajiban per agen dihitung dari penjualan titipan − setoran, setoran (jurnal Utang konsinyasi vs Kas/Bank) + bukti setor cetak, retur titipan, laporan penjualan per periode + margin + cetak, status jadwal setor (terlambat/segera). Pengaturan > Pelanggan & agen (pelanggan tetap perorangan/perusahaan, agen tetap). Invoice dan kuitansi wajib lawan transaksi sebelum terbit (pilih pelanggan tetap atau isi manual, bisa disimpan sebagai pelanggan tetap; nama terkunci setelah terbit). Bagian "Batasan dan aturan kerja AI" ditambahkan. 18 uji lulus.
 - 2026-11-14: situs publik + katalog (branch `claude/situs`): halaman `/` (hero, layanan cek kolesterol/gula darah/asam urat/tensi/konsultasi gratis/tebus resep, katalog produk bertampil dengan cari + kategori + muat lebih banyak, lokasi, tombol WhatsApp 0881025491304, tema terang/gelap). Obat keras/prekursor tidak pernah tampil di situs (larangan iklan obat keras). Produk punya `tampil` (tombol Tampilkan/Sembunyikan di admin) dan `bentuk` (gambar ilustrasi bawaan latar putih di `public/img/produk/*.svg`, buatan sendiri, bukan foto kemasan merek). Foto unggahan dibuka publik lewat `/gambar/produk/:id` hanya bila produk tampil. Tombol "Impor katalog umum" memuat `src/data/katalog-awal.json` (86 produk umum, harga = perkiraan pasar hasil riset web Nov 2026, wajib disesuaikan admin, stok 0). Profil apotek kini punya WhatsApp dan jam buka. 19 uji lulus.
+- 2026-11-14: branch `claude/gaya-tulis`: gaya tulis antarmuka diseragamkan (sentence case, "dan"/"lewat", istilah baku), aturan tulis ditambahkan di Aturan wajib; mode gelap dan sakelar tema dihapus (hanya tema terang); perbaikan `.gitignore` (`/data/`) karena `src/data/katalog-awal.json` sebelumnya ikut terabaikan sehingga tombol Impor katalog akan gagal di produksi. Belum digabung ke `main` (menunggu persetujuan pemilik).
 - Berikutnya: Keuangan → Akuntansi (laporan) → Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → rekap PPh final → cadangan ke Google Drive.
 
 ## Batasan dan aturan kerja AI
@@ -126,7 +127,7 @@ Berlaku untuk semua asisten AI (Claude, ChatGPT/Codex, dan lainnya) yang mengerj
 
 **Kualitas dan cara kerja**
 - Kerja di branch sendiri; `npm test` wajib lulus; tambah uji untuk setiap aturan bisnis baru (terutama uang, stok, akses).
-- Periksa tampilan di 320/390/768/1280 px, tema terang dan gelap, sebelum menyatakan selesai. Ikuti aturan desain dan token warna di atas.
+- Periksa tampilan di 320/390/768/1280 px (tema terang), sebelum menyatakan selesai. Ikuti aturan desain dan token warna di atas.
 - Jangan mengklaim sesuatu sudah diuji, di-deploy, atau berfungsi bila belum benar-benar dijalankan. Laporkan keterbatasan apa adanya.
 - Jangan menghapus atau menulis ulang pekerjaan AI lain; bila perlu mengubah berkas milik pihak lain, jelaskan di pesan commit dan Status.
 - Perbarui bagian Status setiap selesai bekerja, termasuk hal yang belum selesai.

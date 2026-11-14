@@ -133,7 +133,7 @@ function formulir(res, sesi, p, galat) {
       </div>
       <div class="formulir__grid">
         <label class="medan medan--lebar"><span>Nama produk</span><input name="nama" required maxlength="120" value="${v('nama')}"></label>
-        <label class="medan"><span>Kode / barcode</span><input name="kode" maxlength="40" value="${v('kode')}" inputmode="numeric"></label>
+        <label class="medan"><span>Kode atau barcode</span><input name="kode" maxlength="40" value="${v('kode')}" inputmode="numeric"></label>
         <label class="medan"><span>Kategori</span><select name="kategori_id"><option value="">Tanpa kategori</option>${kategori.map(k => `<option value="${k.id}"${k.id === Number(p.kategori_id) ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>
         <label class="medan"><span>Golongan</span><select name="golongan">${Object.entries(GOLONGAN).map(([k, t]) => `<option value="${k}"${(p.golongan || 'bebas') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="medan"><span>Bentuk (untuk gambar bawaan)</span><select name="bentuk">${Object.entries(BENTUK).map(([k, t]) => `<option value="${k}"${(p.bentuk || 'tablet') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>

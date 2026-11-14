@@ -24,7 +24,7 @@ function sisi(kini, sub, csrf) {
     <span class="adm-menu__sorot" aria-hidden="true"></span>
     ${MENU.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`).join('\n    ')}
     <button type="button" class="sakelar-sub" aria-expanded="false" aria-controls="${sub}">${ikon('gear')}Pengaturan${ikon('down', 'panah')}</button>
-    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil apotek</a><a href="/admin/kontak">Pelanggan &amp; agen</a><a href="/admin/pengaturan/kategori">Kategori</a></div>
+    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil apotek</a><a href="/admin/kontak">Pelanggan dan agen</a><a href="/admin/pengaturan/kategori">Kategori</a></div>
   </nav>
   <form class="adm-menu adm-keluar" method="post" action="/admin/keluar" data-konfirmasi="keluar">
     <input type="hidden" name="_csrf" value="${esc(csrf)}">
@@ -41,6 +41,7 @@ function halaman({ judul, kini, sesi, isi, kepala = '' }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B3D91">
+<meta name="color-scheme" content="light">
 <meta name="csrf" content="${esc(sesi.csrf)}">
 <title>${esc(judul)} — Admin Apotek Mitra Bunda</title>
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png">
@@ -64,7 +65,6 @@ ${sisi(kini, 'sub-pengaturan', sesi.csrf)}
     <button class="adm-kotak" type="button" id="ciutkan" aria-label="Ringkas menu">${ikon('menu')}</button>
     <a class="adm-merek-hp" href="/admin"><img src="/aset/img/logo-96.png" alt="" width="30" height="30"><span>Mitra Bunda</span></a>
     <div class="adm-kanan-atas">
-      <button class="adm-kotak" type="button" id="sakelar-tema" aria-label="Ganti ke tema gelap">${ikon('tema')}</button>
       <a class="adm-kotak" href="/admin" aria-label="Notifikasi">${ikon('bell')}</a>
       <a class="adm-pengguna" href="/admin/pengaturan/apotek"><span>${esc(p.nama)}</span><span class="adm-foto"><b>${esc(inisial(p.nama))}</b></span></a>
     </div>
@@ -92,7 +92,8 @@ ${BAWAH.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}</a>`)
 function halamanPolos({ judul, isi, kepala = '' }) {
   return `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B3D91"><title>${esc(judul)} — Apotek Mitra Bunda</title>
+<meta name="theme-color" content="#0B3D91">
+<meta name="color-scheme" content="light"><title>${esc(judul)} — Apotek Mitra Bunda</title>
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/app.css"><link rel="stylesheet" href="/aset/css/admin.css"><link rel="stylesheet" href="/aset/css/halaman.css">
 <script src="/aset/js/tema.js"></script>${kepala}</head>
