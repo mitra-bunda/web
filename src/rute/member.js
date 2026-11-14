@@ -274,7 +274,7 @@ function keluar(req, res) {
     return halaman(res, 'Sesi Formulir Kedaluwarsa', '<p><a href="/member/akun">Kembali ke Akun Member</a></p>', 403);
   }
   db.prepare('DELETE FROM sesi_member WHERE id = ?').run(data.id);
-  res.alih('/', kuki(KUKI_SESI, '', 0));
+  res.alih('/', [kuki(KUKI_SESI, '', 0), kuki(KUKI_FORM, '', 0)]);
 }
 
 const sapaan = (data) => data.jenis_kelamin === 'perempuan' ? 'Ibu' : 'Bapak';
