@@ -5,6 +5,7 @@ const { db, pengaturan, setelPengaturan, log } = require('../db');
 const { halaman } = require('../views/tata-letak');
 const { esc } = require('../views/util');
 const { simpanFoto, hapusFoto } = require('./produk');
+const harga = require('../harga');
 
 const DIR_FOTO = process.env.FOTO_DIR || path.join(__dirname, '..', '..', 'data', 'foto');
 const MEDAN = [
@@ -57,6 +58,17 @@ function halamanProfil(req, res, sesi, galat = '') {
         </div>
       </div>
       <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Simpan Profil</button></div>
+    </form>
+    <form class="adm-panel formulir" method="post" action="/admin/pengaturan/harga" data-konfirmasi="Simpan aturan harga dan hitung ulang harga jual semua produk yang memakai hitung otomatis?">
+      <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
+      <h2 class="sub-judul">Aturan Harga</h2>
+      <p class="petunjuk">Harga jual otomatis = harga pokok × (1 + margin), dibulatkan ke atas. Harga pokok sudah termasuk PPN dari PBF karena apotek bukan PKP.</p>
+      <div class="formulir__grid">
+        <label class="medan"><span>Margin Default (%)</span><input name="margin" inputmode="decimal" value="${esc(harga.marginDefault())}"></label>
+        <label class="medan"><span>PPN dari PBF (%)</span><input name="ppn" inputmode="decimal" value="${esc(harga.tarifPpn())}"></label>
+        <label class="medan"><span>Pembulatan Harga Jual (Rp)</span><select name="bulat">${[1, 50, 100, 500, 1000].map(n => `<option value="${n}"${harga.pembulatan() === n ? ' selected' : ''}>${n === 1 ? 'Tanpa pembulatan' : 'Ke atas per Rp' + n.toLocaleString('id-ID')}</option>`).join('')}</select></label>
+      </div>
+      <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Simpan dan Hitung Ulang</button></div>
     </form>`;
   res.html(halaman({ judul: 'Profil apotek', kini: '/admin/pengaturan', sesi, isi }), galat ? 422 : 200);
 }
@@ -123,4 +135,18 @@ function gantiSandi(req, res, sesi) {
   res.alih('/admin/pengaturan/akun?pesan=' + encodeURIComponent('Kata sandi berhasil diganti. Sesi di perangkat lain sudah diakhiri.'));
 }
 
-module.exports = { halamanAkun, gantiSandi, profil, siapkanTtd, halamanProfil, simpanProfil, halamanKategori, tambahKategori };
+function simpanHarga(req, res, sesi) {
+  const k = req.form.kolom;
+  const num = (v, min, max, def) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
+  setelPengaturan('harga.margin', String(num(k.margin, 0, 500, 18)));
+  setelPengaturan('harga.ppn', String(num(k.ppn, 0, 50, 11)));
+  setelPengaturan('harga.pembulatan', String([1, 50, 100, 500, 1000].includes(Number(k.bulat)) ? Number(k.bulat) : 100));
+  let n = 0;
+  for (const p of db.prepare('SELECT id, harga_beli, margin FROM produk WHERE aktif = 1 AND harga_otomatis = 1').all()) {
+    db.prepare('UPDATE produk SET harga_jual = ? WHERE id = ?').run(harga.hargaJual(p.harga_beli, p.margin), p.id); n++;
+  }
+  log(sesi.pengguna.id, 'pengaturan.harga', { n });
+  res.alih('/admin/pengaturan/apotek?pesan=' + encodeURIComponent(`Aturan harga tersimpan. ${n} produk dihitung ulang.`));
+}
+
+module.exports = { simpanHarga, halamanAkun, gantiSandi, profil, siapkanTtd, halamanProfil, simpanProfil, halamanKategori, tambahKategori };

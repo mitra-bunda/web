@@ -4,6 +4,7 @@ const { halaman } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
 const { hariIni } = require('./produk');
+const harga = require('../harga');
 
 const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d]/g, '')); return Number.isFinite(n) ? Math.trunc(n) : 0; };
 const tanggalSah = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(new Date(v)) ? v : null);
@@ -95,6 +96,7 @@ function formulir(res, sesi, d = {}, galat = '') {
         <div id="daftar-baris">${(lama.length ? lama : [{}]).map((v, i) => baris(i, v)).join('')}</div>
         <template id="templat-baris">${baris(0)}</template>
       </div>
+      <label class="medan medan--centang medan--lebar"><input type="checkbox" name="exc_ppn" value="1" id="exc-ppn" data-ppn="${harga.tarifPpn()}"${d.no_faktur && d.exc_ppn !== '1' ? '' : ' checked'}><span>Harga di Faktur Belum Termasuk PPN ${harga.tarifPpn()}% (PPN ditambahkan ke harga pokok)</span></label>
       <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
       <div class="ringkas-total"><span>Perkiraan Total</span><strong id="perkiraan-total">Rp0</strong><small>Total final dihitung ulang oleh sistem saat disimpan.</small></div>
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/pembelian">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Pembelian</button></div>
@@ -136,6 +138,8 @@ function simpan(req, res, sesi) {
       if (x.kedaluwarsa && x.kedaluwarsa <= tanggal) throw new Error(`Tanggal kedaluwarsa ${p.nama} sudah lewat.`);
       x.nama = p.nama;
     }
+    // apotek non-PKP: PPN dari PBF tidak bisa dikreditkan, jadi menambah harga pokok persediaan
+    if (k.exc_ppn === '1') for (const x of item) x.harga = harga.denganPpn(x.harga);
     const total = item.reduce((s, x) => s + x.jumlah * x.harga, 0);
 
     const id = transaksi(() => {
@@ -155,17 +159,19 @@ function simpan(req, res, sesi) {
       const insBatch = db.prepare("INSERT INTO batch (produk_id, no_batch, kedaluwarsa, jumlah, harga_beli, sumber) VALUES (?, ?, ?, ?, ?, 'pembelian')");
       const insBaris = db.prepare('INSERT INTO pembelian_baris (pembelian_id, produk_id, batch_id, jumlah, harga, no_batch, kedaluwarsa) VALUES (?, ?, ?, ?, ?, ?, ?)');
       const updHarga = db.prepare('UPDATE produk SET harga_beli = ? WHERE id = ?');
+      const updJual = db.prepare('UPDATE produk SET harga_jual = ? WHERE id = ? AND harga_otomatis = 1');
+      const ambilMargin = db.prepare('SELECT margin FROM produk WHERE id = ?');
       for (const x of item) {
         const bt = insBatch.run(x.produk_id, x.no_batch, x.kedaluwarsa, x.jumlah, x.harga);
         insBaris.run(bid, x.produk_id, Number(bt.lastInsertRowid), x.jumlah, x.harga, x.no_batch, x.kedaluwarsa);
-        if (x.harga > 0) updHarga.run(x.harga, x.produk_id);
+        if (x.harga > 0) { updHarga.run(x.harga, x.produk_id); updJual.run(harga.hargaJual(x.harga, ambilMargin.get(x.produk_id).margin), x.produk_id); }
       }
       if (total > 0) catatJurnal({ tanggal, keterangan: `Pembelian ${pemasok} faktur ${noFaktur}`, sumber: 'pembelian', sumberId: bid, oleh: sesi.pengguna.id,
         baris: [{ akun: '1-104', debit: total }, { akun: AKUN_BAYAR[cara], kredit: total }] });
       log(sesi.pengguna.id, 'pembelian.simpan', { id: bid, total });
       return bid;
     });
-    res.alih(`/admin/pembelian/${id}?pesan=${encodeURIComponent('Pembelian tersimpan. Stok dan jurnal sudah diperbarui.')}`);
+    res.alih(`/admin/pembelian/${id}?pesan=${encodeURIComponent('Pembelian tersimpan. Stok, harga pokok, harga jual otomatis, dan jurnal sudah diperbarui.')}`);
   } catch (e) {
     formulir(res, sesi, k, /UNIQUE/.test(e.message) ? 'No. faktur ini sudah pernah dicatat untuk pemasok yang sama.' : e.message);
   }

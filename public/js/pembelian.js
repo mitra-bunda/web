@@ -5,13 +5,14 @@
   var angka=function(v){return Number(String(v||'').replace(/[^\d]/g,''))||0;};
 
   function hitung(){
-    var t=0;wadah.querySelectorAll('.baris-beli').forEach(function(b){t+=angka(b.querySelector('[name="jumlah[]"]').value)*angka(b.querySelector('[name="harga[]"]').value);});
+    var t=0;wadah.querySelectorAll('.baris-beli').forEach(function(b){var h=b.querySelector('[name="harga[]"]');if(h)t+=angka(b.querySelector('[name="jumlah[]"]').value)*angka(h.value);});
+    var p=document.getElementById('exc-ppn');if(p&&p.checked)t=t*(1+Number(p.dataset.ppn)/100);
     document.getElementById('perkiraan-total').textContent=rupiah(t);
     var hapus=wadah.querySelectorAll('.baris-beli__hapus');hapus.forEach(function(h){h.disabled=hapus.length===1;});
   }
   function tambah(){var f=templat.content.firstElementChild.cloneNode(true);wadah.appendChild(f);f.querySelector('select').focus();hitung();return f;}
   document.getElementById('tambah-baris').addEventListener('click',tambah);
-  wadah.addEventListener('input',hitung);
+  wadah.addEventListener('input',hitung);var pp=document.getElementById('exc-ppn');if(pp)pp.addEventListener('change',hitung);
   wadah.addEventListener('change',function(e){
     if(e.target.matches('[name="produk_id[]"]')){var o=e.target.selectedOptions[0],h=e.target.closest('.baris-beli').querySelector('[name="harga[]"]');if(o&&o.dataset.harga&&!h.value)h.value=o.dataset.harga;hitung();}
   });
