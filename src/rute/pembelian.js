@@ -135,7 +135,7 @@ function simpan(req, res, sesi) {
     if (cara === 'utang' && (!jatuhTempo || jatuhTempo < tanggal)) throw new Error('Jatuh tempo wajib diisi dan tidak boleh sebelum tanggal faktur.');
 
     const ids = [].concat(k.produk_id || []);
-    if (ids.some(pid => !Number.isSafeInteger(Number(pid)) || Number(pid) <= 0)) throw new Error('Setiap baris harus memilih produk yang valid.');
+    if (ids.some(pid => !/^\d+$/.test(String(pid ?? '').trim()) || !Number.isSafeInteger(Number(pid)) || Number(pid) <= 0)) throw new Error('Setiap baris harus memilih produk yang valid.');
     const item = ids.map((pid, i) => ({
       produk_id: Number(pid), jumlah: bilangan([].concat(k.jumlah)[i], 'Jumlah'), harga: bilangan([].concat(k.harga)[i], 'Harga beli'),
       ppnInput: [].concat(k.ppn_baris || [])[i],
