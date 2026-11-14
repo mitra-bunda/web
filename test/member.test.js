@@ -61,6 +61,25 @@ test('registrasi, login dan logout member menggunakan akun dan sesi tersendiri',
   assert.equal((await kirim(login, formulir.cookie, { _csrf: formulir.csrf, whatsapp: '+6281234567890', sandi })).status, 429);
 });
 
+test('sesi Customer kedaluwarsa tidak dapat mengakses data atau mengubah transaksi', async () => {
+  const awal = await ambilForm('/member/daftar');
+  const dibuat = await kirim('/member/daftar', awal.cookie, {
+    _csrf: awal.csrf, whatsapp: '081234567889', jenis_kelamin: 'perempuan',
+    sandi, konfirmasi: sandi, setuju: 'ya',
+  });
+  assert.equal(dibuat.status, 303);
+  const kuki = cookie(dibuat);
+  const halaman = await (await minta('/member/akun', { headers: { cookie: kuki } })).text();
+  const csrf = token(halaman);
+  const id = db.prepare("SELECT id FROM member WHERE whatsapp = '+6281234567889'").get().id;
+  db.prepare('UPDATE sesi_member SET kedaluwarsa = ? WHERE member_id = ?').run(Date.now() - 1000, id);
+  for (const jalur of ['/member/akun', '/member/pesanan', '/member/nota?id=1']) {
+    assert.equal((await minta(jalur, { headers: { cookie: kuki } })).headers.get('location'), '/member/masuk');
+  }
+  assert.equal((await kirim('/member/keluar', kuki, { _csrf: csrf })).headers.get('location'), '/member/masuk');
+  assert.equal((await kirim('/member/pesanan', kuki, { _csrf: csrf, produk_id: 1, jumlah: 1 })).headers.get('location'), '/member/masuk');
+});
+
 test('foto lokasi dipublikasikan lewat admin dan hanya foto aktif tersedia untuk publik', async () => {
   const jalur = '/admin/pengaturan/apotek/foto-lokasi';
   const admin = await masuk();
