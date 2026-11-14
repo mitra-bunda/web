@@ -257,3 +257,9 @@
 .medan-grup legend{font-weight:700;padding:0 0 6px;color:var(--warna-teks,#111827)}
 .baris-invoice{grid-template-columns:1fr 1fr}.baris-invoice>.medan:first-child{grid-column:1/-1}
 @media (min-width:640px){.baris-invoice>.medan:first-child{grid-column:auto}}
+.daftar-opname{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.daftar-opname li{display:grid;grid-template-columns:1fr 96px;gap:12px;align-items:end;padding:12px;border-radius:14px;background:var(--warna-permukaan-2,#F3F6FB)}
+.daftar-opname li>span,.daftar-opname .pilih span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.daftar-opname small{color:#4B5563}
+.daftar-opname .pilih{grid-column:1/-1;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;min-height:44px}
+.daftar-opname .pilih input{width:24px;height:24px}

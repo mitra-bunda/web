@@ -345,6 +345,32 @@ CREATE TABLE IF NOT EXISTS invoice_manual_bayar (
   cara TEXT NOT NULL CHECK (cara IN ('tunai','transfer','qris'))
 );
 
+-- Stok opname dan pemusnahan (Claude)
+CREATE TABLE IF NOT EXISTS opname (
+  id INTEGER PRIMARY KEY,
+  nomor TEXT NOT NULL UNIQUE,
+  jenis TEXT NOT NULL CHECK (jenis IN ('opname','musnah')),
+  tanggal TEXT NOT NULL,
+  lokasi TEXT,
+  saksi TEXT,
+  cara TEXT,
+  catatan TEXT,
+  nilai INTEGER NOT NULL DEFAULT 0,
+  jurnal_id INTEGER,
+  dibuat_oleh INTEGER,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS opname_baris (
+  id INTEGER PRIMARY KEY,
+  opname_id INTEGER NOT NULL REFERENCES opname(id),
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  batch_id INTEGER NOT NULL REFERENCES batch(id),
+  sistem INTEGER NOT NULL,
+  fisik INTEGER NOT NULL,
+  selisih INTEGER NOT NULL,
+  harga_beli INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
@@ -386,6 +412,7 @@ const AKUN_AWAL = [
   ['5-204', 'Beban kedaluwarsa dan rusak', 'beban', 'debit'],
   ['5-205', 'Beban pajak (PPh final)', 'beban', 'debit'],
   ['5-299', 'Beban lain-lain', 'beban', 'debit'],
+  ['5-206', 'Selisih stok opname', 'beban', 'debit'],
 ];
 const tambahAkun = db.prepare('INSERT OR IGNORE INTO akun (kode, nama, jenis, saldo_normal) VALUES (?, ?, ?, ?)');
 for (const a of AKUN_AWAL) tambahAkun.run(...a);

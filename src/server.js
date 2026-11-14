@@ -10,6 +10,7 @@ const { dasbor } = require('./rute/dasbor');
 const pembelian = require('./rute/pembelian');
 const penjualan = require('./rute/penjualan');
 const invoice = require('./rute/invoice');
+const opname = require('./rute/opname');
 const pengaturan = require('./rute/pengaturan');
 const konsinyasi = require('./rute/konsinyasi');
 const kontak = require('./rute/kontak');
@@ -90,6 +91,12 @@ r.get('/admin/produk/:id/kartu-stok', (req, res, sesi, p) => sp.kartuStok(req, r
 r.get('/admin/pembelian/:id', (req, res, sesi, p) => pembelian.rincian(req, res, sesi, Number(p.id)));
 r.post('/admin/pembelian/:id/bayar', (req, res, sesi, p) => pembelian.bayar(req, res, sesi, Number(p.id)));
 
+r.get('/admin/opname', (req, res, sesi) => opname.daftar(req, res, sesi));
+r.get('/admin/opname/baru', (req, res, sesi) => opname.formOpname(req, res, sesi));
+r.post('/admin/opname', (req, res, sesi) => opname.simpanOpname(req, res, sesi));
+r.get('/admin/opname/musnah', (req, res, sesi) => opname.formMusnah(req, res, sesi));
+r.post('/admin/opname/musnah', (req, res, sesi) => opname.simpanMusnah(req, res, sesi));
+r.get('/admin/opname/:id/cetak', (req, res, sesi, p) => opname.cetak(req, res, sesi, Number(p.id)));
 r.get('/admin/invoice', (req, res, sesi) => invoice.daftar(req, res, sesi));
 r.get('/admin/invoice/baru', (req, res, sesi) => invoice.formBaru(req, res, sesi));
 r.post('/admin/invoice', (req, res, sesi) => invoice.simpan(req, res, sesi));
@@ -137,7 +144,7 @@ r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, 
 r.get('/admin/akuntansi/:laporan/ekspor.csv', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan, true));
 
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
-const SEGERA = { invoice: 'Invoice' };
+const SEGERA = {};
 r.get('/admin/:modul', (req, res, sesi, p) => {
   if (!SEGERA[p.modul]) return null;
   res.html(halaman({ judul: SEGERA[p.modul], kini: '/admin/' + p.modul, sesi, isi: `

@@ -45,7 +45,7 @@ function daftar(req, res, sesi) {
           <span class="produk__angka"><strong>${rupiah(v.total)}</strong>${!v.batal && v.terbayar < v.total ? `<small>Sisa ${rupiah(v.total - v.terbayar)}</small>` : ''}</span></li>`; }).join('')}</ul>`
         : `<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Belum Ada Invoice Manual</h3><p>Buat tagihan untuk jasa atau biaya di luar penjualan Kasir.</p><a class="tombol tombol--primer" href="/admin/invoice/baru">Buat Invoice</a></div>`}
     </section>`;
-  res.html(halaman({ judul: 'Invoice Manual', kini: '/admin/penjualan', sesi, isi }));
+  res.html(halaman({ judul: 'Invoice Manual', kini: '/admin/invoice', sesi, isi }));
 }
 
 function formBaru(req, res, sesi, galat = '', nilai = {}) {
@@ -73,7 +73,7 @@ function formBaru(req, res, sesi, galat = '', nilai = {}) {
       <label class="medan"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(nilai.catatan || '')}"></label>
       <div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/invoice">Batal</a><button class="tombol tombol--primer" type="submit">Terbitkan Invoice</button></div>
     </form>`;
-  res.html(halaman({ judul: 'Buat Invoice Manual', kini: '/admin/penjualan', sesi, isi }), galat ? 422 : 200);
+  res.html(halaman({ judul: 'Buat Invoice Manual', kini: '/admin/invoice', sesi, isi }), galat ? 422 : 200);
 }
 
 function simpan(req, res, sesi) {
@@ -140,7 +140,7 @@ function rincian(req, res, sesi, id) {
     ${!v.batal && v.terbayar === 0 ? `<form method="post" action="/admin/invoice/${v.id}/batal" class="adm-panel formulir" data-konfirmasi="Batalkan invoice ini? Piutang akan dibalik dengan jurnal koreksi.">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><label class="medan"><span>Alasan Pembatalan</span><input name="alasan" maxlength="160" required></label>
       <button class="tombol tombol--sekunder" type="submit">Batalkan Invoice</button></form>` : ''}`;
-  res.html(halaman({ judul: v.nomor, kini: '/admin/penjualan', sesi, isi }));
+  res.html(halaman({ judul: v.nomor, kini: '/admin/invoice', sesi, isi }));
 }
 
 function bayar(req, res, sesi, id) {
