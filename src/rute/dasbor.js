@@ -40,6 +40,8 @@ function perluTindakan(hari) {
   if (!require('./pengaturan').profil().foto_lokasi) item.push({ telat: false, href: '/admin/pengaturan/apotek#foto-lokasi', judul: 'Unggah Foto Apotek', ket: 'Foto tampak depan apotek tampil di bagian Kunjungi Kami pada situs. Saat ini memakai gambar contoh.', nilai: null, ikon: 'img' });
   const c = require('../cadangan').terakhir();
   if (c && c.status === 'gagal') item.push({ telat: true, href: '/admin/pengaturan/cadangan', judul: 'Cadangan Gagal', ket: 'Periksa pengaturan Google Drive.', nilai: null, ikon: 'gear' });
+  const cf = require('../cadangan').fotoTerakhir();
+  if (cf && cf.status === 'gagal') item.push({ telat: true, href: '/admin/pengaturan/cadangan', judul: 'Cadangan Foto Gagal', ket: 'Foto yang belum tercadang dicoba lagi pada jadwal berikutnya.', nilai: null, ikon: 'gear' });
   return item.sort((a, b) => b.telat - a.telat);
 }
 
