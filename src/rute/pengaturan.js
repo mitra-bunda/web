@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { db, pengaturan, setelPengaturan, log } = require('../db');
+const { db, transaksi, pengaturan, setelPengaturan, log } = require('../db');
 const { halaman } = require('../views/tata-letak');
 const { esc } = require('../views/util');
 const { simpanFoto, hapusFoto } = require('./produk');
@@ -23,6 +23,7 @@ function profil() {
   const p = {};
   for (const [k, , env, bawaan] of MEDAN) p[k] = pengaturan('apotek.' + k, process.env[env] || bawaan);
   p.ttd = pengaturan('apotek.ttd', '');
+  p.foto_lokasi = pengaturan('apotek.foto_lokasi', '');
   return p;
 }
 
@@ -57,6 +58,15 @@ function halamanProfil(req, res, sesi, galat = '') {
         </div>
       </div>
       <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Simpan Profil</button></div>
+    </form>
+    <form class="adm-panel formulir" method="post" action="/admin/pengaturan/apotek/foto-lokasi" enctype="multipart/form-data" data-konfirmasi="Publikasikan foto ini di bagian Kunjungi Kami?">
+      <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
+      <h2 class="sub-judul">Foto Lokasi Apotek</h2>
+      <p class="petunjuk">Ambil foto terbaru saat berada di apotek atau pilih foto dari perangkat. Foto yang disimpan akan tampil untuk pengunjung situs. Gunakan JPG, PNG, atau WebP hingga 5 MB.</p>
+      ${p.foto_lokasi ? `<span class="pratinjau-foto"><img src="/foto/${esc(p.foto_lokasi)}" alt="Foto lokasi yang sedang tampil"></span>` : ''}
+      <label class="medan"><span>Ambil Foto Lokasi</span><input type="file" name="kamera" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+      <label class="medan"><span>Pilih Foto dari Perangkat</span><input type="file" name="galeri" accept="image/jpeg,image/png,image/webp"></label>
+      <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Publikasikan Foto Lokasi</button></div>
     </form>`;
   res.html(halaman({ judul: 'Profil apotek', kini: '/admin/pengaturan', sesi, isi }), galat ? 422 : 200);
 }
@@ -71,6 +81,28 @@ function simpanProfil(req, res, sesi) {
     log(sesi.pengguna.id, 'pengaturan.apotek', null);
     res.alih('/admin/pengaturan/apotek?pesan=' + encodeURIComponent('Profil apotek tersimpan.'));
   } catch (e) { hapusFoto(baru); halamanProfil(req, res, sesi, e.message); }
+}
+
+function simpanFotoLokasi(req, res, sesi) {
+  const { kamera, galeri } = req.form.berkas;
+  if (kamera?.data.length && galeri?.data.length) {
+    return halamanProfil(req, res, sesi, 'Pilih satu foto lokasi untuk dipublikasikan.');
+  }
+  let baru;
+  const lama = pengaturan('apotek.foto_lokasi', '');
+  try {
+    baru = simpanFoto(kamera?.data.length ? kamera : galeri);
+    if (!baru) return halamanProfil(req, res, sesi, 'Ambil atau pilih foto lokasi terlebih dahulu.');
+    transaksi(() => {
+      setelPengaturan('apotek.foto_lokasi', baru);
+      log(sesi.pengguna.id, 'pengaturan.foto_lokasi', null);
+    });
+  } catch (e) {
+    hapusFoto(baru);
+    return halamanProfil(req, res, sesi, e.message);
+  }
+  try { hapusFoto(lama); } catch { console.warn('Foto lokasi lama tidak dapat dibersihkan.'); }
+  res.alih('/admin/pengaturan/apotek?pesan=' + encodeURIComponent('Foto lokasi dipublikasikan.'));
 }
 
 function halamanKategori(req, res, sesi) {
@@ -123,4 +155,4 @@ function gantiSandi(req, res, sesi) {
   res.alih('/admin/pengaturan/akun?pesan=' + encodeURIComponent('Kata sandi berhasil diganti. Sesi di perangkat lain sudah diakhiri.'));
 }
 
-module.exports = { halamanAkun, gantiSandi, profil, siapkanTtd, halamanProfil, simpanProfil, halamanKategori, tambahKategori };
+module.exports = { simpanFotoLokasi, halamanAkun, gantiSandi, profil, siapkanTtd, halamanProfil, simpanProfil, halamanKategori, tambahKategori };

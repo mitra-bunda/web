@@ -149,7 +149,7 @@ function simpan(req, res, sesi) {
     const hasil = db.prepare(`INSERT INTO kas_manual (tanggal, jenis, akun_debit, akun_kredit, jumlah, catatan, kunci, dibuat_oleh)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(k.tanggal, k.jenis, debit, kredit, jumlah, catatan, k.kunci, oleh);
     const sumberId = Number(hasil.lastInsertRowid);
-    catatJurnal({ tanggal: k.tanggal, keterangan: catatan ? `${label} — ${catatan}` : label,
+    catatJurnal({ tanggal: k.tanggal, keterangan: catatan ? `${label} · ${catatan}` : label,
       sumber: 'kas_manual', sumberId, oleh, baris: [{ akun: debit, debit: jumlah }, { akun: kredit, kredit: jumlah }] });
     log(oleh, 'keuangan.simpan', { id: sumberId, jenis: k.jenis, jumlah });
     return sumberId;
@@ -170,7 +170,7 @@ function bukti(req, res, sesi, id) {
     ${req.query.get('pesan') === 'tersimpan' ? '<p class="pemberitahuan tanpa-cetak" role="status">Transaksi tersimpan dan jurnal telah dicatat.</p>' : ''}
     <section class="adm-panel laporan-panel"><h2 class="sub-judul">${JENIS[m.jenis]}</h2>
       <dl><dt>Jumlah</dt><dd>${rupiah(m.jumlah)}</dd><dt>Akun debit</dt><dd>${esc(m.debit)}</dd>
-        <dt>Akun kredit</dt><dd>${esc(m.kredit)}</dd><dt>Catatan</dt><dd>${esc(m.catatan || '—')}</dd></dl></section>`;
+        <dt>Akun kredit</dt><dd>${esc(m.kredit)}</dd><dt>Catatan</dt><dd>${esc(m.catatan || '-')}</dd></dl></section>`;
   res.html(halaman({ judul, kini: DASAR, sesi, isi, kepala: laporan.KEPALA }));
 }
 

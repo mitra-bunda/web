@@ -36,7 +36,7 @@ Sistem internal Apotek Mitra Bunda (panel admin) ditambah situs publik satu hala
     - Pajak: rekap peredaran bruto bulanan + perkiraan PPh final dan pengingat setor, bahan SPT Tahunan (peredaran bruto per bulan, harta & utang akhir tahun).
     - Kepatuhan: buku register resep, laporan pemakaian prekursor/OOT per periode.
     Prioritas: nota/invoice, kuitansi, SP, kartu stok, laporan keuangan + CALK, rekap PPh final.
-Ditunda: kirim nota lewat WhatsApp (nomor pembeli umumnya tidak diketahui), akun kasir terpisah dengan hak akses terbatas, data pelanggan/member.
+Ditunda: kirim nota lewat WhatsApp (nomor pembeli umumnya tidak diketahui), akun kasir terpisah dengan hak akses terbatas.
 
 ## Stack
 Node.js 22 tanpa dependensi npm: server `node:http` (src/http.js), HTML dirender server, JavaScript vanilla, database SQLite bawaan Node (`node:sqlite`) di volume Railway (`DB_PATH`, `FOTO_DIR`). Semua akses database lewat `src/db.js` agar bisa dipindah ke PostgreSQL bila skala menuntut.
@@ -45,6 +45,7 @@ Node.js 22 tanpa dependensi npm: server `node:http` (src/http.js), HTML dirender
 
 ## Aturan wajib
 - Gaya tulis antarmuka (skill `gaya-tulis-profesional`): bahasa Indonesia profesional dengan istilah bisnis Inggris yang lazim, tanpa slang dan emoji. Judul, tombol, label, tab, chip, menu, dan navigasi memakai **Title Case** ("Tambah Produk", "Customer dan Agent"); kata tugas di tengah (dan, atau, di, ke, dari, untuk, yang) huruf kecil. Kalimat penjelasan, pemberitahuan, dan pesan galat memakai kapital kalimat biasa dan diakhiri titik. Istilah baku: Dashboard, Customer, Agent, Supplier, Invoice, Barcode, Login/Logout; tetap Indonesia: Produk, Pembelian, Penjualan, Kasir, Konsinyasi, Keuangan, Akuntansi, Stok, Resep, Nota, Kuitansi. Nama tabel/kolom database tetap (agen, pemasok, pelanggan); jangan ikut diganti.
+- Gunakan tanda titik, koma, atau pemisah yang sesuai. Jangan gunakan em dash (U+2014) pada judul, teks, placeholder, pemberitahuan, dan dokumen yang tampil di situs publik maupun panel admin.
 - Tanpa atribut `style`/`script` inline dan tanpa `<style>`/`<script>` inline. CSP: `style-src 'self'; script-src 'self'`.
 - Perhitungan harga, stok, dan total hanya di server. Klien tidak dipercaya.
 - Setiap keputusan penting (bayar, simpan transaksi, batalkan, hapus) memakai dialog konfirmasi.
@@ -94,6 +95,8 @@ Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kar
 - 2026-11-14: branch `claude/katalog-lengkap`: katalog umum diperluas dari 86 menjadi 331 produk (obat bebas/bebas terbatas, herbal, vitamin, alat kesehatan termasuk alat dan strip cek gula/asam urat/kolesterol serta tensimeter, ibu dan bayi, perawatan tubuh, minuman kesehatan, obat keras generik). Harga = perkiraan riset web Nov 2026 (K24Klik, Halodoc, Watsons, Medicastore, Tokopedia), wajib dicek admin. Semua produk hasil impor kini masuk dengan `tampil = 0` (tersembunyi dari situs) sampai admin menekan Tampilkan. Produk yang sudah ada tidak diubah. 24 uji lulus.
 - 2026-11-14: hero situs publik memakai desain Apotek Keluarga dengan figur fiktif apoteker perempuan berhijab. Logo pada header situs diambil dari aset resmi `aset-merek/03_Logo_Profil_512.png` dan warna memakai palet resmi. Hero menyediakan pintasan WhatsApp dan layanan, serta animasi dekoratif berulang. Hero dashboard menampilkan grafik penjualan bersih 7 hari dari jurnal. Kedua hero menyediakan kontrol jeda dan mengikuti `prefers-reduced-motion`. Daftar Produk admin memiliki tombol Kembali ke Atas dan filter status tampil di situs.
 - 2026-11-14: pencatatan PPN, diskon, ongkir dan rekonsiliasi faktur pembelian; saran harga dari target margin faktur; laporan margin aktual, tautan jurnal ke dokumen asal, dan saldo awal modal bulanan dengan jurnal koreksi. Kartu Dashboard memakai penjualan bersih.
+- 2026-11-14: situs publik dengan navigasi Customer, enam ikon layanan, potret apoteker fiktif berhijab biru, dan animasi singkat mengikuti preferensi gerak perangkat. Tautan admin disembunyikan dari situs publik. Akun member memakai nomor WhatsApp dan kata sandi dengan sesi tersendiri serta pilihan jenis kelamin untuk sapaan. Admin dapat membuat kata sandi sementara dan membuka draf WhatsApp; sesi lama diakhiri dan Customer wajib mengganti kata sandi. Pengaturan Profil Apotek mendukung pengambilan, pemilihan, dan publikasi foto lokasi. Uji HTTP/SQLite yang tersedia lulus (21/21). Kamera HP dan verifikasi visual browser masih perlu diperiksa.
+- 2026-11-14: identitas panel admin menggunakan aset resmi logo dan nama. Tanda em dash dihapus dari antarmuka dan dicatat dalam aturan penulisan.
 - Berikutnya: Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → cadangan ke Google Drive.
 
 ## Batasan dan aturan kerja AI

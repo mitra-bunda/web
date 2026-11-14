@@ -118,9 +118,9 @@ function dokumen(req, res, sesi, id) {
       <h1>SURAT PESANAN${khusus ? ` ${JENIS[s.jenis].toUpperCase()}` : ''}</h1>
       <p class="dok__nomor">Nomor: ${esc(s.nomor)}</p>
       <p class="dok__paragraf">Yang bertanda tangan di bawah ini:</p>
-      <dl class="dok__meta"><dt>Nama</dt><dd>${esc(P.apoteker || '—')}</dd><dt>Jabatan</dt><dd>Apoteker Penanggung Jawab</dd>${P.sipa ? `<dt>Nomor SIPA</dt><dd>${esc(P.sipa)}</dd>` : ''}</dl>
+      <dl class="dok__meta"><dt>Nama</dt><dd>${esc(P.apoteker || '-')}</dd><dt>Jabatan</dt><dd>Apoteker Penanggung Jawab</dd>${P.sipa ? `<dt>Nomor SIPA</dt><dd>${esc(P.sipa)}</dd>` : ''}</dl>
       <p class="dok__paragraf">mengajukan pesanan kepada:</p>
-      <dl class="dok__meta"><dt>Nama PBF</dt><dd>${esc(s.supplier)}</dd><dt>Alamat</dt><dd>${esc(s.supplier_alamat || '—')}</dd></dl>
+      <dl class="dok__meta"><dt>Nama PBF</dt><dd>${esc(s.supplier)}</dd><dt>Alamat</dt><dd>${esc(s.supplier_alamat || '-')}</dd></dl>
       <table class="dok__tabel"><thead><tr><th>No.</th><th>Nama Obat / Barang</th><th class="kanan">Jumlah</th>${khusus ? '<th>Jumlah (Huruf)</th>' : ''}<th>Keterangan</th></tr></thead><tbody>
       ${b.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.nama)}</td><td class="kanan">${x.jumlah} ${esc(x.satuan)}</td>${khusus ? `<td>${esc(huruf(x.jumlah))}</td>` : ''}<td>${esc(x.keterangan || '')}</td></tr>`).join('')}
       </tbody></table>
@@ -161,7 +161,7 @@ function kartuStok(req, res, sesi, id) {
       <h1>KARTU STOK</h1>
       <dl class="dok__meta"><dt>Nama Barang</dt><dd>${esc(p.nama)}</dd><dt>Satuan</dt><dd>${esc(p.satuan)}</dd><dt>Stok Minimum</dt><dd>${p.stok_minimum}</dd><dt>Dicetak</dt><dd>${tgl(hariIni())}</dd></dl>
       <div class="dok__gulir"><table class="dok__tabel"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Batch</th><th>ED</th><th class="kanan">Masuk</th><th class="kanan">Keluar</th><th class="kanan">Sisa</th></tr></thead><tbody>
-      ${baris.map(x => `<tr><td>${tgl(x.t)}</td><td>${esc(x.ket)}</td><td>${esc(x.no_batch || '—')}</td><td>${tgl(x.kedaluwarsa)}</td><td class="kanan">${x.masuk || ''}</td><td class="kanan">${x.keluar || ''}</td><td class="kanan">${x.saldo}</td></tr>`).join('') || '<tr><td colspan="7">Belum ada mutasi.</td></tr>'}
+      ${baris.map(x => `<tr><td>${tgl(x.t)}</td><td>${esc(x.ket)}</td><td>${esc(x.no_batch || '-')}</td><td>${tgl(x.kedaluwarsa)}</td><td class="kanan">${x.masuk || ''}</td><td class="kanan">${x.keluar || ''}</td><td class="kanan">${x.saldo}</td></tr>`).join('') || '<tr><td colspan="7">Belum ada mutasi.</td></tr>'}
       </tbody></table></div>
       ${saldo !== sistem ? `<p class="dok__kecil">Catatan: saldo kartu (${saldo}) berbeda dengan stok sistem (${sistem}); periksa lewat stok opname.</p>` : `<p class="dok__kecil">Saldo akhir sesuai stok sistem: ${sistem} ${esc(p.satuan)}.</p>`}
     </article><script src="/aset/js/cetak.js"></script>` }));

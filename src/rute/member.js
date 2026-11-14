@@ -1,0 +1,243 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const { db, transaksi, log } = require('../db');
+const { hashSandi, cocokSandi, UMUR_SESI } = require('../auth');
+const { bacaCookie, samaAman } = require('../http');
+const { halaman: halamanAdmin } = require('../views/tata-letak');
+const { profil } = require('./pengaturan');
+const { esc } = require('../views/util');
+
+const aman = process.env.NODE_ENV === 'production';
+const awalan = aman ? '__Host-' : '';
+const KUKI_SESI = awalan + 'mb_member';
+const KUKI_FORM = awalan + 'mb_member_form';
+const token = () => crypto.randomBytes(32).toString('base64url');
+const tokenSah = (nilai) => /^[A-Za-z0-9_-]{43}$/.test(nilai || '');
+const hashToken = (nilai) => crypto.createHash('sha256').update(nilai).digest('hex');
+const kuki = (nama, nilai, detik) =>
+  `${nama}=${nilai}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${detik}${aman ? '; Secure' : ''}`;
+const hashCadangan = hashSandi(token());
+
+function sesi(req) {
+  const id = bacaCookie(req)[KUKI_SESI];
+  if (!tokenSah(id)) return null;
+  const data = db.prepare(`SELECT s.id, s.csrf, m.id member_id, m.whatsapp, m.jenis_kelamin, m.reset_sampai FROM sesi_member s
+    JOIN member m ON m.id = s.member_id WHERE s.id = ? AND s.kedaluwarsa > ?`).get(hashToken(id), Date.now());
+  return data && (data.reset_sampai === null || data.reset_sampai > Date.now()) ? data : null;
+}
+
+function batasi(kunci, batas, menit) {
+  const kini = Date.now();
+  db.prepare('DELETE FROM batas_member WHERE sampai <= ?').run(kini);
+  const hasil = db.prepare(`INSERT INTO batas_member (kunci, jumlah, sampai) VALUES (?, 1, ?)
+    ON CONFLICT(kunci) DO UPDATE SET jumlah = MIN(jumlah + 1, ?) RETURNING jumlah`)
+    .get(hashToken(kunci), kini + menit * 60000, batas + 1);
+  return hasil.jumlah > batas;
+}
+
+function halaman(res, judul, isi, status = 200) {
+  res.html(`<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${judul} | Apotek Mitra Bunda</title>
+<link rel="icon" href="/aset/img/favicon-32.png">
+<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css">
+<link rel="stylesheet" href="/aset/css/member.css"><script src="/aset/js/member.js" defer></script></head>
+<body><header class="s-atas"><div class="s-wadah s-atas__isi">
+<a class="s-merek" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="40" height="40"><span><small>Apotek</small>Mitra Bunda</span></a>
+<a class="m-beranda" href="/">Kembali ke Beranda</a></div></header>
+<main class="m-wadah"><section class="m-panel"><h1>${judul}</h1>${isi}</section></main></body></html>`, status);
+}
+
+function formulir(req, res, daftar, { galat = '', nilai = {}, status = 200 } = {}) {
+  const ada = bacaCookie(req)[KUKI_FORM];
+  const csrf = tokenSah(ada) ? ada : token();
+  res.setHeader('Set-Cookie', kuki(KUKI_FORM, csrf, 1800));
+  const bantuan = nomorWhatsApp(String(profil().whatsapp || ''));
+  const aksi = daftar ? 'daftar' : 'masuk';
+  halaman(res, daftar ? 'Daftar Member' : 'Masuk Customer', `
+<p class="m-pembuka">${daftar ? 'Lengkapi informasi berikut untuk membuat akun.' : 'Gunakan nomor WhatsApp dan kata sandi akun member Anda.'}</p>
+${galat ? `<p class="m-galat" role="alert">${esc(galat)}</p>` : ''}
+<form method="post" action="/member/${aksi}" class="m-form">
+<input type="hidden" name="_csrf" value="${csrf}">
+<label>Nomor WhatsApp<input type="tel" name="whatsapp" autocomplete="${daftar ? 'tel' : 'username'}" required maxlength="24" value="${esc(nilai.whatsapp)}"></label>
+${daftar ? `<label>Jenis Kelamin<select name="jenis_kelamin" required>
+<option value="">Pilih Jenis Kelamin</option>
+<option value="laki-laki"${nilai.jenis_kelamin === 'laki-laki' ? ' selected' : ''}>Laki-laki</option>
+<option value="perempuan"${nilai.jenis_kelamin === 'perempuan' ? ' selected' : ''}>Perempuan</option>
+</select></label>` : ''}
+<label>Kata Sandi<input type="password" name="sandi" autocomplete="${daftar ? 'new-password' : 'current-password'}" required maxlength="128"${daftar ? ' minlength="12" aria-describedby="petunjuk-sandi"' : ''}></label>
+${daftar ? `<p class="m-petunjuk" id="petunjuk-sandi">Gunakan minimal 12 karakter.</p>
+<label>Konfirmasi Kata Sandi<input type="password" name="konfirmasi" autocomplete="new-password" required minlength="12" maxlength="128"></label>` : ''}
+<button class="m-tampil-sandi" type="button" aria-pressed="false" hidden>Tampilkan Kata Sandi</button>
+${daftar ? `<label class="m-setuju"><input type="checkbox" name="setuju" value="ya" required ${nilai.setuju === 'ya' ? 'checked' : ''}><span>Saya setuju Apotek Mitra Bunda menyimpan nomor WhatsApp dan jenis kelamin untuk mengelola akun dan menyesuaikan sapaan.</span></label>` : ''}
+<button class="s-tombol s-tombol--primer" type="submit">${daftar ? 'Buat Akun Member' : 'Masuk'}</button>
+</form>
+${!daftar && bantuan ? `<p class="m-pembuka"><a href="https://wa.me/${bantuan.slice(1)}?text=${encodeURIComponent('Selamat pagi/siang, Admin Apotek Mitra Bunda. Saya ingin meminta bantuan pengaturan ulang kata sandi akun member. Saya menghubungi melalui nomor WhatsApp yang terdaftar. Terima kasih.')}" target="_blank" rel="noopener noreferrer">Lupa Kata Sandi? Hubungi Admin</a></p>` : ''}
+<p class="m-pembuka">${daftar ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href="/member/${daftar ? 'masuk' : 'daftar'}">${daftar ? 'Masuk Customer' : 'Daftar Member'}</a></p>`, status);
+}
+
+function formDaftar(req, res) {
+  if (sesi(req)) return res.alih('/member/akun');
+  formulir(req, res, true);
+}
+
+function formMasuk(req, res) {
+  if (sesi(req)) return res.alih('/member/akun');
+  formulir(req, res, false);
+}
+
+function csrfSah(req) {
+  const csrf = bacaCookie(req)[KUKI_FORM];
+  return tokenSah(csrf) && samaAman(csrf, req.form.kolom._csrf);
+}
+
+function mulaiSesi(res, id, tujuan = '/member/akun') {
+  const nilai = token();
+  const kini = Date.now();
+  db.prepare('DELETE FROM sesi_member WHERE kedaluwarsa <= ?').run(kini);
+  db.prepare('INSERT INTO sesi_member (id, member_id, csrf, kedaluwarsa) VALUES (?, ?, ?, ?)')
+    .run(hashToken(nilai), id, token(), kini + UMUR_SESI);
+  res.alih(tujuan, [kuki(KUKI_SESI, nilai, UMUR_SESI / 1000), kuki(KUKI_FORM, '', 0)]);
+}
+
+function daftar(req, res) {
+  if (!csrfSah(req)) return formulir(req, res, true, { galat: 'Muat ulang formulir dan coba lagi.', status: 403 });
+  if (sesi(req)) return res.alih('/member/akun');
+
+  const kolom = req.form.kolom;
+  const whatsapp = String(kolom.whatsapp || '').trim().slice(0, 25);
+  const jenis_kelamin = kolom.jenis_kelamin;
+  const nilai = { whatsapp, jenis_kelamin, setuju: kolom.setuju };
+  const sandi = String(kolom.sandi || '');
+  const nomor = nomorWhatsApp(whatsapp);
+  const galat = (pesan, status = 400) => formulir(req, res, true, { galat: pesan, nilai, status });
+  if (batasi('daftar:' + req.ip, 12, 15)) return galat('Terlalu banyak percobaan. Coba lagi dalam 15 menit.', 429);
+  if (!nomor) return galat('Masukkan nomor WhatsApp Indonesia yang valid.');
+  if (jenis_kelamin !== 'laki-laki' && jenis_kelamin !== 'perempuan') return galat('Pilih jenis kelamin untuk sapaan pada akun Anda.');
+  if (sandi.length < 12 || sandi.length > 128) return galat('Gunakan kata sandi sepanjang 12–128 karakter.');
+  if (sandi !== kolom.konfirmasi) return galat('Konfirmasi kata sandi harus sama.');
+  if (kolom.setuju !== 'ya') return galat('Centang persetujuan untuk melanjutkan pendaftaran.');
+
+  const hasil = db.prepare(`INSERT INTO member (whatsapp, jenis_kelamin, hash, terdaftar) VALUES (?, ?, ?, ?)
+    ON CONFLICT(whatsapp) DO NOTHING`).run(nomor, jenis_kelamin, hashSandi(sandi), Date.now());
+  if (!hasil.changes) return galat('Pendaftaran tidak dapat dilanjutkan. Jika sudah memiliki akun, silakan masuk.', 409);
+  mulaiSesi(res, hasil.lastInsertRowid);
+}
+
+function nomorWhatsApp(nilai) {
+  const nomor = nilai.replace(/[\s()-]/g, '').replace(/^\+/, '').replace(/^0/, '62');
+  return nilai.length <= 24 && /^628[0-9]{8,11}$/.test(nomor) ? '+' + nomor : '';
+}
+
+function masuk(req, res) {
+  if (!csrfSah(req)) return formulir(req, res, false, { galat: 'Muat ulang formulir dan coba lagi.', status: 403 });
+  if (sesi(req)) return res.alih('/member/akun');
+  const whatsapp = String(req.form.kolom.whatsapp || '').trim().slice(0, 25);
+  const nomor = nomorWhatsApp(whatsapp);
+  const sandi = String(req.form.kolom.sandi || '');
+  const galat = (pesan, status) => formulir(req, res, false, { galat: pesan, nilai: { whatsapp }, status });
+  if (batasi('masuk-ip:' + req.ip, 30, 15) || batasi('masuk-nomor:' + nomor, 5, 15)) {
+    return galat('Terlalu banyak percobaan. Coba lagi dalam 15 menit.', 429);
+  }
+  const akun = nomor ? db.prepare('SELECT id, hash, reset_sampai FROM member WHERE whatsapp = ?').get(nomor) : null;
+  if (sandi.length > 128 || !cocokSandi(sandi, akun?.hash || hashCadangan) || !akun || (akun.reset_sampai !== null && akun.reset_sampai <= Date.now())) {
+    return galat('Nomor WhatsApp atau kata sandi salah.', 401);
+  }
+  db.prepare('DELETE FROM batas_member WHERE kunci = ?').run(hashToken('masuk-nomor:' + nomor));
+  mulaiSesi(res, akun.id, akun.reset_sampai === null ? '/member/akun' : '/member/kata-sandi');
+}
+
+function akun(req, res) {
+  const data = sesi(req);
+  if (!data) return res.alih('/member/masuk');
+  if (data.reset_sampai !== null) return res.alih('/member/kata-sandi');
+  halaman(res, 'Akun Member', `<p class="m-pembuka">Selamat datang, ${sapaan(data)}.</p><dl class="m-data">
+<div><dt>Nomor WhatsApp</dt><dd>${esc(data.whatsapp)}</dd></div></dl>
+<form method="post" action="/member/keluar" class="m-form">
+<input type="hidden" name="_csrf" value="${data.csrf}">
+<button class="s-tombol s-tombol--sekunder" type="submit">Keluar</button></form>`);
+}
+
+function keluar(req, res) {
+  const data = sesi(req);
+  if (!data) return res.alih('/member/masuk');
+  if (!samaAman(data.csrf, req.form.kolom._csrf)) {
+    return halaman(res, 'Sesi Formulir Kedaluwarsa', '<p><a href="/member/akun">Kembali ke Akun Member</a></p>', 403);
+  }
+  db.prepare('DELETE FROM sesi_member WHERE id = ?').run(data.id);
+  res.alih('/', kuki(KUKI_SESI, '', 0));
+}
+
+const sapaan = (data) => data.jenis_kelamin === 'perempuan' ? 'Ibu' : 'Bapak';
+
+function tampilGanti(req, res, galat = '', status = 200) {
+  const data = sesi(req);
+  if (!data) return res.alih('/member/masuk');
+  if (data.reset_sampai === null) return res.alih('/member/akun');
+  halaman(res, 'Buat Kata Sandi Baru', `
+<p class="m-pembuka">${sapaan(data)}, ganti kata sandi sementara untuk melanjutkan ke akun Anda.</p>
+${galat ? `<p class="m-galat" role="alert">${esc(galat)}</p>` : ''}
+<form method="post" action="/member/kata-sandi" class="m-form">
+<input type="hidden" name="_csrf" value="${data.csrf}">
+<label>Kata Sandi Baru<input type="password" name="sandi" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+<label>Konfirmasi Kata Sandi<input type="password" name="konfirmasi" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+<button class="s-tombol s-tombol--primer">Simpan Kata Sandi</button>
+</form>`, status);
+}
+
+function simpanSandi(req, res) {
+  const data = sesi(req);
+  if (!data) return res.alih('/member/masuk');
+  if (data.reset_sampai === null) return res.alih('/member/akun');
+  const { _csrf, sandi, konfirmasi } = req.form.kolom;
+  if (!samaAman(data.csrf, _csrf)) return tampilGanti(req, res, 'Muat ulang formulir dan coba lagi.', 403);
+  if (typeof sandi !== 'string' || sandi.length < 12 || sandi.length > 128 || sandi !== konfirmasi) {
+    return tampilGanti(req, res, 'Gunakan 12–128 karakter dan pastikan konfirmasinya sama.', 400);
+  }
+  const lama = db.prepare('SELECT hash FROM member WHERE id = ?').get(data.member_id).hash;
+  if (cocokSandi(sandi, lama)) return tampilGanti(req, res, 'Gunakan kata sandi yang berbeda dari kata sandi sementara.', 400);
+  transaksi(() => {
+    db.prepare('UPDATE member SET hash = ?, reset_sampai = NULL WHERE id = ?').run(hashSandi(sandi), data.member_id);
+    db.prepare('DELETE FROM sesi_member WHERE member_id = ?').run(data.member_id);
+  });
+  mulaiSesi(res, data.member_id);
+}
+
+function adminMember(req, res, sesiAdmin, { galat = '', hasil, status = 200 } = {}) {
+  const isi = `<div class="adm-judul"><h1>Reset Kata Sandi Member</h1></div>
+<form method="post" action="/admin/pengaturan/member/reset" class="adm-panel formulir" data-konfirmasi="Reset kata sandi member? Semua sesi Customer ini akan berakhir.">
+<input type="hidden" name="_csrf" value="${esc(sesiAdmin.csrf)}">
+<p class="petunjuk">Cocokkan nomor pengirim permintaan di WhatsApp dengan nomor yang dimasukkan di bawah sebelum melakukan reset.</p>
+${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
+<label class="medan"><span>Nomor WhatsApp Terdaftar</span><input type="tel" name="whatsapp" maxlength="24" required></label>
+<button type="submit" class="tombol tombol--primer">Buat Kata Sandi Sementara</button></form>
+${hasil ? `<section class="adm-panel"><h2>Kata Sandi Sementara Dibuat</h2>
+<p>Kirim draf ke ${esc(sapaan(hasil))} di nomor ${esc(hasil.whatsapp)}. Kata sandi berlaku 30 menit.</p>
+<a class="tombol tombol--primer" href="${esc(hasil.tautan)}" target="_blank" rel="noopener noreferrer">Buka Draf WhatsApp</a></section>` : ''}`;
+  res.html(halamanAdmin({ judul: 'Reset Kata Sandi Member', kini: '/admin/pengaturan', sesi: sesiAdmin, isi }), status);
+}
+
+function resetAdmin(req, res, sesiAdmin) {
+  const nomor = nomorWhatsApp(String(req.form.kolom.whatsapp || '').trim());
+  const data = nomor ? db.prepare('SELECT id, whatsapp, jenis_kelamin FROM member WHERE whatsapp = ?').get(nomor) : null;
+  if (!data) return adminMember(req, res, sesiAdmin, { galat: 'Nomor WhatsApp member tidak ditemukan.', status: 404 });
+  const sandi = crypto.randomBytes(12).toString('base64url');
+  transaksi(() => {
+    db.prepare('UPDATE member SET hash = ?, reset_sampai = ? WHERE id = ?').run(hashSandi(sandi), Date.now() + 30 * 60000, data.id);
+    db.prepare('DELETE FROM sesi_member WHERE member_id = ?').run(data.id);
+    db.prepare('DELETE FROM batas_member WHERE kunci = ?').run(hashToken('masuk-nomor:' + nomor));
+    log(sesiAdmin.pengguna.id, 'member.reset_sandi', { member_id: data.id });
+  });
+  const pesan = [
+    `Yth. ${sapaan(data)},`,
+    'Menindaklanjuti permintaan Anda, Apotek Mitra Bunda telah mengatur ulang kata sandi akun member Anda.',
+    `Kata sandi sementara Anda adalah *${sandi}*.`,
+    'Silakan buka menu Masuk Customer pada situs Apotek Mitra Bunda dan masuk menggunakan nomor WhatsApp terdaftar serta kata sandi sementara tersebut. Kata sandi sementara berlaku 30 menit sejak dibuat dan wajib diganti setelah masuk.',
+    'Mohon jaga kerahasiaan kata sandi Anda. Jika Anda tidak meminta pengaturan ulang, silakan balas pesan ini.',
+    'Terima kasih.\nAdmin Apotek Mitra Bunda',
+  ].join('\n\n');
+  adminMember(req, res, sesiAdmin, { hasil: { ...data, tautan: `https://wa.me/${nomor.slice(1)}?text=${encodeURIComponent(pesan)}` } });
+}
+
+module.exports = { formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };

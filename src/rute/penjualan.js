@@ -194,7 +194,7 @@ function rincian(req, res, sesi, id) {
       ${p.diskon ? `<p class="petunjuk">Diskon ${rupiah(p.diskon)}</p>` : ''}
       <details><summary>Rincian HPP dan Laba Kotor</summary>
         <p>Penjualan bersih ${rupiah(p.total)} · HPP ${rupiah(p.hpp)} · Laba kotor ${rupiah(p.total - p.hpp)}</p>
-        <ul class="daftar-batch">${rincianHpp.map(b => `<li><b>${esc(b.nama)}</b><span>Batch ${esc(b.no_batch || '—')}</span><span>${b.jumlah} × ${rupiah(b.hpp_satuan)}</span><strong>${rupiah(b.jumlah * b.hpp_satuan)}</strong></li>`).join('')}</ul>
+        <ul class="daftar-batch">${rincianHpp.map(b => `<li><b>${esc(b.nama)}</b><span>Batch ${esc(b.no_batch || '-')}</span><span>${b.jumlah} × ${rupiah(b.hpp_satuan)}</span><strong>${rupiah(b.jumlah * b.hpp_satuan)}</strong></li>`).join('')}</ul>
       </details>
       ${p.resep ? `<p class="petunjuk">Resep dr. ${esc(p.resep.dokter)} untuk ${esc(p.resep.pasien)}${p.resep.foto ? ` · <a href="/foto/${esc(p.resep.foto)}">Lihat Foto Resep</a>` : ''}</p>` : ''}
     </section>

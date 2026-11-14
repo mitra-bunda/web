@@ -43,7 +43,7 @@ function judulLaporan(judul, cakupan, csv, aksi = '') {
 function tabel(judul, kolom, baris, total, sumber) {
   const format = ([, tipe], nilai) => tipe === 'bukti' && /^KM-\d+$/.test(nilai) ?
     `<a href="/admin/keuangan/bukti/${nilai.slice(3)}">${esc(nilai)}</a>` :
-    tipe === 'rp' ? (nilai === null ? '—' : rupiah(nilai)) : tipe === 'tgl' && tanggalSah(nilai) ? esc(tgl(nilai)) : esc(nilai);
+    tipe === 'rp' ? (nilai === null ? '-' : rupiah(nilai)) : tipe === 'tgl' && tanggalSah(nilai) ? esc(tgl(nilai)) : esc(nilai);
   const sel = (r) => kolom.map((k, i) => `<td${k[1] === 'rp' ? ' class="laporan-angka"' : ''}>${i === 1 && sumber?.get(r[1]) ? `<a href="${esc(sumber.get(r[1]))}" aria-label="Buka transaksi asal jurnal ${esc(r[1])}">${esc(r[1])}</a>` : format(k, r[i])}</td>`).join('');
   return `<section class="adm-panel laporan-panel"><h2 class="sub-judul">${esc(judul)}</h2>
     ${!baris.length ? '<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Belum ada catatan</h3><p>Coba pilih periode lain.</p></div>' : ''}

@@ -182,7 +182,7 @@ function agenRinci(req, res, sesi, id) {
     </form>` : ''}
     <section class="adm-panel">
       <h2 class="sub-judul">Stok Titipan</h2>
-      ${r.stok.length ? `<ul class="daftar-batch">${r.stok.map(b => `<li><b>${esc(b.nama)}</b><span>${b.jumlah} ${esc(b.satuan)} · batch ${esc(b.no_batch || '—')} · ED ${tgl(b.kedaluwarsa)}</span><span>Harga agent ${rupiah(b.harga_agen)}</span>
+      ${r.stok.length ? `<ul class="daftar-batch">${r.stok.map(b => `<li><b>${esc(b.nama)}</b><span>${b.jumlah} ${esc(b.satuan)} · batch ${esc(b.no_batch || '-')} · ED ${tgl(b.kedaluwarsa)}</span><span>Harga agent ${rupiah(b.harga_agen)}</span>
         <form class="retur-mini" method="post" action="/admin/konsinyasi/agen/${id}/retur" data-konfirmasi="Kembalikan ${esc(b.nama)} ke ${esc(a.nama)}? Stok di rak akan berkurang.">
           <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="batch_id" value="${b.batch_id}">
           <label class="sr" for="retur-${b.batch_id}">Jumlah retur</label><input id="retur-${b.batch_id}" name="jumlah" inputmode="numeric" value="${b.jumlah}">
@@ -252,7 +252,7 @@ function dokTerima(req, res, sesi, id) {
     <h1>TANDA TERIMA BARANG TITIPAN</h1>
     <dl class="dok__meta"><dt>Nomor</dt><dd>${esc(t.nomor)}</dd><dt>Tanggal</dt><dd>${tgl(t.tanggal)}</dd><dt>Dari Agent</dt><dd>${esc(t.agen)}</dd></dl>
     <table class="dok__tabel"><thead><tr><th>Barang</th><th class="kanan">Jml</th><th>Batch / ED</th><th class="kanan">Harga Agent</th><th class="kanan">Nilai</th></tr></thead><tbody>
-    ${b.map(x => `<tr><td>${esc(x.nama)}</td><td class="kanan">${x.jumlah} ${esc(x.satuan)}</td><td>${esc(x.no_batch || '—')} / ${tgl(x.kedaluwarsa)}</td><td class="kanan">${rupiah(x.harga_agen)}</td><td class="kanan">${rupiah(x.jumlah * x.harga_agen)}</td></tr>`).join('')}
+    ${b.map(x => `<tr><td>${esc(x.nama)}</td><td class="kanan">${x.jumlah} ${esc(x.satuan)}</td><td>${esc(x.no_batch || '-')} / ${tgl(x.kedaluwarsa)}</td><td class="kanan">${rupiah(x.harga_agen)}</td><td class="kanan">${rupiah(x.jumlah * x.harga_agen)}</td></tr>`).join('')}
     </tbody><tfoot><tr class="dok__total"><td colspan="4" class="dok__label">Total Nilai Titipan</td><td class="kanan">${rupiah(total)}</td></tr></tfoot></table>
     <p class="dok__kecil">Barang tetap milik agent sampai terjual. Hasil penjualan disetorkan sesuai harga agent; barang yang tidak laku dapat diretur.${t.catatan ? ' Catatan: ' + esc(t.catatan) : ''}</p>
     ${ttd('Yang menyerahkan,')}`);
@@ -286,7 +286,7 @@ function dokLaporan(req, res, sesi, id) {
     ${r.laku.map(x => `<tr><td>${esc(x.nama)}</td><td class="kanan">${x.jumlah} ${esc(x.satuan)}</td><td class="kanan">${rupiah(x.kewajiban)}</td></tr>`).join('') || '<tr><td colspan="3">Tidak ada penjualan.</td></tr>'}
     </tbody><tfoot><tr class="dok__total"><td colspan="2" class="dok__label">Total Hak Agent</td><td class="kanan">${rupiah(kw)}</td></tr></tfoot></table>
     <h2 class="dok__sub">Sisa Stok Titipan</h2>
-    <table class="dok__tabel"><tbody>${r.stok.map(b => `<tr><td>${esc(b.nama)}</td><td>${esc(b.no_batch || '—')} / ED ${tgl(b.kedaluwarsa)}</td><td class="kanan">${b.jumlah} ${esc(b.satuan)}</td></tr>`).join('') || '<tr><td>Tidak ada sisa stok.</td></tr>'}</tbody></table>
+    <table class="dok__tabel"><tbody>${r.stok.map(b => `<tr><td>${esc(b.nama)}</td><td>${esc(b.no_batch || '-')} / ED ${tgl(b.kedaluwarsa)}</td><td class="kanan">${b.jumlah} ${esc(b.satuan)}</td></tr>`).join('') || '<tr><td>Tidak ada sisa stok.</td></tr>'}</tbody></table>
     <p class="dok__kecil">Saldo belum disetor per hari ini: ${rupiah(Math.max(0, ringkasAgen(id).sisa))}.</p>
     ${ttd('Agen,')}`);
   void omzet;
