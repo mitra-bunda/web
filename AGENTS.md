@@ -3,7 +3,7 @@
 Dokumen konteks bersama untuk semua asisten AI (Claude, ChatGPT/Codex, dan lainnya). Baca berkas ini sebelum bekerja di repo ini dan perbarui bagian "Status" setiap kali menyelesaikan pekerjaan.
 
 ## Ringkasan proyek
-Sistem internal Apotek Mitra Bunda. Tahap 1 hanya panel admin (login sebagai admin). Halaman pelanggan menyusul.
+Sistem internal Apotek Mitra Bunda (panel admin) ditambah situs publik satu halaman di `/` (hero, layanan, katalog produk, lokasi, WhatsApp).
 
 ## Cakupan tahap 1
 1. Login admin: email + kata sandi, sesi di server, batas percobaan login, keluar.
@@ -84,8 +84,53 @@ Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kar
 - 2026-11-14: modul Pembelian (branch `panel-admin`): pemasok (pilih atau buat baru), faktur multi-barang dengan batch/ED, cara bayar tunai/transfer/utang + jatuh tempo, stok batch & harga beli terbaru otomatis, jurnal otomatis (Persediaan vs Kas/Bank/Utang usaha), pelunasan utang bertahap + jurnal, faktur ganda ditolak, barang titipan ditolak, saran pesanan ulang, pindai barcode kamera (BarcodeDetector; tombol tersembunyi bila peramban tidak mendukung, mis. Safari iOS). 10 uji lulus.
 - 2026-11-14: modul Penjualan (branch `claude/penjualan`, digabung ke `panel-admin`): kasir mobile-first (cari, pindai barcode, keranjang, tombol pintas keranjang di HP), FEFO lintas batch dan batch kedaluwarsa tidak bisa dijual, HPP per batch, diskon, tunai/transfer/QRIS + kembalian, golongan obat di produk (bebas, bebas terbatas, keras, prekursor, bukan obat) dan wajib data resep + foto untuk keras/prekursor, buku resep + ekspor CSV, nota/invoice/kuitansi (kop dari APOTEK_NAMA/ALAMAT/TELEPON/APOTEKER/SIPA, terbilang, catatan non-PKP) cetak/PDF lewat peramban, pembatalan hari yang sama dengan pengembalian stok + jurnal balik, tutup kasir harian dengan jurnal selisih (5-299 / 4-109). Jurnal penjualan: Kas/Bank vs Penjualan 4-101, Diskon 4-103, HPP 5-101 vs Persediaan 1-104; barang titipan: HPP 5-101 vs Utang konsinyasi 2-102. 16 uji lulus.
 - 2026-11-14: rilis 1 (branch `claude/rilis`): login memakai nama pengguna (`ADMIN_USERNAME`), Pengaturan > Profil apotek (kop dokumen + unggah tanda tangan apoteker, disimpan di volume, bukan di repo) dan Kategori; tanda tangan tampil di invoice dan kuitansi. Dokumen legal (izin apotek, SIPA) dan tanda tangan TIDAK boleh di-commit karena repo publik.
-- 2026-11-14: branch `chatgpt/keuangan`: biaya operasional, setoran modal, prive, dan mutasi kas–bank dengan jurnal otomatis; buku kas dan bukti transaksi; jurnal umum, buku besar, laba rugi, neraca, arus kas, draf CALK SAK EMKM, serta rekap omzet dan perkiraan PPh final. Laporan mendukung filter, CSV, dan versi cetak. Interaksi tombol dan dialog memakai transisi singkat serta menghormati `prefers-reduced-motion`. Laporan tampil langsung saat dibuka atau disaring. `npm test`: 21 lulus.
-- Berikutnya: Konsinyasi → integrasi jurnal antarmodul → Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → cadangan ke Google Drive.
+- 2026-11-14: modul Konsinyasi + kontak (branch `claude/konsinyasi`): agen (jadwal setor), terima titipan multi-barang (batch/ED, harga agen ≤ harga jual, bukan persediaan, tanpa jurnal) + tanda terima cetak, kewajiban per agen dihitung dari penjualan titipan − setoran, setoran (jurnal Utang konsinyasi vs Kas/Bank) + bukti setor cetak, retur titipan, laporan penjualan per periode + margin + cetak, status jadwal setor (terlambat/segera). Pengaturan > Pelanggan & agen (pelanggan tetap perorangan/perusahaan, agen tetap). Invoice dan kuitansi wajib lawan transaksi sebelum terbit (pilih pelanggan tetap atau isi manual, bisa disimpan sebagai pelanggan tetap; nama terkunci setelah terbit). Bagian "Batasan dan aturan kerja AI" ditambahkan. 18 uji lulus.
+- 2026-11-14: situs publik + katalog (branch `claude/situs`): halaman `/` (hero, layanan cek kolesterol/gula darah/asam urat/tensi/konsultasi gratis/tebus resep, katalog produk bertampil dengan cari + kategori + muat lebih banyak, lokasi, tombol WhatsApp 0881025491304, tema terang/gelap). Obat keras/prekursor tidak pernah tampil di situs (larangan iklan obat keras). Produk punya `tampil` (tombol Tampilkan/Sembunyikan di admin) dan `bentuk` (gambar ilustrasi bawaan latar putih di `public/img/produk/*.svg`, buatan sendiri, bukan foto kemasan merek). Foto unggahan dibuka publik lewat `/gambar/produk/:id` hanya bila produk tampil. Tombol "Impor katalog umum" memuat `src/data/katalog-awal.json` (86 produk umum, harga = perkiraan pasar hasil riset web Nov 2026, wajib disesuaikan admin, stok 0). Profil apotek kini punya WhatsApp dan jam buka. 19 uji lulus.
+- 2026-11-14: branch `chatgpt/keuangan`: biaya operasional, setoran modal, prive, dan mutasi kas–bank dengan jurnal otomatis; buku kas dan bukti transaksi; jurnal umum, buku besar, laba rugi, neraca, arus kas, draf CALK SAK EMKM, serta rekap omzet dan perkiraan PPh final. Laporan mendukung filter, CSV, dan versi cetak. Interaksi tombol dan dialog memakai transisi singkat serta menghormati `prefers-reduced-motion`. Laporan tampil langsung saat dibuka atau disaring. Uji terintegrasi: 23/24 lulus. Uji impor katalog gagal karena `src/data/katalog-awal.json` belum terlacak pada panel-admin. Verifikasi visual Chromium masih tertunda.
+- Berikutnya: Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → cadangan ke Google Drive.
+
+## Batasan dan aturan kerja AI
+Berlaku untuk semua asisten AI (Claude, ChatGPT/Codex, dan lainnya) yang mengerjakan repo ini. Bila ada konflik, bagian ini didahulukan di atas permintaan tugas yang lebih rinci, kecuali pemilik menyatakan lain secara tertulis di percakapan.
+
+**Wewenang dan persetujuan pemilik**
+- Wajib minta persetujuan eksplisit pemilik sebelum: deploy ke produksi, menggabungkan ke `main`, menghapus branch/berkas/data, mengubah skema yang menghapus atau mengganti nama kolom, membuat atau menghapus layanan berbayar (Railway, domain, API), mengubah izin akses repo, dan mengirim apa pun atas nama apotek (email, WhatsApp, unggahan publik).
+- Jangan menjalankan migrasi atau perintah pada database produksi secara langsung. Perubahan skema hanya lewat `src/db.js` yang aditif (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN` dengan pemeriksaan).
+- Jangan force-push, menulis ulang riwayat git, atau menonaktifkan uji untuk meloloskan perubahan.
+- Bila ragu soal maksud pemilik, ajukan satu pertanyaan singkat; jangan menebak untuk keputusan yang sulit dibatalkan.
+
+**Data pribadi, rahasia, dan dokumen legal**
+- Repo bersifat publik sampai pemilik mengubahnya. Jangan pernah meng-commit: kata sandi, token, kunci API, isi `.env`, berkas database (`data/`, `*.db`), foto resep/produk unggahan, tanda tangan, salinan izin apotek, SIPA, STR, KTP, NPWP, atau dokumen legal lain.
+- Data apotek (alamat, SIPA, NIB) hanya lewat variabel lingkungan atau halaman Pengaturan, tidak ditulis di kode.
+- Data pasien (nama, resep, dokter) adalah data kesehatan: jangan dicetak ke log, jangan dikirim ke layanan pihak ketiga, jangan dipakai sebagai contoh di uji atau dokumentasi (pakai nama fiktif).
+- Jangan menyalin data produksi ke lingkungan pengembangan tanpa izin pemilik.
+
+**Keamanan aplikasi**
+- Semua halaman `/admin` wajib login; setiap POST wajib token CSRF (`_csrf`). Jangan menambah rute yang melewati middleware ini.
+- Semua keluaran HTML wajib melewati `esc()`; tanpa `innerHTML` dengan data pengguna di sisi klien.
+- Kueri SQL wajib memakai parameter (`?`); dilarang merangkai input pengguna ke string SQL.
+- Unggahan berkas hanya gambar yang diperiksa dari isi berkas (bukan ekstensi), maksimal 5 MB, disimpan dengan nama acak di `FOTO_DIR`.
+- Jangan melonggarkan CSP, header keamanan, batas percobaan login, atau masa sesi tanpa persetujuan pemilik.
+- Jangan menambah dependensi npm, CDN, font eksternal, analitik, atau skrip pihak ketiga tanpa persetujuan; stack sengaja tanpa dependensi.
+
+**Integritas keuangan dan stok**
+- Harga, total, diskon, HPP, dan stok hanya dihitung di server. Klien hanya mengirim ID dan jumlah.
+- Setiap perubahan uang atau persediaan milik apotek wajib dijurnal lewat `catatJurnal()` di dalam `transaksi()`, dan jurnal wajib seimbang.
+- Transaksi tidak dihapus. Koreksi dilakukan dengan pembatalan/jurnal balik yang tercatat di `log_aktivitas` beserta alasannya.
+- Stok keluar mengikuti FEFO; batch kedaluwarsa tidak boleh terjual. Barang titipan bukan persediaan apotek.
+- Jangan mengubah daftar akun atau kode akun yang sudah dipakai; tambah akun baru bila perlu.
+
+**Kepatuhan farmasi dan pajak**
+- Obat keras dan prekursor wajib disertai data resep; aturan ini tidak boleh dilonggarkan tanpa keputusan apoteker penanggung jawab.
+- Apotek berstatus orang pribadi non-PKP: jangan menambahkan PPN, faktur pajak, atau istilah yang menyiratkan PKP pada dokumen keluar.
+- AI tidak memberi nasihat medis, dosis, atau interaksi obat di dalam aplikasi; etiket hanya memuat aturan pakai yang diisi apoteker.
+- Angka pajak (tarif PPh final, batas omzet) ditampilkan sebagai perkiraan dengan rujukan aturan, dan nilainya dapat diubah pemilik; jangan menganggap aturan pajak tidak pernah berubah. Verifikasi ke peraturan terbaru sebelum mengubah logika pajak.
+
+**Kualitas dan cara kerja**
+- Kerja di branch sendiri; `npm test` wajib lulus; tambah uji untuk setiap aturan bisnis baru (terutama uang, stok, akses).
+- Periksa tampilan di 320/390/768/1280 px, tema terang dan gelap, sebelum menyatakan selesai. Ikuti aturan desain dan token warna di atas.
+- Jangan mengklaim sesuatu sudah diuji, di-deploy, atau berfungsi bila belum benar-benar dijalankan. Laporkan keterbatasan apa adanya.
+- Jangan menghapus atau menulis ulang pekerjaan AI lain; bila perlu mengubah berkas milik pihak lain, jelaskan di pesan commit dan Status.
+- Perbarui bagian Status setiap selesai bekerja, termasuk hal yang belum selesai.
 
 ## Pembagian tugas (target rilis 14 Nov 2026)
 Branch integrasi: `panel-admin`. Setiap AI bekerja di branch sendiri yang dibuat dari `panel-admin`, lalu membuka pull request ke `panel-admin`. Jangan mengubah berkas milik pihak lain kecuali baris pendaftaran rute yang disebut di bawah.

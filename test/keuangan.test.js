@@ -152,6 +152,15 @@ test('seluruh laporan dapat dicetak dan diekspor, dengan akses admin dan filter 
     assert.match(html, /\/ekspor\.csv\?/);
     assert.doesNotMatch(html, /\sstyle=|\sonclick=|<style[ >]|<script>/);
   }
+  const formulir = await (await ambil(DASAR + '/baru')).text();
+  assert.match(formulir, /gerak-keuangan\.css/);
+  const css = await minta('/aset/css/gerak-keuangan.css');
+  assert.equal(css.status, 200);
+  assert.match(css.headers.get('content-type'), /text\/css/);
+  const gerak = await css.text();
+  assert.match(gerak, /prefers-reduced-motion: reduce/);
+  assert.match(gerak, /dialog-keuangan 200ms/);
+  assert.match(gerak, /tirai-keuangan 200ms/);
   assert.equal((await ambil(AKUNTANSI + '/buku-besar?akun=tidak-ada')).status, 400);
   assert.equal((await ambil(AKUNTANSI + '/peredaran-bruto?tahun=abcd')).status, 400);
   assert.equal((await ambil(DASAR + '?awal=2026-02-30')).status, 400);

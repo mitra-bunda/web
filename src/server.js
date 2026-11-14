@@ -10,6 +10,9 @@ const { dasbor } = require('./rute/dasbor');
 const pembelian = require('./rute/pembelian');
 const penjualan = require('./rute/penjualan');
 const pengaturan = require('./rute/pengaturan');
+const konsinyasi = require('./rute/konsinyasi');
+const kontak = require('./rute/kontak');
+const situs = require('./rute/situs');
 const { halaman } = require('./views/tata-letak');
 
 const PRODUKSI = process.env.NODE_ENV === 'production';
@@ -34,7 +37,8 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
 </main>` }), status);
 }
 
-r.get('/', (req, res) => res.alih('/admin'));
+r.get('/', (req, res) => situs.beranda(req, res));
+r.get('/gambar/produk/:id', (req, res, sesi, p) => situs.gambar(req, res, Number(p.id)));
 r.get('/admin/masuk', (req, res, sesi) => (sesi ? res.alih('/admin') : halamanMasuk(res)));
 r.post('/admin/masuk', (req, res) => {
   const { email, sandi } = req.form.kolom;
@@ -53,7 +57,9 @@ r.get('/admin/produk/:id', (req, res, sesi, p) => {
   const d = require('./db').db.prepare('SELECT * FROM produk WHERE id = ? AND aktif = 1').get(Number(p.id));
   return d ? produk.formulir(res, sesi, d) : res.alih('/admin/produk');
 });
+r.post('/admin/produk/impor-katalog', (req, res, sesi) => produk.imporKatalog(req, res, sesi));
 r.post('/admin/produk/:id', (req, res, sesi, p) => produk.ubah(req, res, sesi, Number(p.id)));
+r.post('/admin/produk/:id/tampil', (req, res, sesi, p) => produk.tampil(req, res, sesi, Number(p.id)));
 r.post('/admin/produk/:id/hapus', (req, res, sesi, p) => produk.hapus(req, res, sesi, Number(p.id)));
 r.get('/foto/:nama', (req, res, sesi, p) => produk.kirimFoto(req, res, p.nama));
 
@@ -75,6 +81,20 @@ r.get('/admin/penjualan/:id', (req, res, sesi, p) => penjualan.rincian(req, res,
 r.get('/admin/penjualan/:id/:jenis', (req, res, sesi, p) => (['nota', 'invoice', 'kuitansi'].includes(p.jenis) ? penjualan.dokumen(req, res, sesi, Number(p.id), p.jenis) : null));
 r.post('/admin/penjualan/:id/batal', (req, res, sesi, p) => penjualan.batal(req, res, sesi, Number(p.id)));
 
+r.get('/admin/konsinyasi', (req, res, sesi) => konsinyasi.daftar(req, res, sesi));
+r.get('/admin/konsinyasi/terima', (req, res, sesi) => konsinyasi.formTerima(res, sesi));
+r.post('/admin/konsinyasi/terima', (req, res, sesi) => konsinyasi.simpanTerima(req, res, sesi));
+r.get('/admin/konsinyasi/terima/:id/dokumen', (req, res, sesi, p) => konsinyasi.dokTerima(req, res, sesi, Number(p.id)));
+r.get('/admin/konsinyasi/setoran/:id/dokumen', (req, res, sesi, p) => konsinyasi.dokSetoran(req, res, sesi, Number(p.id)));
+r.get('/admin/konsinyasi/agen/:id', (req, res, sesi, p) => konsinyasi.agenRinci(req, res, sesi, Number(p.id)));
+r.get('/admin/konsinyasi/agen/:id/laporan', (req, res, sesi, p) => konsinyasi.dokLaporan(req, res, sesi, Number(p.id)));
+r.post('/admin/konsinyasi/agen/:id/setor', (req, res, sesi, p) => konsinyasi.setor(req, res, sesi, Number(p.id)));
+r.post('/admin/konsinyasi/agen/:id/retur', (req, res, sesi, p) => konsinyasi.retur(req, res, sesi, Number(p.id)));
+r.post('/admin/penjualan/:id/pihak', (req, res, sesi, p) => penjualan.simpanPihak(req, res, sesi, Number(p.id)));
+
+r.get('/admin/kontak', (req, res, sesi) => kontak.halamanKontak(req, res, sesi));
+r.post('/admin/kontak', (req, res, sesi) => kontak.simpanKontak(req, res, sesi));
+
 const keuangan = require('./rute/keuangan');
 const akuntansi = require('./rute/akuntansi');
 r.get('/admin/keuangan', (req, res, sesi) => keuangan.daftar(req, res, sesi));
@@ -87,7 +107,7 @@ r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, 
 r.get('/admin/akuntansi/:laporan/ekspor.csv', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan, true));
 
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
-const SEGERA = { konsinyasi: 'Konsinyasi', invoice: 'Invoice' };
+const SEGERA = { invoice: 'Invoice' };
 r.get('/admin/:modul', (req, res, sesi, p) => {
   if (!SEGERA[p.modul]) return null;
   res.html(halaman({ judul: SEGERA[p.modul], kini: '/admin/' + p.modul, sesi, isi: `
@@ -119,7 +139,7 @@ const server = http.createServer(async (req, res) => {
     if (!cocok) { res.html(halamanPolos({ judul: 'Tidak ditemukan', isi: '<main class="masuk-admin"><div class="adm-panel masuk-admin__kartu"><h1>Halaman tidak ditemukan</h1><a class="tombol tombol--primer" href="/admin">Ke dasbor</a></div></main>' }), 404); return; }
 
     const sesi = auth.ambilSesi(bacaCookie(req)[NAMA_KUKI]);
-    if (!PUBLIK.has(url.pathname) && !sesi) return res.alih('/admin/masuk');
+    if (!PUBLIK.has(url.pathname) && !url.pathname.startsWith('/gambar/produk/') && !sesi) return res.alih('/admin/masuk');
 
     if (req.method === 'POST') {
       const tipe = String(req.headers['content-type'] || '');

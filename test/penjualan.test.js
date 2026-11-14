@@ -30,6 +30,7 @@ test('FEFO, HPP per batch, diskon, kembalian, jurnal seimbang', async () => {
   assert.deepStrictEqual(sisa, [10, 0, 2]); // batch kedaluwarsa tidak tersentuh, ED terdekat habis dulu
   assert.strictEqual(saldo('1-101'), 11000); assert.strictEqual(saldo('4-103'), 1000); assert.strictEqual(saldo('5-101'), 5100);
   seimbang();
+  db.prepare("UPDATE penjualan SET pelanggan = 'Uji' WHERE id = ?").run(p.id);
   for (const j of ['nota', 'invoice', 'kuitansi']) {
     const t = await (await minta(`/admin/penjualan/${p.id}/${j}`, { headers: { cookie: kuki } })).text();
     assert.match(t, /Rp11\.000/); assert.match(t, /tidak memungut PPN|rupiah/);

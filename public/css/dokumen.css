@@ -46,3 +46,7 @@
 @media print{.dok__ttd-ruang img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .dok__ttd-nama{width:100%;border-top:1.5px solid #0B3D91;padding-top:10px;font-weight:700;color:#111827}
 .dok__ttd-jabatan{font-size:.75rem;color:#4B5563;letter-spacing:.02em}
+.dok__ttd-dua{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:20px}
+.dok__ttd-dua .dok__ttd{margin:0}
+.dok__sub{font-size:1rem;color:#0B3D91;margin:16px 0 4px}
+.dok__meta dd small,.dok__kuitansi dd small{font-weight:400;color:#4B5563}
