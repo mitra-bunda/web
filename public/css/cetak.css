@@ -15,7 +15,7 @@
 .laporan-panel .petunjuk { max-width: 75ch; }
 
 @media print {
-  @page { margin: 12mm; }
+  @page { size: A4 portrait; margin: 12mm; }
   html, body.adm-body { background: white; color: black; }
   .adm-sisi, .adm-atas, .adm-bawah, .laci, .toast, dialog, .tanpa-cetak, a.sr { display: none !important; }
   .adm, .adm-kanan, .adm-isi { display: block; margin: 0; padding: 0; max-width: none; min-height: 0; }

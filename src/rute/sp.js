@@ -137,7 +137,7 @@ function kartuStok(req, res, sesi, id) {
   const p = db.prepare('SELECT * FROM produk WHERE id = ?').get(id);
   if (!p) return res.alih('/admin/produk');
   const m = db.prepare(`
-    SELECT b.dibuat w, date(b.dibuat) t, 'Stok awal' ket, b.no_batch, b.kedaluwarsa, b.jumlah + COALESCE((SELECT SUM(jumlah) FROM penjualan_baris WHERE batch_id = b.id),0) + COALESCE((SELECT SUM(jumlah) FROM titipan_retur WHERE batch_id = b.id),0) - COALESCE((SELECT SUM(pb.jumlah) FROM penjualan_baris pb JOIN penjualan pj ON pj.id = pb.penjualan_id WHERE pb.batch_id = b.id AND pj.batal = 1),0) masuk, 0 keluar
+    SELECT b.dibuat w, date(b.dibuat) t, 'Stok awal' ket, b.no_batch, b.kedaluwarsa, b.jumlah + COALESCE((SELECT SUM(jumlah) FROM penjualan_baris WHERE batch_id = b.id),0) + COALESCE((SELECT SUM(jumlah) FROM titipan_retur WHERE batch_id = b.id),0) - COALESCE((SELECT SUM(pb.jumlah) FROM penjualan_baris pb JOIN penjualan pj ON pj.id = pb.penjualan_id WHERE pb.batch_id = b.id AND pj.batal = 1),0) - COALESCE((SELECT SUM(selisih) FROM opname_baris WHERE batch_id = b.id),0) masuk, 0 keluar
       FROM batch b WHERE b.produk_id = ? AND b.sumber = 'awal'
     UNION ALL SELECT pb2.dibuat, pb.tanggal, 'Pembelian ' || s.nama || ' ' || pb.no_faktur, x.no_batch, x.kedaluwarsa, x.jumlah, 0
       FROM pembelian_baris x JOIN pembelian pb ON pb.id = x.pembelian_id JOIN pemasok s ON s.id = pb.pemasok_id JOIN batch pb2 ON pb2.id = x.batch_id WHERE x.produk_id = ?
@@ -149,7 +149,11 @@ function kartuStok(req, res, sesi, id) {
       FROM penjualan_baris x JOIN penjualan pj ON pj.id = x.penjualan_id JOIN batch b ON b.id = x.batch_id WHERE x.produk_id = ? AND pj.batal = 1
     UNION ALL SELECT r.tanggal || ' 23:59', r.tanggal, 'Retur ke agent ' || r.nomor, b.no_batch, b.kedaluwarsa, 0, r.jumlah
       FROM titipan_retur r JOIN batch b ON b.id = r.batch_id WHERE r.produk_id = ?
-    ORDER BY 1`).all(id, id, id, id, id, id);
+    UNION ALL SELECT o.dibuat, o.tanggal, CASE o.jenis WHEN 'musnah' THEN 'Pemusnahan ' ELSE 'Stok opname ' END || o.nomor, b.no_batch, b.kedaluwarsa, MAX(x.selisih, 0), MAX(-x.selisih, 0)
+      FROM opname_baris x JOIN opname o ON o.id = x.opname_id JOIN batch b ON b.id = x.batch_id WHERE x.produk_id = ? AND x.selisih <> 0
+    UNION ALL SELECT r.dibuat, r.tanggal, 'Retur ke Supplier ' || r.nomor, b.no_batch, b.kedaluwarsa, 0, x.jumlah
+      FROM retur_pemasok_baris x JOIN retur_pemasok r ON r.id = x.retur_id JOIN batch b ON b.id = x.batch_id WHERE x.produk_id = ?
+    ORDER BY 1`).all(id, id, id, id, id, id, id, id);
   let saldo = 0;
   const baris = m.map(x => { saldo += x.masuk - x.keluar; return { ...x, saldo }; });
   const sistem = db.prepare('SELECT COALESCE(SUM(jumlah),0) n FROM batch WHERE produk_id = ?').get(id).n;

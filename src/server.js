@@ -9,6 +9,15 @@ const produk = require('./rute/produk');
 const { dasbor } = require('./rute/dasbor');
 const pembelian = require('./rute/pembelian');
 const penjualan = require('./rute/penjualan');
+const invoice = require('./rute/invoice');
+const opname = require('./rute/opname');
+const dokJual = require('./rute/dokumen-jual');
+const retur = require('./rute/retur');
+const kepatuhan = require('./rute/kepatuhan');
+const layanan = require('./rute/layanan');
+const deadStock = require('./rute/dead-stock');
+const { buatXlsx, uraiCsv } = require('./xlsx');
+const cadanganRute = require('./rute/cadangan');
 const pengaturan = require('./rute/pengaturan');
 const konsinyasi = require('./rute/konsinyasi');
 const kontak = require('./rute/kontak');
@@ -59,6 +68,7 @@ r.post('/admin/pesanan/pengembalian', pesanan.pengembalian);
 r.get('/member/nota', member.nota);
 r.post('/member/bukti', member.unggahBukti);
 r.post('/member/keluar', member.keluar);
+r.post('/member/profil', member.simpanProfil);
 r.get('/member/kata-sandi', (req, res) => member.tampilGanti(req, res));
 r.post('/member/kata-sandi', member.simpanSandi);
 r.get('/admin/pengaturan/member', (req, res, sesi) => member.adminMember(req, res, sesi));
@@ -76,6 +86,8 @@ r.post('/admin/keluar', (req, res, sesi) => { auth.keluar(sesi.id); res.alih('/a
 
 r.get('/admin', (req, res, sesi) => dasbor(req, res, sesi));
 r.get('/admin/produk', (req, res, sesi) => produk.daftar(req, res, sesi));
+r.get('/admin/produk/dead-stock', (req, res, sesi) => deadStock.laporan(req, res, sesi));
+r.get('/admin/produk/dead-stock.csv', (req, res) => deadStock.eksporCsv(req, res));
 r.get('/admin/produk/ekspor.csv', (req, res) => produk.eksporCsv(req, res));
 r.get('/admin/produk/baru', (req, res, sesi) => produk.formulir(res, sesi, {}));
 r.post('/admin/produk/baru', (req, res, sesi) => produk.simpanBaru(req, res, sesi));
@@ -98,18 +110,45 @@ r.get('/admin/pembelian/sp/baru', (req, res, sesi) => sp.formulir(req, res, sesi
 r.post('/admin/pembelian/sp/baru', (req, res, sesi) => sp.simpan(req, res, sesi));
 r.get('/admin/pembelian/sp/:id', (req, res, sesi, p) => sp.dokumen(req, res, sesi, Number(p.id)));
 r.get('/admin/produk/:id/kartu-stok', (req, res, sesi, p) => sp.kartuStok(req, res, sesi, Number(p.id)));
+r.get('/admin/pembelian/:id/retur', (req, res, sesi, p) => retur.form(req, res, sesi, Number(p.id)));
+r.post('/admin/pembelian/:id/retur', (req, res, sesi, p) => retur.simpan(req, res, sesi, Number(p.id)));
+r.get('/admin/retur/:id/cetak', (req, res, sesi, p) => retur.cetak(req, res, sesi, Number(p.id)));
 r.get('/admin/pembelian/:id', (req, res, sesi, p) => pembelian.rincian(req, res, sesi, Number(p.id)));
 r.post('/admin/pembelian/:id/bayar', (req, res, sesi, p) => pembelian.bayar(req, res, sesi, Number(p.id)));
 
 r.get('/admin/karantina', karantina.daftar);
 r.post('/admin/karantina/:id', (req, res, sesi, p) => karantina.tindakan(req, res, sesi, Number(p.id)));
+r.get('/admin/layanan', (req, res, sesi) => layanan.daftar(req, res, sesi));
+r.post('/admin/layanan', (req, res, sesi) => layanan.simpan(req, res, sesi));
+r.post('/admin/layanan/baru', (req, res, sesi) => layanan.tambah(req, res, sesi));
+r.get('/admin/opname', (req, res, sesi) => opname.daftar(req, res, sesi));
+r.get('/admin/opname/baru', (req, res, sesi) => opname.formOpname(req, res, sesi));
+r.post('/admin/opname', (req, res, sesi) => opname.simpanOpname(req, res, sesi));
+r.get('/admin/opname/musnah', (req, res, sesi) => opname.formMusnah(req, res, sesi));
+r.post('/admin/opname/musnah', (req, res, sesi) => opname.simpanMusnah(req, res, sesi));
+r.get('/admin/opname/:id/cetak', (req, res, sesi, p) => opname.cetak(req, res, sesi, Number(p.id)));
+r.get('/admin/invoice', (req, res, sesi) => invoice.daftar(req, res, sesi));
+r.get('/admin/invoice/baru', (req, res, sesi) => invoice.formBaru(req, res, sesi));
+r.post('/admin/invoice', (req, res, sesi) => invoice.simpan(req, res, sesi));
+r.get('/admin/invoice/:id', (req, res, sesi, p) => invoice.rincian(req, res, sesi, Number(p.id)));
+r.get('/admin/invoice/:id/kuitansi/:bid', (req, res, sesi, p) => invoice.kuitansi(req, res, sesi, Number(p.id), Number(p.bid)));
+r.get('/admin/invoice/:id/cetak', (req, res, sesi, p) => invoice.cetak(req, res, sesi, Number(p.id)));
+r.post('/admin/invoice/:id/bayar', (req, res, sesi, p) => invoice.bayar(req, res, sesi, Number(p.id)));
+r.post('/admin/invoice/:id/batal', (req, res, sesi, p) => invoice.batal(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan', (req, res, sesi) => penjualan.kasir(req, res, sesi));
 r.post('/admin/penjualan', (req, res, sesi) => penjualan.simpan(req, res, sesi));
 r.get('/admin/penjualan/riwayat', (req, res, sesi) => penjualan.riwayat(req, res, sesi));
+r.get('/admin/penjualan/kepatuhan', (req, res, sesi) => kepatuhan.laporan(req, res, sesi));
+r.get('/admin/penjualan/kepatuhan.csv', (req, res) => kepatuhan.eksporCsv(req, res));
 r.get('/admin/penjualan/resep', (req, res, sesi) => penjualan.bukuResep(req, res, sesi));
 r.get('/admin/penjualan/resep.csv', (req, res) => penjualan.resepCsv(req, res));
 r.get('/admin/penjualan/tutup', (req, res, sesi) => penjualan.tutup(req, res, sesi));
 r.post('/admin/penjualan/tutup', (req, res, sesi) => penjualan.simpanTutup(req, res, sesi));
+r.get('/admin/penjualan/:id/etiket', (req, res, sesi, p) => dokJual.formEtiket(req, res, sesi, Number(p.id)));
+r.post('/admin/penjualan/:id/etiket', (req, res, sesi, p) => dokJual.simpanEtiket(req, res, sesi, Number(p.id)));
+r.get('/admin/penjualan/:id/etiket/cetak', (req, res, sesi, p) => dokJual.cetakEtiket(req, res, sesi, Number(p.id)));
+r.get('/admin/penjualan/:id/salinan-resep', (req, res, sesi, p) => dokJual.salinanResep(req, res, sesi, Number(p.id)));
+r.get('/admin/penjualan/:id/surat-jalan', (req, res, sesi, p) => dokJual.suratJalan(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan/:id', (req, res, sesi, p) => penjualan.rincian(req, res, sesi, Number(p.id)));
 r.post('/admin/penjualan/:id/member', (req, res, sesi, p) => member.tautkanPenjualan(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan/:id/bukti-transfer', (req, res, sesi, p) => member.lihatBukti(req, res, sesi, Number(p.id)));
@@ -146,7 +185,7 @@ r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, 
 r.get('/admin/akuntansi/:laporan/ekspor.csv', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan, true));
 
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
-const SEGERA = { invoice: 'Invoice' };
+const SEGERA = {};
 r.get('/admin/:modul', (req, res, sesi, p) => {
   if (!SEGERA[p.modul]) return null;
   res.html(halaman({ judul: SEGERA[p.modul], kini: '/admin/' + p.modul, sesi, isi: `
@@ -157,6 +196,10 @@ r.get('/admin/pengaturan', (req, res) => res.alih('/admin/pengaturan/apotek'));
 r.get('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.halamanProfil(req, res, sesi));
 r.post('/admin/pengaturan/apotek/foto-lokasi', pengaturan.simpanFotoLokasi);
 r.post('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.simpanProfil(req, res, sesi));
+r.post('/admin/pengaturan/harga', (req, res, sesi) => pengaturan.simpanHarga(req, res, sesi));
+r.get('/admin/pengaturan/cadangan', (req, res, sesi) => cadanganRute.halamanCadangan(req, res, sesi));
+r.get('/admin/pengaturan/cadangan/unduh', (req, res, sesi) => cadanganRute.unduh(req, res, sesi));
+r.post('/admin/pengaturan/cadangan', (req, res, sesi) => cadanganRute.kirim(req, res, sesi));
 r.get('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.halamanAkun(req, res, sesi));
 r.post('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.gantiSandi(req, res, sesi));
 r.get('/admin/pengaturan/kategori', (req, res, sesi) => pengaturan.halamanKategori(req, res, sesi));
@@ -164,7 +207,7 @@ r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const PUBLIK = new Set(['/admin/masuk', '/']);
-const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/keluar', '/member/kata-sandi']);
+const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
   bantu(req, res);
@@ -177,6 +220,14 @@ const server = http.createServer(async (req, res) => {
       if (kirimStatis(res, AKAR_ASET, url.pathname.slice(6))) return;
     }
     if (url.pathname === '/sehat') return res.json({ ok: true });
+    // Ekspor Excel: setiap laporan .csv di /admin juga tersedia sebagai .xlsx lewat konversi di server.
+    if (req.method === 'GET' && url.pathname.startsWith('/admin/') && url.pathname.endsWith('.xlsx')) {
+      url.pathname = url.pathname.slice(0, -5) + '.csv';
+      const asli = res.unduh;
+      res.unduh = (isi, nama, tipe) => (/^text\/csv/.test(tipe)
+        ? asli(buatXlsx(uraiCsv(isi), nama.replace(/\.csv$/, '').slice(0, 31)), nama.replace(/\.csv$/, '.xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        : asli(isi, nama, tipe));
+    }
 
     const cocok = r.cari(req.method, url.pathname);
     if (!cocok) { res.html(halamanPolos({ judul: 'Tidak ditemukan', isi: '<main class="masuk-admin"><div class="adm-panel masuk-admin__kartu"><h1>Halaman Tidak Ditemukan</h1><a class="tombol tombol--primer" href="/">Kembali ke Beranda</a></div></main>' }), 404); return; }
@@ -205,6 +256,9 @@ const server = http.createServer(async (req, res) => {
 auth.siapkanPemilik();
 pengaturan.siapkanTtd();
 const PORT = Number(process.env.PORT || 3000);
-server.listen(PORT, () => console.log(`Mitra Bunda berjalan di port ${PORT}`));
+server.listen(PORT, () => {
+  console.log(`Mitra Bunda berjalan di port ${PORT}`);
+  require('./cadangan').mulaiJadwal();
+});
 module.exports = server;
 

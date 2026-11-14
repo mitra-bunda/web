@@ -42,8 +42,8 @@ function halaman(res, judul, isi, status = 200, dashboard = false) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${judul} | Apotek Mitra Bunda</title>
 <link rel="icon" href="/aset/img/favicon-32.png">
-<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css?v=logo-2">
-<link rel="stylesheet" href="/aset/css/member.css?v=pesanan-1"><script src="/aset/js/member.js" defer></script></head>
+<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css">
+<link rel="stylesheet" href="/aset/css/member.css"><script src="/aset/js/member.js" defer></script><script src="/aset/js/ke-atas.js" defer></script></head>
 <body><header class="s-atas"><div class="s-wadah s-atas__isi">
 <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
 <a class="m-beranda" href="/">Kembali ke Beranda</a></div></header>
@@ -56,7 +56,7 @@ function formulir(req, res, daftar, { galat = '', nilai = {}, status = 200 } = {
   res.setHeader('Set-Cookie', kuki(KUKI_FORM, csrf, 1800));
   const bantuan = nomorWhatsApp(String(profil().whatsapp || ''));
   const aksi = daftar ? 'daftar' : 'masuk';
-  halaman(res, daftar ? 'Daftar Member' : 'Masuk Customer', `
+  halaman(res, daftar ? 'Daftar Member' : 'Masuk Member', `
 <p class="m-pembuka">${daftar ? 'Lengkapi informasi berikut untuk membuat akun.' : 'Gunakan nomor WhatsApp dan kata sandi akun member Anda.'}</p>
 ${galat ? `<p class="m-galat" role="alert">${esc(galat)}</p>` : ''}
 <form method="post" action="/member/${aksi}" class="m-form">
@@ -75,7 +75,7 @@ ${daftar ? `<label class="m-setuju"><input type="checkbox" name="setuju" value="
 <button class="s-tombol s-tombol--primer" type="submit">${daftar ? 'Buat Akun Member' : 'Masuk'}</button>
 </form>
 ${!daftar && bantuan ? `<p class="m-pembuka"><a href="https://wa.me/${bantuan.slice(1)}?text=${encodeURIComponent('Selamat pagi/siang, Admin Apotek Mitra Bunda. Saya ingin meminta bantuan pengaturan ulang kata sandi akun member. Saya menghubungi melalui nomor WhatsApp yang terdaftar. Terima kasih.')}" target="_blank" rel="noopener noreferrer">Lupa Kata Sandi? Hubungi Admin</a></p>` : ''}
-<p class="m-pembuka">${daftar ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href="/member/${daftar ? 'masuk' : 'daftar'}">${daftar ? 'Masuk Customer' : 'Daftar Member'}</a></p>`, status);
+<p class="m-pembuka">${daftar ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href="/member/${daftar ? 'masuk' : 'daftar'}">${daftar ? 'Masuk Member' : 'Daftar Member'}</a></p>`, status);
 }
 
 function formDaftar(req, res) {
@@ -154,8 +154,8 @@ function akun(req, res) {
   if (!data) return res.alih('/member/masuk');
   if (data.reset_sampai !== null) return res.alih('/member/kata-sandi');
   const daftar = db.prepare(`SELECT p.id, p.nomor, p.total, p.tanggal, p.cara, p.batal, m.status, m.alasan_tolak
-    FROM penjualan_member m JOIN penjualan p ON p.id = m.penjualan_id
-    WHERE m.member_id = ? ORDER BY p.id DESC`).all(data.member_id);
+    FROM penjualan p LEFT JOIN penjualan_member m ON m.penjualan_id = p.id
+    WHERE COALESCE(m.member_id, p.member_id) = ? ORDER BY p.id DESC`).all(data.member_id);
   const galat = req.query.get('galat');
   const label = { ditinjau: 'Menunggu Verifikasi', diterima: 'Bukti Diterima', ditolak: 'Bukti Ditolak' };
   const filter = { belum: 'Belum Unggah Bukti', ...label, batal: 'Transaksi Dibatalkan' };
@@ -168,12 +168,13 @@ function akun(req, res) {
   });
   const tindakanPesanan = jumlahTindakanPesanan(data.member_id);
   halaman(res, 'Dashboard Customer', `<p class="m-pembuka">Selamat datang, ${sapaan(data)}.</p>
-<nav class="m-navigasi" aria-label="Dashboard Customer"><a href="/member/pesanan">Pesanan dan Pembayaran${tindakanPesanan ? ` <span class="pesanan-badge" aria-label="${tindakanPesanan} pesanan menunggu tindakan">${tindakanPesanan}</span>` : ''}</a><a href="#transaksi">Riwayat Pembelian</a><a href="/#produk">Lihat Produk</a><a href="#profil">Profil</a></nav>
+<nav class="m-navigasi" aria-label="Dashboard Customer"><a href="/member/pesanan">Pesanan dan Pembayaran${tindakanPesanan ? ` <span class="pesanan-badge" aria-label="${tindakanPesanan} pesanan menunggu tindakan">${tindakanPesanan}</span>` : ''}</a><a href="#transaksi">Riwayat Belanja</a><a href="/#produk">Lihat Produk</a><a href="#profil">Profil</a></nav>
 <section class="m-ringkasan" aria-label="Ringkasan pembelian">
 <div>Transaksi<strong>${daftar.length}</strong></div><div>Total Pembelian<strong>${rupiah(daftar.reduce((total, p) => total + (p.batal ? 0 : p.total), 0))}</strong></div>
 <div>Bukti Menunggu Verifikasi<strong>${daftar.filter(p => !p.batal && p.status === 'ditinjau').length}</strong></div>
 </section>
-<section id="transaksi"><h2>Riwayat Pembelian</h2>
+${aksiCustomer(data)}
+<section id="transaksi"><h2>Riwayat Belanja</h2>
 ${galat ? `<p class="m-galat" role="alert">${esc(galat)}</p>` : ''}
 ${daftar.length ? `<form method="get" action="/member/akun#transaksi" class="m-form m-filter">
 <label>Nomor Nota<input name="cari" type="search" value="${esc(cari)}" maxlength="80"></label>
@@ -191,7 +192,11 @@ ${!p.batal && p.cara === 'transfer' && (!p.status || p.status === 'ditolak') ? `
 <label>Bukti Transfer <input type="file" name="bukti" accept="image/jpeg,image/png,image/webp" required></label>
 <button class="s-tombol s-tombol--sekunder">Unggah Bukti</button></form>` : ''}
 </article>`).join('') : daftar.length ? '<p class="m-pembuka">Tidak ada transaksi yang cocok.</p>' : '<p class="m-pembuka">Belum ada transaksi yang ditautkan ke akun Anda. Hubungi apotek jika pembelian Anda belum muncul.</p>'}</section>
-<section id="profil"><h2>Profil</h2><dl class="m-data"><div><dt>Nomor WhatsApp</dt><dd>${esc(data.whatsapp)}</dd></div></dl>
+<section id="profil"><h2>Profil</h2><form method="post" action="/member/profil" class="m-form">
+<input type="hidden" name="_csrf" value="${data.csrf}">
+<label>Nama Lengkap<input name="nama" maxlength="80" autocomplete="name" value="${esc(profilMember(data).nama || '')}" required></label>
+<button class="s-tombol s-tombol--primer" type="submit">Simpan Profil</button></form>
+<dl class="m-data"><div><dt>Nomor WhatsApp</dt><dd>${esc(data.whatsapp)}</dd></div></dl>
 <form method="post" action="/member/keluar" class="m-form"><input type="hidden" name="_csrf" value="${data.csrf}"><button class="s-tombol s-tombol--sekunder">Keluar</button></form></section>`, 200, true);
 }
 
@@ -200,9 +205,9 @@ function nota(req, res) {
   if (!data) return res.alih('/member/masuk');
   if (data.reset_sampai !== null) return res.alih('/member/kata-sandi');
   const id = Number(req.query.get('id'));
-  const milik = db.prepare(`SELECT 1 FROM penjualan_member m JOIN penjualan p ON p.id = m.penjualan_id
-    WHERE p.id = ? AND m.member_id = ? AND p.batal = 0`).get(id, data.member_id);
-  if (!milik) return halaman(res, 'Nota Tidak Ditemukan', '<a href="/member/akun#transaksi">Kembali ke Riwayat Pembelian</a>', 404);
+  const milik = db.prepare(`SELECT 1 FROM penjualan p LEFT JOIN penjualan_member m ON m.penjualan_id = p.id
+    WHERE p.id = ? AND COALESCE(m.member_id, p.member_id) = ? AND p.batal = 0`).get(id, data.member_id);
+  if (!milik) return halaman(res, 'Nota Tidak Ditemukan', '<a href="/member/akun#transaksi">Kembali ke Riwayat Belanja</a>', 404);
   return require('./penjualan').dokumen(req, res, null, id, 'nota', '/member/akun#transaksi');
 }
 
@@ -277,6 +282,33 @@ function keluar(req, res) {
   res.alih('/', [kuki(KUKI_SESI, '', 0), kuki(KUKI_FORM, '', 0)]);
 }
 
+function aksiCustomer(data) {
+  const wa = nomorWhatsApp(String(profil().whatsapp || ''));
+  const tautan = (teks) => wa ? `https://wa.me/${wa.slice(1)}?text=${encodeURIComponent(teks)}` : '/#lokasi';
+  const ring = db.prepare('SELECT COUNT(*) c, COALESCE(SUM(total),0) n, MAX(tanggal) t FROM penjualan WHERE member_id = ? AND batal = 0').get(data.member_id);
+  return `<section class="m-aksi" aria-label="Aksi Cepat">
+<div class="m-ringkas"><div><b>${ring.c}</b><span>Kali Belanja</span></div><div><b>Rp${Number(ring.n).toLocaleString('id-ID')}</b><span>Total Belanja</span></div><div><b>${ring.t ? esc(ring.t.split('-').reverse().join('/')) : '-'}</b><span>Belanja Terakhir</span></div></div>
+<div class="m-tombol-aksi">
+<a class="s-tombol s-tombol--primer" href="${esc(tautan('Halo Apotek Mitra Bunda, saya ingin menebus resep dokter. Boleh saya kirim foto resepnya?'))}" target="_blank" rel="noopener noreferrer">Tebus Resep lewat WhatsApp</a>
+<a class="s-tombol s-tombol--sekunder" href="${esc(tautan('Halo Apotek Mitra Bunda, saya ingin menanyakan ketersediaan produk.'))}" target="_blank" rel="noopener noreferrer">Tanya Stok Produk</a>
+<a class="s-tombol s-tombol--sekunder" href="/#produk">Lihat Katalog</a>
+<a class="s-tombol s-tombol--sekunder" href="/#layanan">Layanan Cek Kesehatan</a>
+</div></section>`;
+}
+
+const profilMember = (data) => db.prepare('SELECT nama FROM member WHERE id = ?').get(data.member_id) || {};
+
+function simpanProfil(req, res) {
+  const data = sesi(req);
+  if (!data) return res.alih('/member/masuk');
+  if (!samaAman(data.csrf, req.form.kolom._csrf)) return halaman(res, 'Sesi Formulir Kedaluwarsa', '<p><a href="/member/akun">Kembali ke Akun Member</a></p>', 403);
+  if (data.reset_sampai !== null) return res.alih('/member/kata-sandi');
+  const nama = String(req.form.kolom.nama || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  if (!nama) return res.alih('/member/akun');
+  db.prepare('UPDATE member SET nama = ? WHERE id = ?').run(nama, data.member_id);
+  res.alih('/member/akun');
+}
+
 const sapaan = (data) => data.jenis_kelamin === 'perempuan' ? 'Ibu' : 'Bapak';
 
 function tampilGanti(req, res, galat = '', status = 200) {
@@ -341,11 +373,11 @@ function resetAdmin(req, res, sesiAdmin) {
     `Yth. ${sapaan(data)},`,
     'Menindaklanjuti permintaan Anda, Apotek Mitra Bunda telah mengatur ulang kata sandi akun member Anda.',
     `Kata sandi sementara Anda adalah *${sandi}*.`,
-    'Silakan buka menu Masuk Customer pada situs Apotek Mitra Bunda dan masuk menggunakan nomor WhatsApp terdaftar serta kata sandi sementara tersebut. Kata sandi sementara berlaku 30 menit sejak dibuat dan wajib diganti setelah masuk.',
+    'Silakan buka menu Masuk Member pada situs Apotek Mitra Bunda dan masuk menggunakan nomor WhatsApp terdaftar serta kata sandi sementara tersebut. Kata sandi sementara berlaku 30 menit sejak dibuat dan wajib diganti setelah masuk.',
     'Mohon jaga kerahasiaan kata sandi Anda. Jika Anda tidak meminta pengaturan ulang, silakan balas pesan ini.',
     'Terima kasih.\nAdmin Apotek Mitra Bunda',
   ].join('\n\n');
   adminMember(req, res, sesiAdmin, { hasil: { ...data, tautan: `https://wa.me/${nomor.slice(1)}?text=${encodeURIComponent(pesan)}` } });
 }
 
-module.exports = { sesi, halaman, nota, unggahBukti, tautkanPenjualan, lihatBukti, tinjauBukti, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };
+module.exports = { nomorWhatsApp, simpanProfil, sesi, halaman, nota, unggahBukti, tautkanPenjualan, lihatBukti, tinjauBukti, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };

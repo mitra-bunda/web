@@ -7,14 +7,8 @@ const { profil } = require('./pengaturan');
 const { WAJIB_RESEP, BENTUK, kirimFoto } = require('./produk');
 const gambarProduk = (p) => (p.foto ? `/gambar/produk/${p.id}` : `/aset/img/produk/${BENTUK[p.bentuk] ? p.bentuk : 'tablet'}.svg`);
 
-const LAYANAN = [
-  ['Cek Kolesterol Total', 'Pemeriksaan kadar kolesterol total dengan alat tes cepat, hasil dalam beberapa menit.', 'kolesterol'],
-  ['Cek Gula Darah', 'Pemantauan gula darah sewaktu atau puasa untuk membantu mengontrol diabetes.', 'glukosa'],
-  ['Cek Asam Urat', 'Pemeriksaan kadar asam urat bagi yang sering nyeri sendi atau ingin memantau.', 'urat'],
-  ['Cek Tekanan Darah', 'Pengukuran tensi dengan tensimeter digital, kapan saja selama apotek buka.', 'tensi'],
-  ['Konsultasi Obat Gratis', 'Tanya apoteker soal pilihan obat, cara pakai, dan swamedikasi untuk keluhan ringan.', 'konsultasi'],
-  ['Tebus Resep Dokter', 'Resep disiapkan dan diperiksa langsung oleh apoteker penanggung jawab.', 'resep'],
-];
+const LAYANAN = () => db.prepare('SELECT * FROM layanan WHERE tampil = 1 ORDER BY urutan, id').all();
+const hargaLayanan = (h) => (h === null ? '' : h === 0 ? '<span class="s-layanan__harga s-layanan__harga--gratis">Gratis</span>' : `<span class="s-layanan__harga">Rp${Number(h).toLocaleString('id-ID')}</span>`);
 
 const waLink = (no, teks) => {
   const d = String(no || '').replace(/\D/g, '').replace(/^0/, '62');
@@ -48,33 +42,48 @@ function beranda(req, res) {
 <title>${esc(P.nama)} | Apotek terpercaya di Jembatan Lima, Tambora</title>
 <meta name="description" content="${esc(P.nama)}: obat, vitamin, alat kesehatan, cek kolesterol, gula darah, asam urat, tensi, dan konsultasi apoteker gratis.">
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
-<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css?v=logo-2">
-<script src="/aset/js/situs.js" defer></script></head>
+<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css">
+<script src="/aset/js/situs.js" defer></script><script src="/aset/js/ke-atas.js" defer></script></head>
 <body>
 <a class="sr" href="#isi">Langsung ke konten</a>
 <header class="s-atas" id="beranda"><div class="s-wadah s-atas__isi">
   <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
   <nav class="s-nav" aria-label="Navigasi"><a href="#beranda">Beranda</a><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
   <div class="s-akun">
-    <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Customer</a>
+    <a class="s-tombol s-tombol--sekunder" href="/member/masuk">${ikonSitus('user')} Masuk Member</a>
     <a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Member</a>
   </div>
 </div></header>
 
 <main id="isi">
-<section class="s-hero" aria-labelledby="judul-hero">
-  <div class="s-wadah s-hero__isi">
-    <div class="s-hero__teks">
-      <h1 id="judul-hero">Apotek untuk Kebutuhan Kesehatan Keluarga</h1>
-      <p>Tebus resep, cek kesehatan, dan konsultasi obat dengan apoteker.</p>
-      <div class="s-aksi">
-        ${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Hubungi Lewat WhatsApp</a>` : ''}
-        <a class="s-tombol s-tombol--sekunder" href="#layanan">Lihat Layanan</a>
-      </div>
+<section class="s-hero s-hero--member" aria-labelledby="judul-hero">
+  <div class="s-wadah"><div class="s-banner">
+    <figure class="s-banner__foto"><span class="s-banner__lingkar" aria-hidden="true"></span><img src="/aset/img/hero-member.webp" alt="Keluarga bahagia: ayah, bunda, dan anak" width="1284" height="990" fetchpriority="high"></figure>
+    <div class="s-banner__teks">
+      <span class="s-chip-hero">Member ${esc(P.nama)}</span>
+      <h1 id="judul-hero">Jadi Member, Banyak Keuntungannya!</h1>
+      <p>Daftar gratis sebagai member ${esc(P.nama)} dan nikmati kemudahan berbelanja, riwayat belanja, serta informasi kesehatan untuk Anda dan keluarga.</p>
+      <div class="s-aksi"><a class="s-tombol s-tombol--primer" href="/member/daftar">${ikonSitus('daftar')} Daftar Sekarang</a><a class="s-tombol s-tombol--sekunder" href="#layanan">Lihat Layanan</a></div>
     </div>
-    <figure class="s-hero__foto">
-      <img src="/aset/img/hero-apoteker.webp" alt="" width="800" height="800" fetchpriority="high">
-    </figure>
+    <ul class="s-banner__manfaat">
+      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></svg></span><div><b>Riwayat Belanja</b><small>Semua nota tercatat rapi di akun Anda.</small></div></li>
+      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 9h16v12H4zM2 5h20v4H2zM12 5v16M12 5S10 1 7.5 2 9 5 12 5zm0 0s2-4 4.5-3S15 5 12 5z"/></svg></span><div><b>Tebus Resep Lebih Cepat</b><small>Kirim foto resep lewat WhatsApp, obat disiapkan apoteker.</small></div></li>
+      <li><span class="s-banner__ikon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 16V11a6 6 0 1112 0v5l2 2H4l2-2zM10 21h4"/></svg></span><div><b>Info Kesehatan dan Promo</b><small>Tips kesehatan dan info promo terbaru dari apotek.</small></div></li>
+    </ul>
+  </div></div>
+  <div class="s-pita" aria-hidden="true"><div class="s-pita__isi">${Array(2).fill('<span>Obat Bebas</span><span>Vitamin dan Suplemen</span><span>Perawatan Ibu dan Bayi</span><span>Alat Kesehatan</span><span>Herbal</span><span>Cek Kesehatan</span><span>Tebus Resep</span><span>Konsultasi Gratis</span>').join('')}</div></div>
+</section>
+
+<section class="s-bagian s-apoteker" aria-labelledby="judul-apoteker">
+  <div class="s-wadah s-apoteker__isi">
+    <img class="s-apoteker__foto" src="/aset/img/apoteker-foto.webp" alt="Apoteker Apotek Mitra Bunda berjas putih di meja layanan apotek" width="900" height="900" loading="lazy">
+    <div class="s-apoteker__teks">
+      <span class="s-chip-hero">Apoteker Siap Membantu</span>
+      <h2 id="judul-apoteker">Konsultasi Obat Langsung dengan Apoteker</h2>
+      <p>Setiap obat disiapkan dan diperiksa oleh apoteker. Tanyakan pilihan obat, cara pakai, atau keluhan ringan Anda, gratis di apotek maupun lewat WhatsApp.</p>
+      <ul class="s-poin"><li>Obat Resmi dari PBF</li><li>Resep Diperiksa Apoteker</li><li>Konsultasi Gratis</li></ul>
+      <div class="s-aksi">${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Tanya Apoteker</a>` : ''}<a class="s-tombol s-tombol--sekunder" href="#produk">Lihat Produk</a></div>
+    </div>
   </div>
 </section>
 
@@ -82,7 +91,7 @@ function beranda(req, res) {
   <div class="s-wadah">
     <h2 id="judul-layanan">Layanan Kami</h2>
     <p class="s-lead">Pemeriksaan kesehatan sederhana dan pendampingan obat langsung oleh apoteker.</p>
-    <ul class="s-layanan">${LAYANAN.map(([j, t, g]) => `<li><span class="s-layanan__ikon">${ikonSitus(g)}</span><div><h3>${esc(j)}</h3><p>${esc(t)}</p></div></li>`).join('')}</ul>
+    <ul class="s-layanan">${LAYANAN().map(l => `<li><img class="s-layanan__gambar" src="/aset/img/layanan/${esc(l.ikon)}.svg" alt="" width="96" height="96" loading="lazy"><div><h3>${esc(l.nama)}</h3><p>${esc(l.deskripsi)}</p>${hargaLayanan(l.harga)}</div></li>`).join('')}</ul>
     <p class="s-catatan">Hasil cek kesehatan bersifat skrining, bukan diagnosis. Untuk hasil di luar batas normal, apoteker akan menyarankan pemeriksaan ke dokter.</p>
   </div>
 </section>
@@ -131,39 +140,40 @@ function beranda(req, res) {
 </section>
 
 <section class="s-bagian s-bagian--lokasi" id="lokasi" aria-labelledby="judul-lokasi">
-  <div class="s-wadah s-lokasi${P.foto_lokasi ? ' s-lokasi--foto' : ''}">
-    <div>
-      <h2 id="judul-lokasi">${ikonSitus('lokasi')} Kunjungi Kami</h2>
-      <p class="s-lead">Kunjungi apotek untuk menebus resep, cek kesehatan, atau berkonsultasi dengan apoteker.</p>
-      ${P.apoteker ? `<p><b>Apoteker Penanggung Jawab</b><br>${esc(P.apoteker)}${P.sipa ? `<br><small>SIPA ${esc(P.sipa)}</small>` : ''}</p>` : ''}
+  <div class="s-wadah s-kunjungi">
+    <div class="s-kunjungi__judul">
+      <span class="s-chip-hero">${ikonSitus('lokasi')} Kunjungi Kami</span>
+      <h2 id="judul-lokasi">${esc(P.nama)} Siap Melayani Anda</h2>
+      <p>Datang langsung ke apotek kami untuk mendapatkan obat, vitamin, kebutuhan kesehatan, dan konsultasi singkat bersama apoteker kami.</p>
     </div>
-    <div class="s-lokasi__kontak">
-      ${P.alamat ? `<p><b>Alamat</b><br>${esc(P.alamat)}</p>` : ''}
-      ${P.jam_buka ? `<div class="s-jam"><h3>Jam Operasional</h3><p>${esc(P.jam_buka)}</p></div>` : ''}
-      ${wa || peta ? `<div class="s-aksi">
-        ${wa ? `<a class="s-tombol s-tombol--primer" href="${esc(wa)}" rel="noopener" target="_blank">Hubungi Lewat WhatsApp</a>` : ''}
-        ${peta ? `<a class="s-tombol s-tombol--sekunder" href="${esc(peta)}" rel="noopener" target="_blank">${ikonSitus('lokasi')} Buka Google Maps</a>` : ''}
-      </div>` : ''}
+    <ul class="s-kontak">
+      ${P.alamat ? `<li><b>Alamat</b><span>${esc(P.alamat)}</span></li>` : ''}
+      ${P.telepon ? `<li><b>Telepon</b><a href="tel:${esc(P.telepon.replace(/[^\d+]/g, ''))}">${esc(P.telepon)}</a></li>` : ''}
+      ${P.whatsapp ? `<li><b>WhatsApp</b><a href="${esc(wa)}" rel="noopener" target="_blank">${esc(P.whatsapp)}</a></li>` : ''}
+      ${P.apoteker ? `<li><b>Apoteker Penanggung Jawab</b><span>${esc(P.apoteker)}${P.sipa ? ` · SIPA ${esc(P.sipa)}` : ''}</span></li>` : ''}
+    </ul>
+    <div class="s-jam">
+      ${P.jam_buka ? `<div class="s-jam__kartu"><b>Jam Operasional</b><p>${esc(P.jam_buka)}</p></div>` : ''}
+      ${P.alamat ? `<a class="s-tombol s-tombol--sekunder" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(P.nama + ' ' + P.alamat)}" rel="noopener" target="_blank">${ikonSitus('lokasi')} Lihat Lokasi di Google Maps</a>` : ''}
     </div>
-    ${P.foto_lokasi ? `<img class="s-foto-lokasi" src="/gambar/lokasi/${esc(P.foto_lokasi)}" alt="Tampak depan Apotek Mitra Bunda" width="720" height="540" loading="lazy">` : ''}
+    <img class="s-foto-lokasi" src="${P.foto_lokasi ? `/gambar/lokasi/${esc(P.foto_lokasi)}` : '/aset/img/toko-contoh.webp'}" alt="Tampak depan ${esc(P.nama)}" width="640" height="520" loading="lazy">
   </div>
 </section>
 </main>
 
-<footer class="s-kaki"><div class="s-wadah s-kaki__isi">
-  <div class="s-kaki__merek"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230" loading="lazy"></div>
-  <nav aria-label="Menu footer"><h2>Menu</h2><a href="#beranda">Beranda</a><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#member">Akun Member</a></nav>
-  <div><h2>Hubungi Kami</h2>
-    ${P.alamat ? `<p>${esc(P.alamat)}</p>` : ''}
-    ${wa ? `<a href="${esc(wa)}" rel="noopener" target="_blank">WhatsApp ${esc(P.whatsapp)}</a>` : ''}
-    ${peta ? `<a href="${esc(peta)}" rel="noopener" target="_blank">Lihat Lokasi</a>` : ''}
+<footer class="s-kaki s-kaki--navy"><div class="s-wadah">
+  <div class="s-kaki__kolom">
+    <div><a class="s-merek s-merek--putih" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="44" height="44"><span><small>Apotek</small>Mitra Bunda</span></a><p>Apotek keluarga dengan layanan ramah, lengkap, dan terpercaya untuk kesehatan Anda dan keluarga.</p></div>
+    <nav aria-label="Menu kaki"><b>Menu</b><a href="/">Beranda</a><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#lokasi">Lokasi</a></nav>
+    <div><b>Layanan Kami</b>${LAYANAN().slice(0, 5).map(l => `<span>${esc(l.nama)}</span>`).join('')}</div>
+    <div><b>Hubungi Kami</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.telepon ? `<span>Telp. ${esc(P.telepon)}</span>` : ''}${P.whatsapp ? `<a href="${esc(wa)}" rel="noopener" target="_blank">WhatsApp ${esc(P.whatsapp)}</a>` : ''}</div>
   </div>
-  <div class="s-kaki__bawah"><p>© ${new Date().getFullYear()} ${esc(P.nama)}${P.nib ? ` · NIB ${esc(P.nib)}` : ''}</p><a href="#beranda">Kembali ke Atas</a></div>
+  <p class="s-kaki__hak">© ${new Date().getFullYear()} ${esc(P.nama)}. Seluruh hak cipta dilindungi.${P.nib ? ` NIB ${esc(P.nib)}.` : ''}</p>
 </div></footer>
 ${wa ? `<a class="s-wa-melayang" href="${esc(wa)}" rel="noopener" target="_blank" aria-label="Kirim pesan WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.4a.5.5 0 000-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>` : ''}
 </body></html>`;
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...require('../http').HEADER_AMAN });
-  res.end(isi.replace(/[—]|&mdash;|&#(?:8212|x2014);/gi, '-'));
+  res.end(require('../http').berversi(isi.replace(/[—]|&mdash;|&#(?:8212|x2014);/gi, '-')));
 }
 
 // Foto unggahan hanya dibuka ke publik bila produknya memang ditampilkan di situs.

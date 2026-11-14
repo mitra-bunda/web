@@ -16,9 +16,11 @@
 .m-data div { padding-block: 10px; border-bottom: 1px solid var(--warna-garis); }
 .m-data dt { font-weight: 700; }
 .m-data dd { margin: 0; }
-@media (prefers-reduced-motion: no-preference) {
+
   .m-panel { animation: foto-hero 240ms cubic-bezier(.215,.61,.355,1) both; }
   .m-tampil-sandi { transition: background-color 150ms ease; }
+
+
 }
 
 .m-dashboard { max-width: 1120px; }

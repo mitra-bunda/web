@@ -53,6 +53,9 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
           <span class="langkah-jumlah"><button type="button" class="adm-kotak" data-ubah="-1" aria-label="Kurangi">−</button><input name="jumlah[]" inputmode="numeric" aria-label="Jumlah"><button type="button" class="adm-kotak" data-ubah="1" aria-label="Tambah">+</button></span>
           <strong class="keranjang__sub"></strong></li></template>
 
+        ${(() => { const jasa = db.prepare('SELECT * FROM layanan WHERE harga IS NOT NULL ORDER BY urutan, id').all(); return jasa.length ? `<details class="kasir__jasa"${jasa.some(j => angka([].concat(isian.layanan_jumlah || [])[jasa.indexOf(j)])) ? ' open' : ''}><summary>Tambah Jasa Layanan</summary><ul class="daftar-jasa">${jasa.map((j, i) => `<li>
+          <input type="hidden" name="layanan_id[]" value="${j.id}"><span><b>${esc(j.nama)}</b><small>${j.harga ? rupiah(j.harga) : 'Gratis'}</small></span>
+          <label class="medan"><span class="sr">Jumlah ${esc(j.nama)}</span><input name="layanan_jumlah[]" inputmode="numeric" maxlength="3" value="${esc([].concat(isian.layanan_jumlah || [])[i] || '')}" placeholder="0" data-harga-jasa="${j.harga}"></label></li>`).join('')}</ul></details>` : ''; })()}
         <fieldset class="resep" id="isian-resep" hidden>
           <legend>Data Resep (Wajib untuk Obat Keras/prekursor)</legend>
           <label class="medan"><span>Nama Dokter</span><input name="dokter" maxlength="80" value="${esc(isian.dokter || '')}"></label>
@@ -66,6 +69,7 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
           <label class="medan"><span>Cara Bayar</span><select name="cara" id="cara">${Object.entries(LABEL_BAYAR).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
           <label class="medan" id="medan-dibayar"><span>Uang Diterima (Rp)</span><input name="dibayar" inputmode="numeric" id="dibayar"></label>
           <label class="medan"><span>Nama Customer</span><input name="pelanggan" required maxlength="80" list="daftar-pelanggan"></label>
+          <label class="medan"><span>Nomor WhatsApp Customer Terdaftar (Opsional)</span><input name="member_wa" type="tel" maxlength="24" inputmode="tel"></label>
           <datalist id="daftar-pelanggan">${db.prepare('SELECT nama FROM pelanggan WHERE aktif = 1 ORDER BY nama').all().map(c => `<option value="${esc(c.nama)}">`).join('')}</datalist>
         </div>
         <dl class="ringkas-total ringkas-total--kasir"><dt>Total</dt><dd id="total">Rp0</dd><dt>Kembalian</dt><dd id="kembali">Rp0</dd></dl>
@@ -84,12 +88,19 @@ function simpan(req, res, sesi) {
     const ids = [].concat(k.produk_id || []), jml = [].concat(k.jumlah || []);
     const minta = new Map();
     ids.forEach((id, i) => { const pid = Number(id), n = angka(jml[i]); if (pid && n > 0) minta.set(pid, (minta.get(pid) || 0) + n); });
-    if (!minta.size) throw new Error('Keranjang masih kosong.');
+    const jasaIds = [].concat(k.layanan_id || []), jasaJml = [].concat(k.layanan_jumlah || []);
+    const jasa = [];
+    jasaIds.forEach((lid, i) => { const n = angka(jasaJml[i]); if (!n) return;
+      const l = db.prepare('SELECT * FROM layanan WHERE id = ? AND harga IS NOT NULL').get(Number(lid));
+      if (!l) throw new Error('Layanan tidak ditemukan atau belum diberi harga.');
+      if (n > 99) throw new Error('Jumlah layanan terlalu besar.');
+      jasa.push({ id: l.id, nama: l.nama, jumlah: n, harga: l.harga }); });
+    if (!minta.size && !jasa.length) throw new Error('Keranjang masih kosong.');
     const cara = LABEL_BAYAR[k.cara] ? k.cara : null;
     if (!cara) throw new Error('Pilih cara bayar.');
     const tanggal = hariIni();
 
-    const id = transaksi(() => catatPenjualan({ minta, cara, tanggal, k, berkas, sesi, simpanResep: berkasFoto => (foto = simpanFoto(berkasFoto)) }));
+    const id = transaksi(() => catatPenjualan({ minta, cara, tanggal, k, berkas, sesi, jasa, simpanResep: berkasFoto => (foto = simpanFoto(berkasFoto)) }));
     res.alih(`/admin/penjualan/${id}`);
   } catch (e) {
     hapusFoto(foto);
@@ -98,7 +109,7 @@ function simpan(req, res, sesi) {
 }
 
 // Dipanggil di dalam transaksi agar stok, jurnal, dan status pesanan konsisten.
-function catatPenjualan({ minta, cara, tanggal, k, berkas, sesi, simpanResep, pesanan }) {
+function catatPenjualan({ minta, cara, tanggal, k, berkas, sesi, simpanResep, pesanan, jasa = [] }) {
   const baris = []; let subtotal = 0, hpp = 0, perluResep = false;
   const ambilBatch = db.prepare(`SELECT * FROM batch WHERE produk_id = ? AND jumlah > 0 AND (kedaluwarsa IS NULL OR kedaluwarsa >= ?)
                                  ORDER BY kedaluwarsa IS NULL, kedaluwarsa, id`);
@@ -123,6 +134,8 @@ function catatPenjualan({ minta, cara, tanggal, k, berkas, sesi, simpanResep, pe
     subtotal += n * (pesanan?.harga ?? p.harga_jual);
   }
   hpp = baris.reduce((s, b) => s + b.jumlah * b.hpp_satuan, 0);
+  const subJasa = jasa.reduce((jumlah, item) => jumlah + item.jumlah * item.harga, 0);
+  subtotal += subJasa;
   const diskon = angka(k.diskon);
   if (diskon > subtotal) throw new Error('Diskon tidak boleh melebihi subtotal.');
   const total = subtotal - diskon;
@@ -144,6 +157,16 @@ function catatPenjualan({ minta, cara, tanggal, k, berkas, sesi, simpanResep, pe
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(nomor, tanggal, jamWib(), subtotal, diskon, total, hpp, cara, dibayar, pelanggan, sesi.pengguna.id);
   const jid = Number(r.lastInsertRowid);
+  const waMember = String(k.member_wa || '').trim();
+  if (!pesanan && waMember) {
+    const nomorWa = require('./member').nomorWhatsApp(waMember);
+    const m = nomorWa ? db.prepare('SELECT id FROM member WHERE whatsapp = ?').get(nomorWa) : null;
+    if (!m) throw new Error('Nomor WhatsApp Customer tidak terdaftar sebagai member.');
+    db.prepare('UPDATE penjualan SET member_id = ? WHERE id = ?').run(m.id, jid);
+    db.prepare('INSERT INTO penjualan_member (penjualan_id, member_id) VALUES (?, ?)').run(jid, m.id);
+  }
+  const insJasa = db.prepare('INSERT INTO penjualan_jasa (penjualan_id, layanan_id, nama, jumlah, harga) VALUES (?, ?, ?, ?, ?)');
+  for (const j of jasa) insJasa.run(jid, j.id, j.nama, j.jumlah, j.harga);
   const kurangi = db.prepare('UPDATE batch SET jumlah = jumlah - ? WHERE id = ? AND jumlah >= ?');
   const ins = db.prepare('INSERT INTO penjualan_baris (penjualan_id, produk_id, batch_id, jumlah, harga, hpp_satuan, konsinyasi) VALUES (?, ?, ?, ?, ?, ?, ?)');
   for (const b of baris) {
@@ -157,11 +180,11 @@ function catatPenjualan({ minta, cara, tanggal, k, berkas, sesi, simpanResep, pe
   // Barang sendiri: HPP mengurangi persediaan. Barang titipan: "HPP" = kewajiban ke agen (utang konsinyasi).
   const hppSendiri = baris.filter(b => !b.konsinyasi).reduce((s, b) => s + b.jumlah * b.hpp_satuan, 0);
   const hppTitip = hpp - hppSendiri;
-  const jb = [{ akun: AKUN_BAYAR[cara], debit: total }, { akun: '4-101', kredit: subtotal }];
+  const jb = [{ akun: AKUN_BAYAR[cara], debit: total }, { akun: '4-101', kredit: subtotal - subJasa }, { akun: '4-104', kredit: subJasa }];
   if (diskon) jb.push({ akun: '4-103', debit: diskon });
   if (hppSendiri) jb.push({ akun: '5-101', debit: hppSendiri }, { akun: '1-104', kredit: hppSendiri });
   if (hppTitip) jb.push({ akun: '5-101', debit: hppTitip }, { akun: '2-102', kredit: hppTitip });
-  const jurnalId = total || hpp ? catatJurnal({ tanggal, keterangan: `Penjualan ${nomor}`, sumber: 'penjualan', sumberId: jid, oleh: sesi.pengguna.id, baris: jb.filter(x => x.debit || x.kredit) }) : null;
+  const jurnalId = subtotal || hpp ? catatJurnal({ tanggal, keterangan: `Penjualan ${nomor}`, sumber: 'penjualan', sumberId: jid, oleh: sesi.pengguna.id, baris: jb.filter(x => x.debit || x.kredit) }) : null;
   db.prepare('UPDATE penjualan SET jurnal_id = ? WHERE id = ?').run(jurnalId, jid);
   const tetap = db.prepare('SELECT alamat FROM pelanggan WHERE nama = ? AND aktif = 1').get(String(k.pelanggan || '').trim());
   if (tetap?.alamat) db.prepare('UPDATE penjualan SET pelanggan_alamat = ? WHERE id = ?').run(tetap.alamat, jid);
@@ -176,6 +199,7 @@ function ambil(id) {
   p.baris = db.prepare(`SELECT p.nama, p.satuan, SUM(pb.jumlah) jumlah, pb.harga, GROUP_CONCAT(COALESCE(b.no_batch,'-'), ', ') batch
                         FROM penjualan_baris pb JOIN produk p ON p.id = pb.produk_id JOIN batch b ON b.id = pb.batch_id
                         WHERE pb.penjualan_id = ? GROUP BY pb.produk_id, pb.harga ORDER BY MIN(pb.id)`).all(id);
+  p.baris.push(...db.prepare("SELECT nama, 'kali' satuan, jumlah, harga, '-' batch FROM penjualan_jasa WHERE penjualan_id = ? ORDER BY id").all(id));
   p.resep = db.prepare('SELECT * FROM resep WHERE penjualan_id = ?').get(id);
   return p;
 }
@@ -216,6 +240,9 @@ function rincian(req, res, sesi, id) {
         <a class="tombol tombol--primer" href="/admin/penjualan/${p.id}/nota">Nota</a>
         <a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}/invoice">Invoice</a>
         <a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}/kuitansi">Kuitansi</a>
+        <a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}/etiket">Etiket Obat</a>
+        ${p.resep ? `<a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}/salinan-resep">Salinan Resep</a>` : ''}
+        <a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}/surat-jalan">Surat Jalan</a>
       </div>
       <ul class="daftar-batch">${p.baris.map(b => `<li><b>${esc(b.nama)}</b><span>${b.jumlah} ${esc(b.satuan)} × ${rupiah(b.harga)}</span><span>Batch ${esc(b.batch)}</span><strong>${rupiah(b.jumlah * b.harga)}</strong></li>`).join('')}</ul>
       ${p.diskon ? `<p class="petunjuk">Diskon ${rupiah(p.diskon)}</p>` : ''}
@@ -356,7 +383,7 @@ function riwayat(req, res, sesi) {
   const isi = `
     <div class="adm-judul"><h1>Riwayat Penjualan</h1><a class="tombol tombol--primer" href="/admin/penjualan">${ikon('plus')}Transaksi Baru</a></div>
     <form class="adm-panel saringan saringan--tanggal" method="get"><label class="medan"><span>Tanggal</span><input type="date" name="tanggal" value="${tanggal}" max="${hariIni()}"></label><button class="tombol tombol--sekunder" type="submit">Tampilkan</button></form>
-    <nav class="tab" aria-label="Penjualan"><a href="/admin/penjualan/riwayat" aria-current="page">Transaksi</a><a href="/admin/penjualan/resep">Buku Resep</a></nav>
+    <nav class="tab" aria-label="Penjualan"><a href="/admin/penjualan/riwayat" aria-current="page">Transaksi</a><a href="/admin/penjualan/resep">Buku Resep</a><a href="/admin/penjualan/kepatuhan">Prekursor, OOT, dan Obat Keras</a><a href="/admin/invoice">Invoice Manual</a></nav>
     <div class="stat3">
       <section class="adm-panel adm-stat"><span>Omzet ${tgl(tanggal)}</span><b>${rupiah(jumlah())}</b><small>${sah.length} transaksi</small></section>
       <section class="adm-panel adm-stat"><span>Tunai</span><b>${rupiah(jumlah('tunai'))}</b></section>
@@ -377,7 +404,7 @@ function bukuResep(req, res, sesi) {
     FROM resep r JOIN penjualan p ON p.id = r.penjualan_id ORDER BY p.tanggal DESC, p.id DESC LIMIT 300`).all();
   const isi = `
     <div class="adm-judul"><h1>Buku Resep</h1><a class="tombol tombol--sekunder" href="/admin/penjualan/resep.csv">Ekspor Excel</a></div>
-    <nav class="tab" aria-label="Penjualan"><a href="/admin/penjualan/riwayat">Transaksi</a><a href="/admin/penjualan/resep" aria-current="page">Buku Resep</a></nav>
+    <nav class="tab" aria-label="Penjualan"><a href="/admin/penjualan/riwayat">Transaksi</a><a href="/admin/penjualan/resep" aria-current="page">Buku Resep</a><a href="/admin/penjualan/kepatuhan">Prekursor, OOT, dan Obat Keras</a><a href="/admin/invoice">Invoice Manual</a></nav>
     <section class="adm-panel">${baris.length ? `<ul class="daftar-produk">${baris.map(r => `
       <li class="produk produk--tanpa-foto"><span class="produk__teks"><a class="tautan-judul" href="/admin/penjualan/${r.pid}"><b>${esc(r.pasien)}</b></a>
         <small>dr. ${esc(r.dokter)} · resep ${tgl(r.tanggal_resep)} · ditebus ${tgl(r.tanggal)} · ${esc(r.nomor)}</small><small>${esc(r.obat || '')}</small>
@@ -445,5 +472,5 @@ function simpanTutup(req, res, sesi) {
   } catch (e) { tutup(req, res, sesi, e.message); }
 }
 
-module.exports = { catatPenjualan, simpanPihak, kasir, simpan, rincian, dokumen, batal, riwayat, bukuResep, resepCsv, tutup, simpanTutup, terbilang };
+module.exports = { ambil, catatPenjualan, simpanPihak, kasir, simpan, rincian, dokumen, batal, riwayat, bukuResep, resepCsv, tutup, simpanTutup, terbilang };
 

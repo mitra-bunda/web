@@ -292,4 +292,4 @@ function dokLaporan(req, res, sesi, id) {
   void omzet;
 }
 
-module.exports = { daftar, formTerima, simpanTerima, agenRinci, setor, retur, dokTerima, dokSetoran, dokLaporan, ringkasAgen };
+module.exports = { daftar, formTerima, simpanTerima, agenRinci, setor, retur, dokTerima, dokSetoran, dokLaporan, ringkasAgen, statusSetor };

@@ -88,3 +88,12 @@
   --bayangan-2: 0 8px 32px rgba(0, 0, 0, .45);
   color-scheme: dark;
 }
+
+/* tombol ke atas (dipakai di semua halaman) */
+.ke-atas{position:fixed;z-index:45;right:max(16px,env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;border:0;background:var(--mb-navy);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 26px rgba(11,61,145,.35);opacity:0;transform:translateY(16px) scale(.8);pointer-events:none;transition:opacity .3s ease,transform .45s cubic-bezier(.34,1.56,.64,1)}
+.ke-atas.tampil{opacity:1;transform:none;pointer-events:auto;animation:ke-atas-denyut 2.4s ease-in-out infinite}
+.ke-atas svg{width:24px;height:24px}
+.ke-atas:active{transform:scale(.9)}
+@keyframes ke-atas-denyut{0%,100%{box-shadow:0 10px 26px rgba(11,61,145,.35),0 0 0 0 rgba(13,110,253,.35)}50%{box-shadow:0 10px 26px rgba(11,61,145,.35),0 0 0 12px rgba(13,110,253,0)}}
+@media (min-width:1024px){.ke-atas{bottom:calc(40px + env(safe-area-inset-bottom))}}
+@media print{.ke-atas{display:none}}

@@ -93,8 +93,12 @@ function kirimStatis(res, akar, p) {
   return true;
 }
 
+// Versi aset: berubah setiap deploy sehingga CSS/JS lama di cache peramban tidak terpakai.
+const VERSI_ASET = String(process.env.RAILWAY_GIT_COMMIT_SHA || process.env.RAILWAY_DEPLOYMENT_ID || Date.now().toString(36)).slice(0, 12);
+const berversi = (html) => html.replace(/(\/aset\/(?:css|js)\/[\w.-]+\.(?:css|js))(["'])/g, `$1?v=${VERSI_ASET}$2`);
+
 function bantu(req, res) {
-  res.html = (isi, status = 200) => { res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...HEADER_AMAN }); res.end(isi.replace(/[—]|&mdash;|&#(?:8212|x2014);/gi, '-')); };
+  res.html = (isi, status = 200) => { res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...HEADER_AMAN }); res.end(berversi(isi.replace(/[—]|&mdash;|&#(?:8212|x2014);/gi, '-'))); };
   res.alih = (ke, kuki) => { const h = { Location: ke, ...HEADER_AMAN }; if (kuki) h['Set-Cookie'] = kuki; res.writeHead(303, h); res.end(); };
   res.unduh = (isi, nama, tipe) => { res.writeHead(200, { 'Content-Type': tipe, 'Content-Disposition': `attachment; filename="${nama}"`, 'Cache-Control': 'no-store', ...HEADER_AMAN }); res.end(isi); };
   res.json = (o, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...HEADER_AMAN }); res.end(JSON.stringify(o)); };
@@ -102,4 +106,4 @@ function bantu(req, res) {
 
 const samaAman = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
-module.exports = { bacaCookie, bacaBody, uraiMultipart, uraiForm, buatRouter, kirimStatis, bantu, samaAman, HEADER_AMAN };
+module.exports = { berversi, VERSI_ASET, bacaCookie, bacaBody, uraiMultipart, uraiForm, buatRouter, kirimStatis, bantu, samaAman, HEADER_AMAN };

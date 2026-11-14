@@ -13,7 +13,7 @@
     var r=tTema.getBoundingClientRect();
     akar.style.setProperty('--ux',(r.left+r.width/2)+'px');
     akar.style.setProperty('--uy',(r.top+r.height/2)+'px');
-    var hemat=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var hemat=false;
     if(document.startViewTransition&&!hemat)document.startViewTransition(ganti);else ganti();
   });}
 
@@ -55,28 +55,37 @@
   var bR=document.getElementById('ciutkan'),adm=document.querySelector('.adm');
   if(bR&&adm)bR.addEventListener('click',function(){var r=adm.classList.toggle('ringkas');bR.setAttribute('aria-label',r?'Lebarkan menu':'Ringkas menu');bR.setAttribute('aria-expanded',String(!r));});
 
-  /* dialog konfirmasi untuk semua formulir bertanda data-konfirmasi */
   var dlg=document.getElementById('dialog-konfirmasi');
-  var menunggu=null;
-  if(dlg)dlg.addEventListener('close',function(){
-    var pilihan=menunggu;menunggu=null;
-    if(!pilihan||dlg.returnValue!=='ya')return;
-    var f=pilihan.form;
-    f.dataset.lolos='1';
-    if(f.requestSubmit)f.requestSubmit(pilihan.submitter || undefined);else f.submit();
+  /* Admin meninjau tindakan sebelum mengirim formulir perubahan. */
+  var disetujui=null, menunggu=null;
+  document.addEventListener('submit',function(e){
+    var f=e.target;
+    if(!(f instanceof HTMLFormElement)||f.method!=='post'||e.defaultPrevented)return;
+    if(disetujui===f)return;
+    var submitter=e.submitter;
+    var aksi=submitter&&(submitter.getAttribute('aria-label')||submitter.textContent.trim())||'Simpan Perubahan';
+    var keluar=f.dataset.konfirmasi==='keluar';
+    var pesan=keluar?'Sesi di perangkat ini akan berakhir.':f.dataset.konfirmasi||'Periksa isian, lalu konfirmasi untuk menerapkan perubahan.';
+    function kirim(){
+      disetujui=f;
+      try{f.requestSubmit(submitter||undefined);}finally{disetujui=null;}
+    }
+    if(!dlg||typeof dlg.showModal!=='function'){
+      if(window.confirm(aksi+'? '+pesan))kirim();
+      return;
+    }
+    if(menunggu)return;
+    menunggu=f;
+    document.getElementById('judul-konfirmasi').textContent=aksi+'?';
+    document.getElementById('teks-konfirmasi').textContent=pesan;
+    document.getElementById('ya-konfirmasi').textContent=keluar?'Logout':'Ya, Lanjutkan';
+    dlg.returnValue='';
+    dlg.showModal();
+    dlg.addEventListener('close',function(){
+      menunggu=null;
+      if(dlg.returnValue==='ya')kirim();
+    },{once:true});
   });
-  document.querySelectorAll('form[data-konfirmasi]').forEach(function(f){f.addEventListener('submit',function(e){
-    if(f.dataset.lolos==='1'||!dlg||!dlg.showModal)return;
-    e.preventDefault();
-    if(dlg.open)return;
-    menunggu={form:f,submitter:e.submitter};
-    var t=f.dataset.konfirmasi;
-    document.getElementById('teks-konfirmasi').textContent=t==='keluar'?'Sesi Anda akan diakhiri di perangkat ini.':t;
-    document.getElementById('judul-konfirmasi').textContent=t==='keluar'?'Logout dari Panel Admin?':'Konfirmasi';
-    document.getElementById('ya-konfirmasi').textContent=t==='keluar'?'Logout':'Lanjutkan';
-    dlg.returnValue='';dlg.showModal();
-
-  });});
 
   /* Filter yang dapat dilipat tanpa mengubah parameter atau submit backend. */
   document.querySelectorAll('[data-filter-target]').forEach(function(tombol){

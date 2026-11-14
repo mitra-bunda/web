@@ -158,7 +158,7 @@ test('seluruh laporan dapat dicetak dan diekspor, dengan akses admin dan filter 
   assert.equal(css.status, 200);
   assert.match(css.headers.get('content-type'), /text\/css/);
   const gerak = await css.text();
-  assert.match(gerak, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(gerak, /prefers-reduced-motion/); // animasi selalu aktif (keputusan pemilik)
   assert.match(gerak, /dialog-keuangan 200ms/);
   assert.match(gerak, /tirai-keuangan 200ms/);
   assert.equal((await ambil(AKUNTANSI + '/buku-besar?akun=tidak-ada')).status, 400);

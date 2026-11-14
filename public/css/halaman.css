@@ -174,3 +174,8 @@ a.adm-kotak{text-decoration:none}
 @media (min-width:640px){.saringan--periode{grid-template-columns:minmax(0,200px) minmax(0,200px) auto;align-items:end}.saringan--periode button{grid-column:auto}}
 .retur-mini{display:flex;gap:6px;align-items:center;margin-left:auto}
 .retur-mini input{width:72px;min-height:var(--sentuh-min);text-align:center;border:1px solid var(--adm-garis);border-radius:12px;background:var(--adm-panel);color:var(--adm-teks);font:inherit}
+.harga-otomatis{border:1px solid var(--adm-garis);border-radius:16px;padding:14px;margin:0;min-width:0;background:var(--adm-panel-2)}
+.harga-otomatis legend{font-weight:700;padding:0 6px;color:var(--adm-teks)}
+.harga-otomatis .medan input{background:var(--adm-panel)}
+.harga-otomatis input[readonly]{background:var(--mb-biru-muda);font-weight:700;color:var(--mb-navy)}
+#h-rincian{grid-column:1/-1;margin:0}

@@ -10,6 +10,7 @@ const { ikon } = require('../views/ikon');
 const DIR_FOTO = process.env.FOTO_DIR || path.join(__dirname, '..', '..', 'data', 'foto');
 fs.mkdirSync(DIR_FOTO, { recursive: true });
 const HARI_ED = 90;
+const harga = require('../harga');
 const GOLONGAN = { bebas: 'Obat bebas', bebas_terbatas: 'Obat bebas terbatas', keras: 'Obat keras (wajib resep)', prekursor: 'Prekursor/OOT (wajib resep)', non_obat: 'Bukan obat' };
 const WAJIB_RESEP = new Set(['keras', 'prekursor']);
 const BENTUK = { tablet: 'Tablet / strip', kapsul: 'Kapsul / botol tablet', sirup: 'Sirup', cair: 'Cairan / antiseptik', tetes: 'Tetes', salep: 'Salep / krim / gel', sachet: 'Sachet', minyak: 'Minyak / roll on', botol: 'Botol / tube lain', plester: 'Plester / koyo', alat: 'Alat kesehatan' };
@@ -53,7 +54,7 @@ function status(p) {
     if (sisa < 0) tanda.push(['habis', 'Ada Batch Kedaluwarsa']);
     else if (sisa <= HARI_ED) tanda.push(['ed', `ED ${sisa} Hari Lagi`]);
   }
-  if (WAJIB_RESEP.has(p.golongan)) tanda.push(['keras', 'Wajib Resep']);
+  if (WAJIB_RESEP.has(p.golongan)) tanda.push(['keras', p.oot ? 'OOT, Wajib Resep' : 'Wajib Resep']);
   if (p.konsinyasi) tanda.push(['titip', 'Titipan']);
   return tanda;
 }
@@ -90,7 +91,7 @@ function daftar(req, res, sesi) {
         <small>${esc(p.kategori || 'Tanpa kategori')}${p.kode ? ' · ' + esc(p.kode) : ''}</small>
         <span class="produk__tanda">${status(p).map(([k, t]) => `<span class="tanda tanda--${k}">${esc(t)}</span>`).join('')}${p.tampil && bolehTampil(p) ? '<span class="tanda tanda--lunas">Tampil di Situs</span>' : ''}</span>
       </span>
-      <span class="produk__angka"><strong>${rupiah(p.harga_jual)}</strong><small>Stok ${p.stok} ${esc(p.satuan)}</small></span>
+      <span class="produk__angka"><strong>${rupiah(p.harga_jual)}</strong><small>Margin ${String(harga.marginNyata(p.harga_beli, p.harga_jual)).replace('.', ',')}% · Stok ${p.stok} ${esc(p.satuan)}</small></span>
  <span class="produk__aksi">
         ${bolehTampil(p) ? `<form method="post" action="/admin/produk/${p.id}/tampil"><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="filter" value="${esc(filter.toString())}"><button class="tombol tombol--sekunder tombol--kecil" type="submit" aria-pressed="${p.tampil ? 'true' : 'false'}">${p.tampil ? 'Sembunyikan' : 'Tampilkan'}</button></form>` : ''}
         <a class="adm-kotak" href="/admin/produk/${p.id}" aria-label="Ubah ${esc(p.nama)}">${ikon('edit')}</a>
@@ -105,6 +106,7 @@ function daftar(req, res, sesi) {
     <div class="adm-judul">
       <h1 id="awal-produk" tabindex="-1">Produk <span>${baris.length}</span></h1>
       <div class="baris-aksi">
+        <a class="tombol tombol--sekunder" href="/admin/produk/dead-stock">Dead Stock</a>
         <a class="tombol tombol--sekunder" href="/admin/produk/ekspor.csv">Ekspor Excel</a>
         <form method="post" action="/admin/produk/impor-katalog" data-konfirmasi="Tambahkan katalog produk umum apotek (±330 produk) dengan perkiraan harga pasar? Produk yang namanya sudah ada dilewati. Stok awal 0 dan semua produk disembunyikan dari situs; periksa harga, lalu tampilkan satu per satu."><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><button class="tombol tombol--sekunder" type="submit">Impor Katalog Umum</button></form>
         <a class="tombol tombol--primer" href="/admin/produk/baru">${ikon('plus')}Tambah Produk</a>
@@ -127,9 +129,8 @@ function daftar(req, res, sesi) {
       <div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${q || kat || saring || visibilitas ? 'Produk tidak ditemukan' : 'Belum ada produk'}</h3>
       <p>${q || kat || saring || visibilitas ? 'Ubah kata kunci atau saringan.' : 'Tambahkan produk pertama beserta foto, harga, dan stok awalnya.'}</p>
       <a class="tombol tombol--primer" href="/admin/produk/baru">Tambah Produk</a></div>`}
-    </section>
-    <button class="fab produk-ke-atas" type="button" aria-label="Kembali ke Atas" title="Kembali ke Atas" hidden>${ikon('down')}</button>`;
-  res.html(halaman({ judul: 'Produk', kini: '/admin/produk', sesi, isi, kepala: '<link rel="stylesheet" href="/aset/css/produk-ke-atas.css"><script src="/aset/js/produk-ke-atas.js" defer></script>' }));
+    </section>`;
+  res.html(halaman({ judul: 'Produk', kini: '/admin/produk', sesi, isi }));
 }
 
 function formulir(res, sesi, p, galat) {
@@ -155,8 +156,18 @@ function formulir(res, sesi, p, galat) {
         <label class="medan"><span>Bentuk (untuk Gambar Bawaan)</span><select name="bentuk">${Object.entries(BENTUK).map(([k, t]) => `<option value="${k}"${(p.bentuk || 'tablet') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="medan"><span>Satuan</span><input name="satuan" maxlength="20" value="${v('satuan') || 'pcs'}"></label>
         <label class="medan"><span>Stok Minimum</span><input name="stok_minimum" inputmode="numeric" value="${v('stok_minimum') || 0}"></label>
-        <label class="medan"><span>Harga Beli (Rp)</span><input name="harga_beli" inputmode="numeric" required value="${v('harga_beli')}"></label>
-        <label class="medan"><span>Harga Jual (Rp)</span><input name="harga_jual" inputmode="numeric" required value="${v('harga_jual')}"></label>
+        <fieldset class="medan--lebar harga-otomatis" id="harga-otomatis" data-ppn="${harga.tarifPpn()}" data-bulat="${harga.pembulatan()}" data-margin-default="${harga.marginDefault()}">
+          <legend>Harga dan Margin</legend>
+          <div class="formulir__grid">
+            <label class="medan"><span>Harga Beli dari PBF (Rp)</span><input name="harga_beli" inputmode="numeric" required value="${v('harga_beli')}" id="h-beli"></label>
+            <label class="medan medan--centang"><input type="checkbox" name="tambah_ppn" value="1" id="h-ppn"${baru ? ' checked' : ''}><span>Belum Termasuk PPN ${harga.tarifPpn()}%</span></label>
+            <label class="medan"><span>Margin (%)</span><input name="margin" inputmode="decimal" value="${esc(p.margin ?? harga.marginDefault())}" id="h-margin"></label>
+            <label class="medan medan--centang"><input type="checkbox" name="harga_otomatis" value="1" id="h-otomatis"${baru || Number(p.harga_otomatis) ? ' checked' : ''}><span>Hitung Harga Jual Otomatis</span></label>
+            <label class="medan"><span>Harga Jual (Rp)</span><input name="harga_jual" inputmode="numeric" required value="${v('harga_jual')}" id="h-jual"></label>
+            <p class="medan petunjuk" id="h-rincian" aria-live="polite"></p>
+          </div>
+        </fieldset>
+        <label class="medan medan--centang"><input type="checkbox" name="oot" value="1"${p.oot ? ' checked' : ''}><span>Obat-Obat Tertentu (OOT), hanya untuk Obat Keras</span></label>
         <label class="medan medan--centang"><input type="checkbox" name="konsinyasi" value="1"${p.konsinyasi ? ' checked' : ''}><span>Barang Titipan Agent (Konsinyasi)</span></label>
         <label class="medan medan--centang"><input type="checkbox" name="tampil" value="1"${p.tampil === undefined || Number(p.tampil) ? ' checked' : ''}><span>Tampilkan di Situs (obat keras/prekursor tidak pernah ditampilkan)</span></label>
       </div>
@@ -172,7 +183,7 @@ function formulir(res, sesi, p, galat) {
       ${batch.length ? `<ul class="daftar-batch">${batch.map(b => `<li><b>${esc(b.no_batch || 'Tanpa no. batch')}</b><span>ED ${tgl(b.kedaluwarsa)}</span><span>${b.jumlah} ${v('satuan')}</span></li>`).join('')}</ul>` : '<p class="petunjuk">Belum ada stok. Stok bertambah lewat menu Pembelian atau Konsinyasi.</p>'}</div>`}
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/produk">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Produk</button></div>
     </form>`;
-  res.html(halaman({ judul: baru ? 'Tambah produk' : 'Ubah produk', kini: '/admin/produk', sesi, isi }), galat ? 422 : 200);
+  res.html(halaman({ judul: baru ? 'Tambah Produk' : 'Ubah Produk', kini: '/admin/produk', sesi, isi, kepala: '<script src="/aset/js/harga.js" defer></script>' }), galat ? 422 : 200);
 }
 
 function bacaIsian(k) {
@@ -184,12 +195,18 @@ function bacaIsian(k) {
     stok_minimum: angka(k.stok_minimum),
     harga_beli: angka(k.harga_beli),
     harga_jual: angka(k.harga_jual),
+    margin: k.margin === undefined || String(k.margin).trim() === '' ? null : Math.max(0, Math.min(500, Number(String(k.margin).replace(',', '.')) || 0)),
+    harga_otomatis: k.harga_otomatis === '1' ? 1 : 0,
     konsinyasi: k.konsinyasi === '1' ? 1 : 0,
     golongan: GOLONGAN[k.golongan] ? k.golongan : 'bebas',
+    oot: k.oot === '1' && k.golongan === 'keras' ? 1 : 0,
     bentuk: BENTUK[k.bentuk] ? k.bentuk : 'tablet',
     tampil: k.tampil === '1' ? 1 : 0,
   };
   if (!d.nama) throw new Error('Nama produk wajib diisi.');
+  // harga beli disimpan sebagai harga pokok (sudah termasuk PPN masukan), lalu harga jual dihitung di server
+  if (k.tambah_ppn === '1') d.harga_beli = harga.denganPpn(d.harga_beli);
+  if (d.harga_otomatis) d.harga_jual = harga.hargaJual(d.harga_beli, d.margin);
   if (d.harga_jual < d.harga_beli) throw new Error('Harga jual tidak boleh lebih rendah dari harga beli.');
   return d;
 }
@@ -203,9 +220,10 @@ function simpanBaru(req, res, sesi) {
     const stok = angka(kolom.stok_awal);
     const ed = /^\d{4}-\d{2}-\d{2}$/.test(kolom.kedaluwarsa || '') ? kolom.kedaluwarsa : null;
     const id = transaksi(() => {
-      const r = db.prepare(`INSERT INTO produk (kode, nama, kategori_id, satuan, harga_beli, harga_jual, stok_minimum, foto, konsinyasi, golongan, bentuk, tampil)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(d.kode, d.nama, d.kategori_id, d.satuan, d.harga_beli, d.harga_jual, d.stok_minimum, foto, d.konsinyasi, d.golongan, d.bentuk, d.tampil);
+      const r = db.prepare(`INSERT INTO produk (kode, nama, kategori_id, satuan, harga_beli, harga_jual, stok_minimum, foto, konsinyasi, golongan, bentuk, tampil, margin, harga_otomatis)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(d.kode, d.nama, d.kategori_id, d.satuan, d.harga_beli, d.harga_jual, d.stok_minimum, foto, d.konsinyasi, d.golongan, d.bentuk, d.tampil, d.margin, d.harga_otomatis);
       const pid = Number(r.lastInsertRowid);
+      db.prepare('UPDATE produk SET oot = ? WHERE id = ?').run(d.oot, pid);
       if (stok > 0) {
         db.prepare("INSERT INTO batch (produk_id, no_batch, kedaluwarsa, jumlah, harga_beli, sumber) VALUES (?, ?, ?, ?, ?, 'awal')")
           .run(pid, String(kolom.no_batch || '').trim() || null, ed, stok, d.harga_beli);
@@ -234,8 +252,9 @@ function ubah(req, res, sesi, id) {
   let foto = null;
   try {
     foto = simpanFoto(berkas.foto);
-    db.prepare(`UPDATE produk SET kode=?, nama=?, kategori_id=?, satuan=?, harga_beli=?, harga_jual=?, stok_minimum=?, konsinyasi=?, golongan=?, bentuk=?, tampil=?, foto=COALESCE(?, foto) WHERE id=?`)
-      .run(d.kode, d.nama, d.kategori_id, d.satuan, d.harga_beli, d.harga_jual, d.stok_minimum, d.konsinyasi, d.golongan, d.bentuk, d.tampil, foto, id);
+    db.prepare(`UPDATE produk SET kode=?, nama=?, kategori_id=?, satuan=?, harga_beli=?, harga_jual=?, stok_minimum=?, konsinyasi=?, golongan=?, bentuk=?, tampil=?, margin=?, harga_otomatis=?, foto=COALESCE(?, foto) WHERE id=?`)
+      .run(d.kode, d.nama, d.kategori_id, d.satuan, d.harga_beli, d.harga_jual, d.stok_minimum, d.konsinyasi, d.golongan, d.bentuk, d.tampil, d.margin, d.harga_otomatis, foto, id);
+    db.prepare('UPDATE produk SET oot = ? WHERE id = ?').run(d.oot, id);
     if (foto) hapusFoto(lama.foto);
     log(sesi.pengguna.id, 'produk.ubah', { id });
     res.alih(`/admin/produk?pesan=${encodeURIComponent(`Perubahan ${d.nama} tersimpan.`)}`);

@@ -347,6 +347,118 @@ CREATE TABLE IF NOT EXISTS pengembalian_pesanan (
   tanggal TEXT NOT NULL
 );
 
+-- Invoice manual (jasa/biaya non-stok)
+CREATE TABLE IF NOT EXISTS invoice_manual (
+  id INTEGER PRIMARY KEY,
+  nomor TEXT NOT NULL UNIQUE,
+  tanggal TEXT NOT NULL,
+  jatuh_tempo TEXT,
+  pihak TEXT NOT NULL,
+  alamat TEXT,
+  total INTEGER NOT NULL CHECK (total > 0),
+  terbayar INTEGER NOT NULL DEFAULT 0,
+  catatan TEXT,
+  batal INTEGER NOT NULL DEFAULT 0,
+  alasan_batal TEXT,
+  jurnal_id INTEGER,
+  dibuat_oleh INTEGER,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS invoice_manual_baris (
+  id INTEGER PRIMARY KEY,
+  invoice_id INTEGER NOT NULL REFERENCES invoice_manual(id),
+  keterangan TEXT NOT NULL,
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  harga INTEGER NOT NULL CHECK (harga > 0)
+);
+CREATE TABLE IF NOT EXISTS invoice_manual_bayar (
+  id INTEGER PRIMARY KEY,
+  invoice_id INTEGER NOT NULL REFERENCES invoice_manual(id),
+  tanggal TEXT NOT NULL,
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  cara TEXT NOT NULL CHECK (cara IN ('tunai','transfer','qris'))
+);
+
+-- Stok opname dan pemusnahan (Claude)
+CREATE TABLE IF NOT EXISTS opname (
+  id INTEGER PRIMARY KEY,
+  nomor TEXT NOT NULL UNIQUE,
+  jenis TEXT NOT NULL CHECK (jenis IN ('opname','musnah')),
+  tanggal TEXT NOT NULL,
+  lokasi TEXT,
+  saksi TEXT,
+  cara TEXT,
+  catatan TEXT,
+  nilai INTEGER NOT NULL DEFAULT 0,
+  jurnal_id INTEGER,
+  dibuat_oleh INTEGER,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS opname_baris (
+  id INTEGER PRIMARY KEY,
+  opname_id INTEGER NOT NULL REFERENCES opname(id),
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  batch_id INTEGER NOT NULL REFERENCES batch(id),
+  sistem INTEGER NOT NULL,
+  fisik INTEGER NOT NULL,
+  selisih INTEGER NOT NULL,
+  harga_beli INTEGER NOT NULL
+);
+
+-- Etiket obat dan surat jalan (Claude)
+CREATE TABLE IF NOT EXISTS etiket (
+  id INTEGER PRIMARY KEY,
+  penjualan_id INTEGER NOT NULL REFERENCES penjualan(id),
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  jenis TEXT NOT NULL CHECK (jenis IN ('dalam','luar')),
+  aturan TEXT NOT NULL,
+  keterangan TEXT,
+  UNIQUE (penjualan_id, produk_id)
+);
+
+-- Retur ke Supplier (Claude)
+CREATE TABLE IF NOT EXISTS retur_pemasok (
+  id INTEGER PRIMARY KEY,
+  nomor TEXT NOT NULL UNIQUE,
+  tanggal TEXT NOT NULL,
+  pembelian_id INTEGER NOT NULL REFERENCES pembelian(id),
+  penyelesaian TEXT NOT NULL CHECK (penyelesaian IN ('potong_utang','tunai','transfer')),
+  alasan TEXT NOT NULL,
+  total INTEGER NOT NULL,
+  jurnal_id INTEGER,
+  dibuat_oleh INTEGER,
+  dibuat TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS retur_pemasok_baris (
+  id INTEGER PRIMARY KEY,
+  retur_id INTEGER NOT NULL REFERENCES retur_pemasok(id),
+  produk_id INTEGER NOT NULL REFERENCES produk(id),
+  batch_id INTEGER NOT NULL REFERENCES batch(id),
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  harga INTEGER NOT NULL
+);
+
+-- Layanan dan harga jasa (Claude)
+CREATE TABLE IF NOT EXISTS layanan (
+  id INTEGER PRIMARY KEY,
+  nama TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  deskripsi TEXT NOT NULL DEFAULT '',
+  harga INTEGER CHECK (harga IS NULL OR harga >= 0),
+  ikon TEXT NOT NULL DEFAULT 'konsultasi',
+  tampil INTEGER NOT NULL DEFAULT 1,
+  urutan INTEGER NOT NULL DEFAULT 0
+);
+
+-- Jasa layanan yang dijual lewat Kasir (Claude)
+CREATE TABLE IF NOT EXISTS penjualan_jasa (
+  id INTEGER PRIMARY KEY,
+  penjualan_id INTEGER NOT NULL REFERENCES penjualan(id),
+  layanan_id INTEGER REFERENCES layanan(id),
+  nama TEXT NOT NULL,
+  jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+  harga INTEGER NOT NULL CHECK (harga >= 0)
+);
+
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
@@ -367,9 +479,14 @@ if (!kolomAda('pesanan_ambil', 'batas_bayar')) {
   });
 }
 
+if (!kolomAda('retur_pemasok', 'kunci_permintaan')) db.exec('ALTER TABLE retur_pemasok ADD COLUMN kunci_permintaan TEXT');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_retur_pemasok_permintaan ON retur_pemasok(pembelian_id, kunci_permintaan)');
+
 if (!kolomAda('penjualan_member', 'alasan_tolak')) db.exec('ALTER TABLE penjualan_member ADD COLUMN alasan_tolak TEXT');
 if (!kolomAda('produk', 'agen_id')) db.exec('ALTER TABLE produk ADD COLUMN agen_id INTEGER REFERENCES agen(id)');
 if (!kolomAda('penjualan', 'pelanggan_alamat')) db.exec('ALTER TABLE penjualan ADD COLUMN pelanggan_alamat TEXT');
+if (!kolomAda('produk', 'margin')) db.exec('ALTER TABLE produk ADD COLUMN margin REAL');
+if (!kolomAda('produk', 'harga_otomatis')) db.exec('ALTER TABLE produk ADD COLUMN harga_otomatis INTEGER NOT NULL DEFAULT 0');
 if (!kolomAda('produk', 'tampil')) db.exec('ALTER TABLE produk ADD COLUMN tampil INTEGER NOT NULL DEFAULT 1');
 if (!kolomAda('produk', 'bentuk')) db.exec("ALTER TABLE produk ADD COLUMN bentuk TEXT NOT NULL DEFAULT 'tablet'");
 if (!kolomAda('produk', 'golongan')) db.exec("ALTER TABLE produk ADD COLUMN golongan TEXT NOT NULL DEFAULT 'bebas'");
@@ -397,6 +514,8 @@ const AKUN_AWAL = [
   ['5-204', 'Beban kedaluwarsa dan rusak', 'beban', 'debit'],
   ['5-205', 'Beban pajak (PPh final)', 'beban', 'debit'],
   ['5-299', 'Beban lain-lain', 'beban', 'debit'],
+  ['5-206', 'Selisih stok opname', 'beban', 'debit'],
+  ['4-104', 'Pendapatan jasa layanan', 'pendapatan', 'kredit'],
 ];
 const tambahAkun = db.prepare('INSERT OR IGNORE INTO akun (kode, nama, jenis, saldo_normal) VALUES (?, ?, ?, ?)');
 for (const a of AKUN_AWAL) tambahAkun.run(...a);
@@ -495,3 +614,21 @@ function jumlahTindakanPesanan(memberId) {
 
 module.exports = { DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan, jumlahTindakanPesanan, db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
 
+
+
+// member_nama_kolom: profil Customer (aditif)
+if (!db.prepare("SELECT 1 FROM pragma_table_info('member') WHERE name = 'nama'").get()) db.exec('ALTER TABLE member ADD COLUMN nama TEXT');
+if (!db.prepare("SELECT 1 FROM pragma_table_info('penjualan') WHERE name = 'member_id'").get()) db.exec('ALTER TABLE penjualan ADD COLUMN member_id INTEGER REFERENCES member(id)');
+
+// Layanan bawaan (harga kosong = belum diatur, 0 = gratis); hanya diisi bila tabel masih kosong.
+if (!db.prepare('SELECT 1 FROM layanan LIMIT 1').get()) {
+  const ins = db.prepare('INSERT INTO layanan (nama, deskripsi, harga, ikon, urutan) VALUES (?, ?, ?, ?, ?)');
+  [['Cek Kolesterol Total', 'Pemeriksaan kadar kolesterol total dengan alat tes cepat, hasil dalam beberapa menit.', null, 'kolesterol'],
+   ['Cek Gula Darah', 'Pemantauan gula darah sewaktu atau puasa untuk membantu mengontrol diabetes.', null, 'glukosa'],
+   ['Cek Asam Urat', 'Pemeriksaan kadar asam urat bagi yang sering nyeri sendi atau ingin memantau.', null, 'urat'],
+   ['Cek Tekanan Darah', 'Pengukuran tensi dengan tensimeter digital, kapan saja selama apotek buka.', null, 'tensi'],
+   ['Konsultasi Obat', 'Tanya apoteker soal pilihan obat, cara pakai, dan swamedikasi untuk keluhan ringan.', 0, 'konsultasi'],
+   ['Tebus Resep Dokter', 'Resep disiapkan dan diperiksa langsung oleh apoteker penanggung jawab.', null, 'resep'],
+  ].forEach((x, i) => ins.run(...x, i + 1));
+}
+if (!db.prepare("SELECT 1 FROM pragma_table_info('produk') WHERE name = 'oot'").get()) db.exec('ALTER TABLE produk ADD COLUMN oot INTEGER NOT NULL DEFAULT 0');

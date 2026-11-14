@@ -15,7 +15,7 @@ const aktif = () => !!(env('GDRIVE_CLIENT_ID') && env('GDRIVE_CLIENT_SECRET') &&
 const stempel = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
 
 function buatSalinan() {
-  const f = path.join(os.tmpdir(), `mitra-bunda-${stempel()}-${process.pid}.db`);
+  const f = path.join(os.tmpdir(), `mitra-bunda-${stempel()}-${process.pid}-${crypto.randomUUID()}.db`);
   try { fs.unlinkSync(f); } catch {}
   db.prepare('VACUUM INTO ?').run(f);
   try {
@@ -31,7 +31,7 @@ function buatSalinan() {
 
 async function tokenAkses() {
   const r = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    method: 'POST', signal: AbortSignal.timeout(60_000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: env('GDRIVE_CLIENT_ID'), client_secret: env('GDRIVE_CLIENT_SECRET'), refresh_token: env('GDRIVE_REFRESH_TOKEN'), grant_type: 'refresh_token' }),
   });
   const j = await r.json().catch(() => ({}));
@@ -45,7 +45,7 @@ async function unggahDrive(tanggalWib = new Date(Date.now() + 7 * 3600e3).toISOS
   try {
     const isi = fs.readFileSync(f);
     const checksum = crypto.createHash('sha256').update(isi).digest('hex');
-    const nama = path.basename(f).replace(`-${process.pid}`, '');
+    const nama = `mitra-bunda-${stempel()}.db`;
     const meta = { name: nama, mimeType: 'application/x-sqlite3', description: `sha256:${checksum}; bytes:${isi.length}`, appProperties: { sha256: checksum, bytes: String(isi.length), tanggalWib }, ...(env('GDRIVE_FOLDER_ID') ? { parents: [env('GDRIVE_FOLDER_ID')] } : {}) };
     const batas = 'mb' + Date.now().toString(36);
     const tubuh = Buffer.concat([
@@ -53,7 +53,7 @@ async function unggahDrive(tanggalWib = new Date(Date.now() + 7 * 3600e3).toISOS
       isi, Buffer.from(`\r\n--${batas}--`),
     ]);
     const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size', {
-      method: 'POST', headers: { Authorization: 'Bearer ' + await tokenAkses(), 'Content-Type': `multipart/related; boundary=${batas}` }, body: tubuh,
+      method: 'POST', signal: AbortSignal.timeout(60_000), headers: { Authorization: 'Bearer ' + await tokenAkses(), 'Content-Type': `multipart/related; boundary=${batas}` }, body: tubuh,
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || typeof j.id !== 'string' || !j.id.trim() || typeof j.name !== 'string' || !j.name.trim()) throw new Error(`Konfirmasi unggah Google Drive tidak sah (${r.status}).`);

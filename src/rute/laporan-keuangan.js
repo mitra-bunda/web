@@ -46,8 +46,8 @@ function tabel(judul, kolom, baris, total, sumber) {
     tipe === 'rp' ? (nilai === null ? '-' : rupiah(nilai)) : tipe === 'tgl' && tanggalSah(nilai) ? esc(tgl(nilai)) : esc(nilai);
   const sel = (r) => kolom.map((k, i) => `<td${k[1] === 'rp' ? ' class="laporan-angka"' : ''}>${i === 1 && sumber?.get(r[1]) ? `<a href="${esc(sumber.get(r[1]))}" aria-label="Buka transaksi asal jurnal ${esc(r[1])}">${esc(r[1])}</a>` : format(k, r[i])}</td>`).join('');
   return `<section class="adm-panel laporan-panel"><h2 class="sub-judul">${esc(judul)}</h2>
-    ${!baris.length ? '<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Belum ada catatan</h3><p>Coba pilih periode lain.</p></div>' : ''}
-    ${baris.length || total ? `<div class="laporan-gulir" role="region" tabindex="0" aria-label="${esc(judul)}">
+    ${!baris.length ? '<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Belum Ada Catatan</h3><p>Belum ada transaksi pada periode ini. Coba pilih periode lain.</p></div>' : ''}
+    ${baris.length ? `<div class="laporan-gulir" role="region" tabindex="0" aria-label="${esc(judul)}">
       <table class="laporan-tabel"><thead><tr>${kolom.map(([nama]) => `<th scope="col">${esc(nama)}</th>`).join('')}</tr></thead>
       <tbody>${baris.map(r => `<tr>${sel(r)}</tr>`).join('')}</tbody>
       ${total ? `<tfoot><tr>${sel(total)}</tr></tfoot>` : ''}</table></div>` : ''}

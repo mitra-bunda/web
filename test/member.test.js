@@ -39,6 +39,7 @@ test('registrasi, login dan logout member menggunakan akun dan sesi tersendiri',
   assert.equal(akun.status, 200);
   assert.equal(akun.headers.get('cache-control'), 'no-store');
   const html = await akun.text();
+  assert.match(html, /Tebus Resep lewat WhatsApp/); assert.match(html, /Kali Belanja/); assert.match(html, /Riwayat Belanja/);
   assert.match(html, /\+6281234567890/);
   assert.match(html, /Selamat datang, Ibu/);
   assert.match(db.prepare('SELECT hash FROM member').get().hash, /^scrypt\$/);
