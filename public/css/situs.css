@@ -194,3 +194,31 @@ a{color:var(--warna-tautan)}
   .s-lokasi--foto { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .s-lokasi--foto .s-foto-lokasi { grid-column: auto; }
 }
+
+/* AI-04: keterbacaan, sentuhan dan transisi yang menghormati aksesibilitas. */
+.s-hero,.s-bagian,.s-member,.s-lokasi{min-width:0}
+.s-bagian{scroll-margin-top:88px}
+.s-cari :is(input,button),.s-tanya,.s-kategori a,.s-nav a{min-height:44px}
+.s-cari input{width:100%;min-width:0}
+.s-layanan li,.s-produk li{min-width:0;overflow-wrap:anywhere}
+.s-produk :is(h3,strong),.s-member__teks{min-width:0}
+.s-kaki__isi>*{min-width:0}
+.s-kaki__isi a{min-height:44px;align-items:center}
+@media(max-width:390px){
+  .s-wadah{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+  .s-hero__isi{gap:18px}
+  .s-aksi{gap:8px}
+  .s-member__teks{padding:22px 16px}
+  .s-kaki .s-kaki__isi{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .s-tombol,.s-tanya,.s-produk li,.s-layanan li{transition:transform 180ms ease,box-shadow 180ms ease,background-color 180ms ease}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .s-tombol:hover,.s-tanya:hover{transform:translateY(-2px)}
+  .s-produk li:hover,.s-layanan li:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(11,61,145,.10)}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .s-hero *, .s-bagian *, .s-kaki *, .s-hero *::before,.s-bagian *::before,.s-hero *::after,.s-bagian *::after{animation:none!important;transition:none!important}
+}
