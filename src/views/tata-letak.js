@@ -1,5 +1,5 @@
 'use strict';
-const { jumlahTindakanPesanan } = require('../db');
+const { jumlahTindakanPesanan, sedangUji } = require('../db');
 const { esc } = require('./util');
 const { ikon } = require('./ikon');
 
@@ -29,7 +29,7 @@ function sisi(kini, sub, csrf, tindakanPesanan) {
     <span class="adm-menu__sorot" aria-hidden="true"></span>
     ${MENU.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}${h === '/admin/pesanan' && tindakanPesanan ? `<span class="pesanan-badge" aria-label="${tindakanPesanan} pesanan menunggu tindakan">${tindakanPesanan}</span>` : ''}</a>`).join('\n    ')}
     <button type="button" class="sakelar-sub" aria-expanded="false" aria-controls="${sub}">${ikon('gear')}Pengaturan${ikon('down', 'panah')}</button>
-    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil Apotek</a><a href="/admin/pengaturan/akun">Akun Saya</a><a href="/admin/pengaturan/member">Reset Kata Sandi Member</a><a href="/admin/kontak">Customer dan Agent</a><a href="/admin/pengaturan/kategori">Kategori</a><a href="/admin/pengaturan/cadangan">Cadangan Data</a></div>
+    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil Apotek</a><a href="/admin/pengaturan/akun">Akun Saya</a><a href="/admin/pengaturan/member">Reset Kata Sandi Member</a><a href="/admin/kontak">Customer dan Agent</a><a href="/admin/pengaturan/kategori">Kategori</a><a href="/admin/pengaturan/cadangan">Cadangan Data</a><a href="/admin/uji">Mode Uji Coba</a></div>
   </nav>
   <form class="adm-menu adm-keluar" method="post" action="/admin/keluar" data-konfirmasi="keluar">
     <input type="hidden" name="_csrf" value="${esc(csrf)}">
@@ -78,6 +78,7 @@ ${sisi(kini, 'sub-pengaturan', sesi.csrf, tindakanPesanan)}
     </div>
   </header>
   <main class="adm-isi masuk" id="isi">
+${sesi.uji || sedangUji() ? `<div class="pita-uji" role="status"><p><b>Mode Uji Coba Aktif.</b> Transaksi tidak masuk ke data apotek.</p><a class="tombol tombol--sekunder tombol--kecil" href="/admin/uji">Selesai Uji Coba</a></div>` : ''}
 ${isi}
   </main>
 </div>
@@ -105,7 +106,7 @@ function halamanPolos({ judul, isi, kepala = '' }) {
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/app.css"><link rel="stylesheet" href="/aset/css/admin.css?v=pesanan-1"><link rel="stylesheet" href="/aset/css/halaman.css">
 <script src="/aset/js/tema.js"></script>${kepala}</head>
-<body class="adm-body">${isi}</body></html>`;
+<body class="adm-body">${sedangUji() ? '<p class="tanda-uji" role="note">UJI COBA. Dokumen ini tidak berlaku dan tidak tercatat di data apotek.</p>' : ''}${isi}</body></html>`;
 }
 
 module.exports = { halaman, halamanPolos };

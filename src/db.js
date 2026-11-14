@@ -5,10 +5,24 @@ const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
 const fs = require('node:fs');
 
+const { AsyncLocalStorage } = require('node:async_hooks');
+
 const lokasi = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'mitra-bunda.db');
 fs.mkdirSync(path.dirname(lokasi), { recursive: true });
-const db = new DatabaseSync(lokasi);
-db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+const dbAsli = new DatabaseSync(lokasi);
+dbAsli.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+
+// Mode Uji Coba: permintaan admin yang sedang uji coba dijalankan di dalam konteks yang mengarahkan
+// semua akses `db` ke salinan database terpisah (DB_UJI_PATH). Di luar konteks itu (startup, migrasi,
+// jadwal cadangan, Customer) `db` selalu database asli, sehingga data uji tidak pernah masuk ke sistem.
+const konteksUji = new AsyncLocalStorage();
+const db = new Proxy(dbAsli, {
+  get(_, kunci) {
+    const aktif = konteksUji.getStore()?.db || dbAsli;
+    const nilai = aktif[kunci];
+    return typeof nilai === 'function' ? nilai.bind(aktif) : nilai;
+  },
+});
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS pengguna (
@@ -494,6 +508,7 @@ db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_retur_pemasok_permintaan ON retur
 if (!kolomAda('penjualan_member', 'alasan_tolak')) db.exec('ALTER TABLE penjualan_member ADD COLUMN alasan_tolak TEXT');
 if (!kolomAda('produk', 'agen_id')) db.exec('ALTER TABLE produk ADD COLUMN agen_id INTEGER REFERENCES agen(id)');
 if (!kolomAda('penjualan', 'pelanggan_alamat')) db.exec('ALTER TABLE penjualan ADD COLUMN pelanggan_alamat TEXT');
+if (!kolomAda('sesi', 'uji')) db.exec('ALTER TABLE sesi ADD COLUMN uji INTEGER NOT NULL DEFAULT 0');
 if (!kolomAda('produk', 'margin')) db.exec('ALTER TABLE produk ADD COLUMN margin REAL');
 if (!kolomAda('produk', 'harga_otomatis')) db.exec('ALTER TABLE produk ADD COLUMN harga_otomatis INTEGER NOT NULL DEFAULT 0');
 if (!kolomAda('produk', 'tampil')) db.exec('ALTER TABLE produk ADD COLUMN tampil INTEGER NOT NULL DEFAULT 1');
@@ -621,7 +636,31 @@ function jumlahTindakanPesanan(memberId) {
   return db.prepare("SELECT COUNT(*) n FROM pesanan_ambil WHERE member_id = ? AND status IN ('bayar', 'siap')").get(memberId).n;
 }
 
-module.exports = { DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan, jumlahTindakanPesanan, db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
+// ---------- Mode Uji Coba ----------
+const lokasiUji = process.env.DB_UJI_PATH || path.join(path.dirname(lokasi), 'mitra-bunda-uji.db');
+let dbUji = null;
+function hapusBerkasUji() {
+  if (dbUji) { try { dbUji.close(); } catch {} dbUji = null; }
+  for (const f of [lokasiUji, lokasiUji + '-wal', lokasiUji + '-shm']) fs.rmSync(f, { force: true });
+}
+// Salinan baru dari data asli (produk, stok, kontak), tanpa sesi login. Selalu dibuat ulang saat
+// aplikasi dinyalakan agar skemanya sama dengan versi terbaru.
+function buatDataUji() {
+  hapusBerkasUji();
+  if (path.resolve(lokasiUji) === path.resolve(lokasi)) throw new Error('DB_UJI_PATH tidak boleh sama dengan DB_PATH.');
+  dbAsli.prepare('VACUUM INTO ?').run(lokasiUji);
+  dbUji = new DatabaseSync(lokasiUji);
+  dbUji.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; DELETE FROM sesi; DELETE FROM sesi_member;');
+  return dbUji;
+}
+function databaseUji() { return dbUji || buatDataUji(); }
+const sedangUji = () => !!konteksUji.getStore();
+function jalankanUji(fn) { return konteksUji.run({ db: databaseUji() }, fn); }
+// Data uji lama dibuang setiap aplikasi dinyalakan; semua sesi kembali ke mode biasa.
+hapusBerkasUji();
+dbAsli.exec('UPDATE sesi SET uji = 0 WHERE uji = 1');
+
+module.exports = { sedangUji, jalankanUji, buatDataUji, DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan, jumlahTindakanPesanan, db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
 
 
 

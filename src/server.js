@@ -18,6 +18,8 @@ const layanan = require('./rute/layanan');
 const deadStock = require('./rute/dead-stock');
 const { buatXlsx, uraiCsv } = require('./xlsx');
 const cadanganRute = require('./rute/cadangan');
+const uji = require('./rute/uji');
+const { jalankanUji } = require('./db');
 const pengaturan = require('./rute/pengaturan');
 const konsinyasi = require('./rute/konsinyasi');
 const kontak = require('./rute/kontak');
@@ -185,6 +187,10 @@ r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, 
 r.get('/admin/akuntansi/:laporan/ekspor.csv', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan, true));
 
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
+r.get('/admin/uji', (req, res, sesi) => uji.halamanUji(req, res, sesi));
+r.post('/admin/uji/mulai', (req, res, sesi) => uji.mulai(req, res, sesi));
+r.post('/admin/uji/selesai', (req, res, sesi) => uji.selesai(req, res, sesi));
+r.post('/admin/uji/atur-ulang', (req, res, sesi) => uji.aturUlang(req, res, sesi));
 const SEGERA = {};
 r.get('/admin/:modul', (req, res, sesi, p) => {
   if (!SEGERA[p.modul]) return null;
@@ -206,6 +212,7 @@ r.get('/admin/pengaturan/kategori', (req, res, sesi) => pengaturan.halamanKatego
 r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req, res));
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
+const TANPA_UJI = ['/admin/uji', '/admin/keluar', '/admin/pengaturan/akun', '/admin/pengaturan/cadangan'];
 const PUBLIK = new Set(['/admin/masuk', '/']);
 const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
 
@@ -245,7 +252,10 @@ const server = http.createServer(async (req, res) => {
       if (asal && new URL(asal).host !== req.headers.host) { res.writeHead(403); return res.end('Asal permintaan tidak sah.'); }
       if (sesi && url.pathname !== '/admin/masuk' && !samaAman(req.form.kolom._csrf, sesi.csrf)) { res.writeHead(403); return res.end('Sesi formulir kedaluwarsa. Muat ulang halaman.'); }
     }
-    const hasil = await cocok.h(req, res, sesi, cocok.param);
+    // Mode Uji Coba: halaman admin memakai salinan database uji, kecuali pengaturan mode itu sendiri,
+    // Logout, Akun Saya, dan Cadangan Data yang selalu bekerja pada data asli.
+    const pakaiUji = sesi && sesi.uji && url.pathname.startsWith('/admin') && !TANPA_UJI.some(a => url.pathname === a || url.pathname.startsWith(a + '/'));
+    const hasil = pakaiUji ? await jalankanUji(() => cocok.h(req, res, sesi, cocok.param)) : await cocok.h(req, res, sesi, cocok.param);
     if (hasil === null && !res.headersSent) res.alih('/admin');
   } catch (e) {
     console.error(e);

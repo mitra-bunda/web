@@ -190,7 +190,8 @@ test('riwayat dan bukti transfer dibatasi ke Customer yang ditautkan', async () 
   const ditolak = await dashboard();
   assert.match(ditolak, /Bukti Ditolak/);
   assert.match(ditolak, /Nominal &lt;tidak sesuai&gt;/);
-  const hasilFilter = async (q) => (await minta('/member/akun?' + q, { headers: { cookie: kuki } })).text();
+  // Hanya bagian Riwayat Belanja yang difilter; kartu Langkah Berikutnya boleh menyebut nota yang perlu tindakan.
+  const hasilFilter = async (q) => { const h = await (await minta('/member/akun?' + q, { headers: { cookie: kuki } })).text(); return h.slice(h.indexOf('id="transaksi"'), h.indexOf('id="profil"')); };
   assert.match(await hasilFilter('cari=nota-uji&status=ditolak'), /NOTA-UJI-MEMBER/);
   assert.doesNotMatch(await hasilFilter('status=diterima'), /NOTA-UJI-MEMBER/);
   assert.match(await hasilFilter('cari=lain'), /Tidak ada transaksi yang cocok/);
