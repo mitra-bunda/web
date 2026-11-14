@@ -55,7 +55,7 @@ function halaman({ judul, kini, sesi, isi, kepala = '' }) {
 <link rel="manifest" href="/aset/manifest.webmanifest">
 <link rel="stylesheet" href="/aset/css/tokens.css">
 <link rel="stylesheet" href="/aset/css/app.css">
-<link rel="stylesheet" href="/aset/css/admin.css?v=pesanan-1">
+<link rel="stylesheet" href="/aset/css/admin.css">
 <link rel="stylesheet" href="/aset/css/halaman.css">
 <script src="/aset/js/tema.js"></script>
 <script src="/aset/js/admin.js" defer></script>
@@ -104,7 +104,7 @@ function halamanPolos({ judul, isi, kepala = '' }) {
 <meta name="theme-color" content="#0B3D91">
 <meta name="color-scheme" content="light"><title>${esc(judul)} | Apotek Mitra Bunda</title>
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
-<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/app.css"><link rel="stylesheet" href="/aset/css/admin.css?v=pesanan-1"><link rel="stylesheet" href="/aset/css/halaman.css">
+<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/app.css"><link rel="stylesheet" href="/aset/css/admin.css"><link rel="stylesheet" href="/aset/css/halaman.css">
 <script src="/aset/js/tema.js"></script>${kepala}</head>
 <body class="adm-body">${sedangUji() ? '<p class="tanda-uji" role="note">UJI COBA. Dokumen ini tidak berlaku dan tidak tercatat di data apotek.</p>' : ''}${isi}</body></html>`;
 }

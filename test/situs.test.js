@@ -99,7 +99,7 @@ test('panel admin memakai aset logo dan nama resmi', async () => {
   const merekSidebar = /<a class="adm-merek"[^>]*>(.*?)<\/a>/.exec(html)?.[1];
   assert.match(merekSidebar, /logo-dan-nama\.webp/);
   assert.equal(merekSidebar.match(/<img\b/g).length, 1);
-  assert.match(html, /admin\.css\?v=pesanan-1/);
+  assert.match(html, new RegExp('admin\\.css\\?v=' + require('../src/http').VERSI_ASET));
   assert.doesNotMatch(html, /<small>Panel Admin|—|&mdash;/);
   assert.equal((await minta('/aset/img/logo-dan-nama.webp')).headers.get('content-type'), 'image/webp');
 });
