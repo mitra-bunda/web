@@ -39,14 +39,14 @@ async function tokenAkses() {
   return j.access_token;
 }
 
-async function unggahDrive() {
+async function unggahDrive(tanggalWib = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) {
   if (!aktif()) throw new Error('Kredensial Google Drive belum diatur di variabel lingkungan.');
   const f = buatSalinan();
   try {
     const isi = fs.readFileSync(f);
     const checksum = crypto.createHash('sha256').update(isi).digest('hex');
     const nama = path.basename(f).replace(`-${process.pid}`, '');
-    const meta = { name: nama, mimeType: 'application/x-sqlite3', description: `sha256:${checksum}; bytes:${isi.length}`, appProperties: { sha256: checksum, bytes: String(isi.length) }, ...(env('GDRIVE_FOLDER_ID') ? { parents: [env('GDRIVE_FOLDER_ID')] } : {}) };
+    const meta = { name: nama, mimeType: 'application/x-sqlite3', description: `sha256:${checksum}; bytes:${isi.length}`, appProperties: { sha256: checksum, bytes: String(isi.length), tanggalWib }, ...(env('GDRIVE_FOLDER_ID') ? { parents: [env('GDRIVE_FOLDER_ID')] } : {}) };
     const batas = 'mb' + Date.now().toString(36);
     const tubuh = Buffer.concat([
       Buffer.from(`--${batas}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${batas}\r\nContent-Type: application/octet-stream\r\n\r\n`),
@@ -59,7 +59,7 @@ async function unggahDrive() {
     if (!r.ok || typeof j.id !== 'string' || !j.id.trim() || typeof j.name !== 'string' || !j.name.trim()) throw new Error(`Konfirmasi unggah Google Drive tidak sah (${r.status}).`);
     if (j.size !== undefined && Number(j.size) !== isi.length) throw new Error('Ukuran unggahan Google Drive tidak cocok.');
     // Simpan tanda terima sebelum status: kegagalan metadata lokal tidak membatalkan objek yang sudah diterima Drive.
-    const hasil = { id: j.id, name: j.name, bytes: isi.length, sha256: checksum, waktu: new Date().toISOString() };
+    const hasil = { id: j.id, name: j.name, bytes: isi.length, sha256: checksum, tanggalWib, waktu: new Date().toISOString() };
     setelPengaturan('cadangan.tanda_terima', JSON.stringify(hasil));
     catat('berhasil', `${j.name} (${Math.round(isi.length / 1024)} KB)`);
     return hasil;
@@ -71,28 +71,39 @@ function catat(status, pesan) {
 }
 function terakhir() { try { return JSON.parse(pengaturan('cadangan.terakhir', 'null')); } catch { return null; } }
 
-// Penjadwal harian dalam proses: periksa tiap 10 menit, jalankan sekali per tanggal WIB pada/after jam yang ditentukan.
-function mulaiJadwal() {
-  if (!aktif() || process.env.NODE_ENV === 'test') return;
-  const jam = Math.min(23, Math.max(0, Number(env('CADANGAN_JAM') || 2)));
+// Pemeriksa terinjeksi agar retry, pergantian WIB dan overlap dapat diuji deterministik.
+function buatPemeriksaJadwal({ sekarang = () => Date.now(), baca = pengaturan, tulis = setelPengaturan, unggah = unggahDrive, jam = 2 } = {}) {
   let sedangBerjalan = false;
-  const cek = async () => {
-    const wib = new Date(Date.now() + 7 * 3600e3); const tgl = wib.toISOString().slice(0, 10);
-    if (sedangBerjalan || wib.getUTCHours() < jam || pengaturan('cadangan.tanggal', '') === tgl) return;
+  return async function cek() {
+    const wib = new Date(sekarang() + 7 * 3600e3);
+    const tanggal = wib.toISOString().slice(0, 10);
+    if (sedangBerjalan || wib.getUTCHours() < jam || baca('cadangan.tanggal', '') === tanggal) return false;
     sedangBerjalan = true;
     try {
-      const tandaTerima = (() => { try { return JSON.parse(pengaturan('cadangan.tanda_terima', 'null')); } catch { return null; } })();
-      if (!tandaTerima || !tandaTerima.waktu || new Date(new Date(tandaTerima.waktu).getTime() + 7 * 3600e3).toISOString().slice(0, 10) !== tgl) await unggahDrive();
-      // Retry penulisan tanggal tanpa upload ulang jika tanda terima sebelumnya sudah tersimpan.
-      setelPengaturan('cadangan.tanggal', tgl);
+      let tandaTerima = null;
+      try { tandaTerima = JSON.parse(baca('cadangan.tanda_terima', 'null')); } catch {}
+      if (!tandaTerima || tandaTerima.tanggalWib !== tanggal || !tandaTerima.id || !tandaTerima.sha256) {
+        await unggah(tanggal);
+      }
+      // Jika penulisan tanggal gagal, receipt yang tersimpan mencegah unggah ulang.
+      tulis('cadangan.tanggal', tanggal);
+      return true;
     } catch {
-      // Status kegagalan sudah dicatat oleh unggahDrive; jangan tampilkan secret ke log.
+      // Kesalahan dicatat di modul unggah; interval berikutnya mencoba kembali.
+      return false;
     } finally {
       sedangBerjalan = false;
     }
   };
+}
+
+function mulaiJadwal() {
+  if (!aktif() || process.env.NODE_ENV === 'test') return;
+  const nilai = Number(env('CADANGAN_JAM') || 2);
+  const jam = Number.isFinite(nilai) ? Math.min(23, Math.max(0, Math.floor(nilai))) : 2;
+  const cek = buatPemeriksaJadwal({ jam });
   setTimeout(cek, 60e3).unref();
   setInterval(cek, 10 * 60e3).unref();
 }
 
-module.exports = { aktif, buatSalinan, unggahDrive, terakhir, mulaiJadwal };
+module.exports = { aktif, buatSalinan, unggahDrive, terakhir, mulaiJadwal, buatPemeriksaJadwal };
