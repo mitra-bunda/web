@@ -84,5 +84,24 @@ Komponen yang sudah ada di draf: header, menu bawah dengan sorotan meluncur, kar
 - 2026-11-14: modul Pembelian (branch `panel-admin`): pemasok (pilih atau buat baru), faktur multi-barang dengan batch/ED, cara bayar tunai/transfer/utang + jatuh tempo, stok batch & harga beli terbaru otomatis, jurnal otomatis (Persediaan vs Kas/Bank/Utang usaha), pelunasan utang bertahap + jurnal, faktur ganda ditolak, barang titipan ditolak, saran pesanan ulang, pindai barcode kamera (BarcodeDetector; tombol tersembunyi bila peramban tidak mendukung, mis. Safari iOS). 10 uji lulus.
 - Berikutnya: Penjualan (kasir, FEFO, golongan obat & buku resep, nota/PDF, tutup kasir) → Konsinyasi → Keuangan → Akuntansi (laporan) → Invoice manual → stok opname & pemusnahan → analisis margin & dead stock → ekspor .xlsx/PDF → rekap PPh final → cadangan ke Google Drive.
 
+## Pembagian tugas (target rilis 14 Nov 2026)
+Branch integrasi: `panel-admin`. Setiap AI bekerja di branch sendiri yang dibuat dari `panel-admin`, lalu membuka pull request ke `panel-admin`. Jangan mengubah berkas milik pihak lain kecuali baris pendaftaran rute yang disebut di bawah.
+
+**Claude** — branch `claude/penjualan`
+- Penjualan/kasir (FEFO, diskon, tunai/transfer/QRIS, golongan obat + wajib resep, buku resep), nota/invoice/kuitansi cetak & PDF, pembatalan, tutup kasir harian. Berkas: `src/rute/penjualan.js`, `public/js/kasir.js`, tabel `penjualan*`, `resep`, `tutup_kasir`.
+- Setelah semua PR masuk: integrasi akhir, uji tampilan, deploy Railway.
+
+**ChatGPT** — branch `chatgpt/keuangan`
+- Keuangan: catat biaya operasional (sewa, gaji, listrik, lain-lain), setoran modal, prive, mutasi kas↔bank, semuanya dengan jurnal otomatis lewat `catatJurnal()` di dalam `transaksi()`. Berkas: `src/rute/keuangan.js`, tabel `kas_manual` (atau nama sejenis).
+- Akuntansi (hanya membaca `jurnal`/`jurnal_baris`/`akun`): jurnal umum, buku besar per akun, laba rugi, neraca, arus kas sederhana, CALK SAK EMKM, rekap peredaran bruto bulanan + perkiraan PPh final 0,5% (akun 4-101 dikurangi 4-103; omzet konsinyasi dihitung penuh). Berkas: `src/rute/akuntansi.js`.
+- Ekspor CSV (pemisah `;`, BOM UTF-8) untuk setiap laporan; versi cetak memakai `@media print` di `public/css/cetak.css` (dipakai bersama, ChatGPT pemiliknya).
+- Pendaftaran rute: tambahkan baris `r.get/r.post` untuk `/admin/keuangan*` dan `/admin/akuntansi*` di `src/server.js`, lalu hapus `keuangan` dan `akuntansi` dari objek `SEGERA`.
+
+**Aturan bersama**
+- Ikuti pola `src/rute/pembelian.js` (tata letak `halaman()`, `esc()`, `rupiah()`, CSRF `_csrf`, `data-konfirmasi` untuk aksi penting, keadaan kosong, `pemberitahuan`).
+- Tambah tabel baru di `src/db.js` dengan `CREATE TABLE IF NOT EXISTS` tepat sebelum `CREATE TABLE IF NOT EXISTS log_aktivitas`, di blok berkomentar nama modul.
+- Tambah uji di berkas sendiri: `test/penjualan.test.js` / `test/keuangan.test.js`. `npm test` wajib lulus sebelum PR.
+- Perbarui bagian Status di berkas ini pada PR masing-masing.
+
 ## Pertanyaan terbuka
 - Maskot resmi Mitra Bunda (draf memakai maskot sementara "Bu Bunda").
