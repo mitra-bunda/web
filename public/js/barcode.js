@@ -8,24 +8,37 @@
   // Lebar garis (spasi, batang, spasi, batang) kode L untuk angka 0-9. Kode G = urutan terbalik, kode R = sama dengan L.
   var L = ['3211', '2221', '2122', '1411', '1132', '1231', '1114', '1312', '1213', '3112'].map(function (s) { return s.split('').map(Number); });
   var G = L.map(function (p) { return p.slice().reverse(); });
-  var PARITAS = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLG', 'LGGGGL', 'LGLGLG', 'LGLGGL'];
+  var PARITAS = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLG', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
 
+  // Galat gabungan: jarak tepi-ke-tepi (lebar dua elemen berdampingan) kebal terhadap pelebaran tinta,
+  // ditambah lebar tiap elemen untuk membedakan pasangan yang jarak tepinya sama (1/7 dan 2/8).
   function cocok(lebar, pola) {
-    var total = lebar[0] + lebar[1] + lebar[2] + lebar[3], u = total / 7, galat = 0;
-    for (var i = 0; i < 4; i++) galat += Math.abs(lebar[i] / u - pola[i]);
-    return galat;
+    var total = lebar[0] + lebar[1] + lebar[2] + lebar[3], u = total / 7, galat = 0, i;
+    for (i = 0; i < 3; i++) galat += Math.abs((lebar[i] + lebar[i + 1]) / u - (pola[i] + pola[i + 1]));
+    var mentah = 0;
+    for (i = 0; i < 4; i++) mentah += Math.abs(lebar[i] / u - pola[i]);
+    return galat + 0.5 * mentah;
   }
-  function angka(lebar, kiri) {
-    var terbaik = { galat: 9 }, kedua = 9;
+  // Calon angka terurut dari galat terkecil; hanya calon yang hampir sama baiknya dengan yang terbaik.
+  function calon(lebar, kiri) {
+    var c = [];
     for (var d = 0; d < 10; d++) {
-      var e = cocok(lebar, L[d]);
-      if (e < terbaik.galat) { kedua = terbaik.galat; terbaik = { galat: e, d: d, p: 'L' }; } else if (e < kedua) kedua = e;
-      if (kiri) {
-        e = cocok(lebar, G[d]);
-        if (e < terbaik.galat) { kedua = terbaik.galat; terbaik = { galat: e, d: d, p: 'G' }; } else if (e < kedua) kedua = e;
-      }
+      c.push({ galat: cocok(lebar, L[d]), d: d, p: 'L' });
+      if (kiri) c.push({ galat: cocok(lebar, G[d]), d: d, p: 'G' });
     }
-    return terbaik.galat < 1.6 && kedua - terbaik.galat > 0.25 ? terbaik : null;
+    c.sort(function (x, y) { return x.galat - y.galat; });
+    if (c[0].galat > 2.4) return null;
+    return c.filter(function (x, i) { return i < 2 && x.galat <= c[0].galat + 0.7; });
+  }
+  // Semua kombinasi calon diperiksa; dipilih yang lolos paritas dan checksum dengan galat total terkecil.
+  function gabung(daftar, periksa) {
+    var terbaik = null, n = daftar.length;
+    (function cari(k, pilih, galat) {
+      if (terbaik && galat >= terbaik.galat) return;
+      if (k === n) { var kode = periksa(pilih); if (kode) terbaik = { kode: kode, galat: galat }; return; }
+      for (var j = 0; j < daftar[k].length; j++) cari(k + 1, pilih.concat([daftar[k][j]]), galat + daftar[k][j].galat);
+    })(0, [], 0);
+    return terbaik && terbaik.galat / n < 1.6 ? terbaik.kode : null;
   }
   function checksum(kode) {
     var n = kode.length, s = 0;
@@ -43,13 +56,15 @@
     var m = w / 95;
     if (!pelindung(r, i, 3, m) || !pelindung(r, i + 27, 5, m) || !pelindung(r, i + 56, 3, m)) return null;
     if (i > 0 && r[i - 1] < m * 3) return null; // zona tenang di kiri
-    var kode = '', par = '';
-    for (var a = 0; a < 6; a++) { var x = angka(r.slice(i + 3 + a * 4, i + 7 + a * 4), true); if (!x) return null; kode += x.d; par += x.p; }
-    for (a = 0; a < 6; a++) { var y = angka(r.slice(i + 32 + a * 4, i + 36 + a * 4), false); if (!y) return null; kode += y.d; }
-    var awal = PARITAS.indexOf(par);
-    if (awal < 0) return null;
-    kode = awal + kode;
-    return checksum(kode) ? kode : null;
+    var daftar = [], a, c;
+    for (a = 0; a < 6; a++) { c = calon(r.slice(i + 3 + a * 4, i + 7 + a * 4), true); if (!c) return null; daftar.push(c); }
+    for (a = 0; a < 6; a++) { c = calon(r.slice(i + 32 + a * 4, i + 36 + a * 4), false); if (!c) return null; daftar.push(c); }
+    return gabung(daftar, function (pilih) {
+      var par = pilih.slice(0, 6).map(function (x) { return x.p; }).join(''), awal = PARITAS.indexOf(par);
+      if (awal < 0) return null;
+      var kode = awal + pilih.map(function (x) { return x.d; }).join('');
+      return checksum(kode) ? kode : null;
+    });
   }
   function ean8(r, i) {
     if (i + 43 > r.length) return null;
@@ -57,10 +72,13 @@
     var m = w / 67;
     if (!pelindung(r, i, 3, m) || !pelindung(r, i + 19, 5, m) || !pelindung(r, i + 40, 3, m)) return null;
     if (i > 0 && r[i - 1] < m * 3) return null;
-    var kode = '';
-    for (var a = 0; a < 4; a++) { var x = angka(r.slice(i + 3 + a * 4, i + 7 + a * 4), false); if (!x) return null; kode += x.d; }
-    for (a = 0; a < 4; a++) { var y = angka(r.slice(i + 24 + a * 4, i + 28 + a * 4), false); if (!y) return null; kode += y.d; }
-    return checksum(kode) ? kode : null;
+    var daftar = [], a, c;
+    for (a = 0; a < 4; a++) { c = calon(r.slice(i + 3 + a * 4, i + 7 + a * 4), false); if (!c) return null; daftar.push(c); }
+    for (a = 0; a < 4; a++) { c = calon(r.slice(i + 24 + a * 4, i + 28 + a * 4), false); if (!c) return null; daftar.push(c); }
+    return gabung(daftar, function (pilih) {
+      var kode = pilih.map(function (x) { return x.d; }).join('');
+      return checksum(kode) ? kode : null;
+    });
   }
   // Satu garis kecerahan (0-255) menjadi daftar run; run pertama selalu batang gelap.
   // jendela > 0: ambang lokal (rata-rata sekitar piksel) untuk pencahayaan yang tidak merata.
@@ -158,18 +176,20 @@
   // Data gambar RGBA: garis mendatar dari tengah ke luar, lalu garis tegak bila barcode diputar.
   // padat: jumlah garis yang dicoba (foto memakai lebih banyak garis daripada bingkai video).
   function bacaGambar(data, lebar, tinggi, padat) {
-    var jumlah = padat || 9, urutan = [0.5], k;
+    var jumlah = padat || 9, urutan = [0.5], k, suara = {}, perlu = padat && padat > 15 ? 2 : 1;
     for (k = 1; urutan.length < jumlah; k++) { var d = k * 0.4 / jumlah * 2; urutan.push(0.5 - d, 0.5 + d); }
     urutan = urutan.filter(function (f) { return f > 0.05 && f < 0.95; });
+    // Kode dianggap sah bila terbaca sama pada beberapa garis (foto) atau satu garis (video, dikonfirmasi antarbingkai).
+    function catat(kode) { if (!kode) return null; suara[kode] = (suara[kode] || 0) + 1; return suara[kode] >= perlu ? kode : null; }
     for (k = 0; k < urutan.length; k++) {
       var y = Math.floor(tinggi * urutan[k]);
-      var kode = bacaGaris(ambilGaris(data, lebar, tinggi, y, false, 1)) || bacaGaris(ambilGaris(data, lebar, tinggi, y, false, 0));
-      if (kode) return kode;
+      var hasil = catat(bacaGaris(ambilGaris(data, lebar, tinggi, y, false, 1))) || catat(bacaGaris(ambilGaris(data, lebar, tinggi, y, false, 0)));
+      if (hasil) return hasil;
     }
     for (k = 0; k < Math.min(urutan.length, padat ? urutan.length : 5); k++) {
       var x = Math.floor(lebar * urutan[k]);
-      kode = bacaGaris(ambilGaris(data, lebar, tinggi, x, true, 1));
-      if (kode) return kode;
+      hasil = catat(bacaGaris(ambilGaris(data, lebar, tinggi, x, true, 1)));
+      if (hasil) return hasil;
     }
     return null;
   }
