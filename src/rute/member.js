@@ -247,6 +247,7 @@ ${!p.batal ? `<div class="m-transaksi__aksi"><a class="s-tombol s-tombol--sekund
 ${!p.batal && p.status === 'ditolak' && p.alasan_tolak ? `<p class="m-galat"><strong>Alasan Penolakan</strong><br>${esc(p.alasan_tolak)}</p>` : ''}
 ${!p.batal && p.cara === 'transfer' && (!p.status || p.status === 'ditolak') ? `<form method="post" action="/member/bukti" enctype="multipart/form-data" class="m-form">
 <input type="hidden" name="_csrf" value="${data.csrf}"><input type="hidden" name="id" value="${p.id}">
+${require('./pembayaran').infoBayar({ total: p.total, nomor: p.nomor })}
 <label>Bukti Transfer <input type="file" name="bukti" accept="image/jpeg,image/png,image/webp" required></label>
 <button class="s-tombol s-tombol--sekunder">Unggah Bukti</button></form>` : ''}
 </article>`).join('') : daftar.length ? '<p class="m-pembuka">Tidak ada transaksi yang cocok.</p>' : '<div class="md-kosong"><img src="/aset/img/logo-96.png" alt="" width="64" height="64"><p>Belum ada transaksi yang ditautkan ke akun Anda. Saat berbelanja di apotek, sebutkan nomor WhatsApp Anda kepada kasir agar transaksi tercatat di sini.</p></div>'}</section>

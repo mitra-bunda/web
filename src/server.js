@@ -91,6 +91,7 @@ r.get('/member/kata-sandi', (req, res) => member.tampilGanti(req, res));
 r.post('/member/kata-sandi', member.simpanSandi);
 r.get('/admin/pengaturan/member', (req, res, sesi) => member.adminMember(req, res, sesi));
 r.post('/admin/pengaturan/member/reset', member.resetAdmin);
+r.get('/gambar/qris/:nama', (req, res, sesi, p) => require('./rute/pembayaran').gambarQris(req, res, p.nama));
 r.get('/gambar/lokasi/:nama', (req, res, sesi, p) => situs.gambarLokasi(req, res, p.nama));
 r.get('/gambar/produk/:id', (req, res, sesi, p) => situs.gambar(req, res, Number(p.id)));
 r.get('/admin/masuk', (req, res, sesi) => res.alih(sesi ? '/admin' : '/masuk'));
@@ -205,6 +206,10 @@ r.get('/admin/akuntansi/:laporan/ekspor.csv', (req, res, sesi, p) => akuntansi.t
 
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
 r.get('/admin/panduan', (req, res, sesi) => require('./rute/panduan').admin(req, res, sesi));
+r.get('/admin/pengaturan/pembayaran', (req, res, sesi) => require('./rute/pembayaran').tampil(req, res, sesi));
+r.post('/admin/pengaturan/pembayaran', (req, res, sesi) => require('./rute/pembayaran').simpan(req, res, sesi));
+r.post('/admin/pengaturan/pembayaran/qris', (req, res, sesi) => require('./rute/pembayaran').simpanQris(req, res, sesi));
+r.post('/admin/pengaturan/pembayaran/qris-hapus', (req, res, sesi) => require('./rute/pembayaran').hapusQris(req, res, sesi));
 r.get('/admin/customer', (req, res, sesi) => require('./rute/customer').daftar(req, res, sesi));
 r.get('/admin/customer.csv', (req, res) => require('./rute/customer').eksporCsv(req, res));
 r.get('/admin/kosongkan', (req, res, sesi) => require('./rute/kosongkan').tampil(req, res, sesi));
@@ -234,7 +239,7 @@ r.get('/admin/pengaturan/kategori', (req, res, sesi) => pengaturan.halamanKatego
 r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req, res));
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
-const TANPA_UJI = ['/admin/uji', '/admin/keluar', '/admin/pengaturan/akun', '/admin/pengaturan/cadangan'];
+const TANPA_UJI = ['/admin/uji', '/admin/pengaturan/pembayaran', '/admin/keluar', '/admin/pengaturan/akun', '/admin/pengaturan/cadangan'];
 const PUBLIK = new Set(['/admin/masuk', '/', '/kebijakan-privasi', '/masuk', '/daftar', '/produk', '/layanan', '/lokasi', '/panduan']);
 const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
 
@@ -263,7 +268,7 @@ const server = http.createServer(async (req, res) => {
 
     const ruteMember = RUTE_MEMBER.has(url.pathname.replace(/\/$/, ''));
     const sesi = ruteMember ? null : auth.ambilSesi(bacaCookie(req)[NAMA_KUKI]);
-    if (!ruteMember && !PUBLIK.has(url.pathname) && !url.pathname.startsWith('/gambar/produk/') && !url.pathname.startsWith('/gambar/lokasi/') && !sesi) return res.alih('/masuk');
+    if (!ruteMember && !PUBLIK.has(url.pathname) && !url.pathname.startsWith('/gambar/produk/') && !url.pathname.startsWith('/gambar/lokasi/') && !url.pathname.startsWith('/gambar/qris/') && !sesi) return res.alih('/masuk');
 
     if (req.method === 'POST') {
       const tipe = String(req.headers['content-type'] || '');

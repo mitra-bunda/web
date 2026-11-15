@@ -68,3 +68,12 @@ if (tombolSandi) {
     segarkan();
   });
 })();
+
+// Salin nomor rekening pada informasi pembayaran.
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-salin]');
+  if (!t) return;
+  const teks = t.getAttribute('data-salin');
+  const selesai = () => { const asli = t.textContent; t.textContent = 'Tersalin'; t.setAttribute('data-tersalin', ''); setTimeout(() => { t.textContent = asli; t.removeAttribute('data-tersalin'); }, 2000); };
+  if (navigator.clipboard) navigator.clipboard.writeText(teks).then(selesai, () => {});
+});
