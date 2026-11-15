@@ -59,3 +59,12 @@
 .m-syarat li.ok::before { border-color: var(--warna-sukses); background: var(--warna-sukses) radial-gradient(circle, var(--mb-putih) 2.5px, transparent 3px); }
 
 .m-sukses { margin-top: 14px; padding: 12px; background: var(--mb-biru-muda); border-radius: 10px; color: var(--mb-navy); font-weight: 600; }
+
+/* Foto samping halaman Masuk dan Daftar, hanya di layar lebar. */
+.m-foto { display: none; }
+@media (min-width: 900px) {
+  .m-wadah--foto { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 540px); gap: 32px; justify-content: center; align-items: start; }
+  .m-wadah--foto .m-panel { margin: 0; width: 100%; }
+  .m-foto { display: block; border-radius: 24px; overflow: hidden; aspect-ratio: 3/4; position: sticky; top: 96px; box-shadow: 0 12px 30px rgba(11,61,145,.14); }
+  .m-foto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+}

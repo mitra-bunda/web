@@ -1,4 +1,5 @@
 'use strict';
+const { foto } = require('../views/foto');
 
 const crypto = require('node:crypto');
 const { db, transaksi, log, jumlahTindakanPesanan } = require('../db');
@@ -40,7 +41,7 @@ function batasi(kunci, batas, menit) {
   return hasil.jumlah > batas;
 }
 
-function halaman(res, judul, isi, status = 200, dashboard = false) {
+function halaman(res, judul, isi, status = 200, dashboard = false, samping = '') {
   res.html(`<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${judul} | Apotek Mitra Bunda</title>
@@ -50,7 +51,7 @@ function halaman(res, judul, isi, status = 200, dashboard = false) {
 <body><header class="s-atas"><div class="s-wadah s-atas__isi">
 <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
 <a class="m-beranda" href="/">Kembali ke Beranda</a></div></header>
-<main class="m-wadah"><section class="m-panel${dashboard ? ' m-dashboard' : ''}"><h1>${judul}</h1>${isi}</section></main></body></html>`, status);
+<main class="m-wadah${samping ? ' m-wadah--foto' : ''}">${samping}<section class="m-panel${dashboard ? ' m-dashboard' : ''}"><h1>${judul}</h1>${isi}</section></main></body></html>`, status);
 }
 
 function formulir(req, res, daftar, { galat = '', nilai = {}, status = 200 } = {}) {
@@ -79,7 +80,8 @@ ${daftar ? `<label class="m-setuju"><input type="checkbox" name="setuju" value="
 <button class="s-tombol s-tombol--primer" type="submit">${daftar ? 'Daftar' : 'Masuk'}</button>
 </form>
 ${!daftar && bantuan ? `<p class="m-pembuka"><a href="https://wa.me/${bantuan.slice(1)}?text=${encodeURIComponent('Selamat pagi/siang, Admin Apotek Mitra Bunda. Saya ingin meminta bantuan pengaturan ulang kata sandi akun saya. Saya menghubungi melalui nomor WhatsApp yang terdaftar. Terima kasih.')}" target="_blank" rel="noopener noreferrer">Lupa Kata Sandi? Hubungi Admin</a></p>` : ''}
-<p class="m-pembuka">${daftar ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href="/member/${daftar ? 'masuk' : 'daftar'}">${daftar ? 'Masuk' : 'Daftar'}</a></p>`, status);
+<p class="m-pembuka">${daftar ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href="/member/${daftar ? 'masuk' : 'daftar'}">${daftar ? 'Masuk' : 'Daftar'}</a></p>`, status, false,
+  foto('masuk-daftar', { kelas: 'm-foto', alt: '', sizes: '(min-width: 900px) 420px, 1px' }));
 }
 
 function formDaftar(req, res) {

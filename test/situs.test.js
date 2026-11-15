@@ -36,7 +36,8 @@ test('Beranda berisi ajakan kesehatan; Produk, Layanan, Lokasi di halaman terpis
   assert.match(h, /Kenapa Keluarga Memilih Kami/);
   assert.match(h, /Tebus Resep Tanpa Antre Lama/);
   assert.match(h, /Pertanyaan yang Sering Diajukan/);
-  assert.match(h, /hero-keluarga-luas\.webp/);
+  assert.match(h, /hero-keluarga-desktop-1600\.webp/);
+  assert.match(h, /fetchpriority="high"/);
   assert.match(h, /apoteker-foto\.webp/);
   assert.doesNotMatch(h, /class="s-produk"|Katalog Produk|Jadi Member|Daftar Member|Masuk Member/, 'Beranda tanpa katalog dan tanpa ajakan member');
   for (const [jalur, nama] of [['/produk', 'Produk'], ['/layanan', 'Layanan'], ['/lokasi', 'Lokasi']]) {
