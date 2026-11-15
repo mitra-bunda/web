@@ -57,6 +57,7 @@ r.get('/', (req, res) => situs.beranda(req, res));
 r.get('/produk', (req, res) => situs.halamanProduk(req, res));
 r.get('/layanan', (req, res) => situs.halamanLayanan(req, res));
 r.get('/lokasi', (req, res) => situs.halamanLokasi(req, res));
+r.get('/panduan', (req, res) => require('./rute/panduan').publik(req, res));
 r.get('/kebijakan-privasi', (req, res) => require('./rute/privasi').halaman(req, res));
 r.get('/member/daftar', member.formDaftar);
 r.post('/member/daftar', member.daftar);
@@ -203,6 +204,7 @@ r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, 
 r.get('/admin/akuntansi/:laporan/ekspor.csv', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan, true));
 
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
+r.get('/admin/panduan', (req, res, sesi) => require('./rute/panduan').admin(req, res, sesi));
 r.get('/admin/customer', (req, res, sesi) => require('./rute/customer').daftar(req, res, sesi));
 r.get('/admin/customer.csv', (req, res) => require('./rute/customer').eksporCsv(req, res));
 r.get('/admin/kosongkan', (req, res, sesi) => require('./rute/kosongkan').tampil(req, res, sesi));
@@ -233,7 +235,7 @@ r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const TANPA_UJI = ['/admin/uji', '/admin/keluar', '/admin/pengaturan/akun', '/admin/pengaturan/cadangan'];
-const PUBLIK = new Set(['/admin/masuk', '/', '/kebijakan-privasi', '/masuk', '/daftar', '/produk', '/layanan', '/lokasi']);
+const PUBLIK = new Set(['/admin/masuk', '/', '/kebijakan-privasi', '/masuk', '/daftar', '/produk', '/layanan', '/lokasi', '/panduan']);
 const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {

@@ -31,10 +31,17 @@ function tautanKategori(judul) {
   return k ? `/produk?kategori=${k.id}` : `/produk?q=${encodeURIComponent(judul.split(' ')[0].toLowerCase())}`;
 }
 
+const PANDUAN_SINGKAT = [
+  ['customer-02-daftar', 'Daftar Akun', 'Cukup nomor WhatsApp dan kata sandi.'],
+  ['customer-05-produk', 'Pilih Produk', 'Tekan Pesan untuk Diambil pada produk yang tersedia.'],
+  ['customer-07-bayar', 'Transfer dan Unggah Bukti', 'Setelah apotek mengonfirmasi, unggah bukti transfer.'],
+  ['customer-09-resep', 'Tebus Resep', 'Kirim foto resep dokter lewat WhatsApp.'],
+];
+
 const MENU = [['/', 'Beranda'], ['/produk', 'Produk'], ['/layanan', 'Layanan'], ['/lokasi', 'Lokasi']];
 
 // Kerangka bersama: header (menu, Masuk, Daftar), isi halaman, kaki halaman, tombol WhatsApp melayang.
-function kirim(res, { P, kini, judul, deskripsi, isi }) {
+function kirim(res, { P, kini, judul, deskripsi, isi, kepala = '' }) {
   const wa = waLink(P.whatsapp, 'Halo Apotek Mitra Bunda, saya ingin bertanya.');
   const html = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -43,7 +50,7 @@ function kirim(res, { P, kini, judul, deskripsi, isi }) {
 <title>${esc(judul)}</title>
 <meta name="description" content="${esc(deskripsi)}">
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
-<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css"><link rel="stylesheet" href="/aset/css/beranda.css">
+<link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css"><link rel="stylesheet" href="/aset/css/beranda.css">${kepala}
 <script src="/aset/js/situs.js" defer></script><script src="/aset/js/ke-atas.js" defer></script><script src="/aset/js/validasi.js" defer></script></head>
 <body>
 <a class="sr" href="#isi">Langsung ke konten</a>
@@ -59,7 +66,7 @@ function kirim(res, { P, kini, judul, deskripsi, isi }) {
 <footer class="s-kaki s-kaki--navy"><div class="s-wadah">
   <div class="s-kaki__kolom">
     <div><a class="s-merek s-merek--putih" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="44" height="44"><span><small>Apotek</small>Mitra Bunda</span></a><p>Apotek keluarga dengan layanan ramah, lengkap, dan terpercaya untuk kesehatan Anda dan keluarga.</p></div>
-    <nav aria-label="Menu kaki"><b>Menu</b>${MENU.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}<a href="/kebijakan-privasi">Kebijakan Privasi</a></nav>
+    <nav aria-label="Menu kaki"><b>Menu</b>${MENU.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}<a href="/panduan">Panduan Customer</a><a href="/kebijakan-privasi">Kebijakan Privasi</a></nav>
     <div><b>Layanan Kami</b>${LAYANAN().slice(0, 5).map(l => `<a href="/layanan">${esc(l.nama)}</a>`).join('')}</div>
     <div><b>Hubungi Kami</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.telepon ? `<span>Telp. ${esc(P.telepon)}</span>` : ''}${P.whatsapp ? `<a href="${esc(wa)}" rel="noopener" target="_blank">WhatsApp ${esc(P.whatsapp)}</a>` : ''}${P.jam_buka ? `<span>${esc(P.jam_buka)}</span>` : ''}</div>
   </div>
@@ -171,6 +178,15 @@ function beranda(req, res) {
       <a href="/layanan" data-muncul><span class="b-ikon">${svg('M9 3h6v6h6v6h-6v6H9v-6H3V9h6z')}</span><b>Layanan</b><small>${layanan.length ? esc(layanan.slice(0, 3).map(l => l.nama).join(', ')) + ', dan lainnya.' : 'Cek kesehatan dan konsultasi apoteker.'}</small><span class="b-jelajah__panah">Lihat Layanan</span></a>
       <a href="/lokasi" data-muncul><span class="b-ikon">${svg('M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11zM12 12a2 2 0 100-4 2 2 0 000 4z')}</span><b>Lokasi</b><small>${P.jam_buka ? esc(P.jam_buka) : 'Alamat, jam buka, dan petunjuk arah.'}</small><span class="b-jelajah__panah">Lihat Lokasi</span></a>
     </div>
+  </div>
+</section>
+
+<section class="s-bagian" aria-labelledby="judul-panduan">
+  <div class="s-wadah">
+    <h2 id="judul-panduan">Cara Belanja di Apotek Kami</h2>
+    <p class="s-lead">Empat langkah mudah dari HP Anda. Lihat panduan bergambar lengkap bila butuh bantuan.</p>
+    <ol class="b-panduan">${PANDUAN_SINGKAT.map(([g, j, t], i) => `<li data-muncul><figure><img src="/aset/img/panduan/${g}.webp" alt="Tangkapan layar: ${j}" width="780" height="1440" loading="lazy" decoding="async"></figure><span class="b-panduan__no">${i + 1}</span><h3>${j}</h3><p>${t}</p></li>`).join('')}</ol>
+    <div class="s-aksi b-tengah"><a class="s-tombol s-tombol--primer" href="/panduan">Lihat Panduan Lengkap</a></div>
   </div>
 </section>
 
@@ -287,6 +303,13 @@ function halamanLokasi(req, res) {
 }
 
 // Foto unggahan hanya dibuka ke publik bila produknya memang ditampilkan di situs.
+function halamanPanduan(req, res, isi, kepala) {
+  const P = profil();
+  kirim(res, { P, kini: '/panduan', judul: `Panduan Customer | ${P.nama}`, deskripsi: `Panduan bergambar membuat akun, memesan produk, membayar, dan menebus resep di ${P.nama}.`, kepala,
+    isi: `${judulHalaman(P, '<h1>Panduan Customer</h1><p class="s-lead">Langkah bergambar untuk membuat akun, memesan produk untuk diambil, membayar, dan menebus resep.</p>')}
+<section class="s-bagian" aria-label="Isi panduan"><div class="s-wadah">${isi}</div></section>` });
+}
+
 function gambar(req, res, id) {
   const p = db.prepare(`SELECT p.foto FROM produk p WHERE p.id = ? AND p.tampil = 1 AND p.aktif = 1 AND ${SQL_BOLEH_PUBLIK}`).get(id);
   if (!p || !p.foto) { res.writeHead(404); return res.end(); }
@@ -298,4 +321,4 @@ function gambarLokasi(req, res, nama) {
   kirimFoto(req, res, nama);
 }
 
-module.exports = { beranda, halamanProduk, halamanLayanan, halamanLokasi, gambar, gambarLokasi };
+module.exports = { halamanPanduan, beranda, halamanProduk, halamanLayanan, halamanLokasi, gambar, gambarLokasi };

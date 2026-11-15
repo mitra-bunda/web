@@ -108,6 +108,7 @@ function dasbor(req, res, sesi) {
         <div class="baris-aksi">
           <a class="tombol tombol--primer" href="/admin/penjualan">Buka Kasir</a>
           <a class="tombol tombol--sekunder" href="/admin/produk">Kelola Produk</a>
+          <a class="tombol tombol--sekunder" href="/admin/panduan">Panduan Admin</a>
         </div>
       </div>
       <figure class="dasbor-grafik">
