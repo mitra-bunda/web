@@ -11,13 +11,13 @@ const MENU = [
   ['/admin/pesanan', 'doc', 'Pesanan Customer'],
   ['/admin/karantina', 'box', 'Karantina Retur'],
   ['/admin/konsinyasi', 'hand', 'Konsinyasi'],
-  ['/admin/invoice', 'doc', 'Invoice'],
+  ['/admin/invoice', 'doc', 'Invoice Manual'],
   ['/admin/opname', 'edit', 'Stok Opname'],
   ['/admin/layanan', 'pill', 'Layanan dan Harga'],
   ['/admin/keuangan', 'wallet', 'Keuangan'],
   ['/admin/akuntansi', 'book', 'Akuntansi'],
 ];
-const BAWAH = [['/admin', 'home', 'Dashboard'], ['/admin/produk', 'box', 'Produk'], ['/admin/penjualan', 'cart', 'Kasir'], ['/admin/konsinyasi', 'hand', 'Titipan'], ['/admin/keuangan', 'wallet', 'Keuangan']];
+const BAWAH = [['/admin', 'home', 'Dashboard'], ['/admin/produk', 'box', 'Produk'], ['/admin/penjualan', 'cart', 'Kasir'], ['/admin/konsinyasi', 'hand', 'Konsinyasi'], ['/admin/keuangan', 'wallet', 'Keuangan']];
 
 const aktif = (href, kini) => (href === '/admin' ? kini === '/admin' : kini.startsWith(href)) ? ' aria-current="page"' : '';
 const inisial = (n) => String(n || '?').split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase();
@@ -29,11 +29,11 @@ function sisi(kini, sub, csrf, tindakanPesanan) {
     <span class="adm-menu__sorot" aria-hidden="true"></span>
     ${MENU.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}${h === '/admin/pesanan' && tindakanPesanan ? `<span class="pesanan-badge" aria-label="${tindakanPesanan} pesanan menunggu tindakan">${tindakanPesanan}</span>` : ''}</a>`).join('\n    ')}
     <button type="button" class="sakelar-sub" aria-expanded="false" aria-controls="${sub}">${ikon('gear')}Pengaturan${ikon('down', 'panah')}</button>
-    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil Apotek</a><a href="/admin/pengaturan/akun">Akun Saya</a><a href="/admin/pengaturan/member">Reset Kata Sandi Customer</a><a href="/admin/kontak">Customer dan Agent</a><a href="/admin/pengaturan/kategori">Kategori</a><a href="/admin/pengaturan/cadangan">Cadangan Data</a><a href="/admin/uji">Mode Uji Coba</a></div>
+    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil Apotek</a><a href="/admin/pengaturan/akun">Akun Saya</a><a href="/admin/pengaturan/member">Reset Kata Sandi Customer</a><a href="/admin/kontak">Customer dan Agent</a><a href="/admin/pengaturan/kategori">Kategori Produk</a><a href="/admin/pengaturan/cadangan">Cadangan Data</a><a href="/admin/uji">Mode Uji Coba</a></div>
   </nav>
   <form class="adm-menu adm-keluar" method="post" action="/admin/keluar" data-konfirmasi="keluar">
     <input type="hidden" name="_csrf" value="${esc(csrf)}">
-    <button type="submit">${ikon('out')}Logout</button>
+    <button type="submit">${ikon('out')}Keluar</button>
   </form>
 </aside>`;
 }

@@ -117,7 +117,7 @@ function formulir(req, res, sesi, k = {}, galat) {
       </div>
       <div class="formulir__aksi"><button class="tombol tombol--primer">Simpan Transaksi</button></div>
     </form>`;
-  res.html(halaman({ judul, kini: DASAR, sesi, isi, kepala: laporan.GERAK }), galat ? 400 : 200);
+  res.html(halaman({ judul: 'Catat Transaksi', kini: DASAR, sesi, isi, kepala: laporan.GERAK }), galat ? 400 : 200);
 }
 
 function simpan(req, res, sesi) {

@@ -254,7 +254,7 @@ ${!p.batal && p.cara === 'transfer' && (!p.status || p.status === 'ditolak') ? `
 <button class="s-tombol s-tombol--primer" type="submit">Simpan Profil</button></form>
 <dl class="m-data"><div><dt>Nomor WhatsApp</dt><dd>${esc(data.whatsapp)}</dd></div>${sejak ? `<div><dt>Member Sejak</dt><dd>${esc(sejak)}</dd></div>` : ''}</dl>
 <div class="m-transaksi__aksi"><a class="s-tombol s-tombol--sekunder" href="/member/kata-sandi">Ganti Kata Sandi</a></div></section>`;
-  res.html(kerangka({ judul: 'Dashboard Customer', kini: '/member/akun', isi, data, nama, apotek, tindakan: tindakanPesanan }));
+  res.html(kerangka({ judul: 'Beranda', kini: '/member/akun', isi, data, nama, apotek, tindakan: tindakanPesanan }));
 }
 
 function nota(req, res) {
@@ -347,8 +347,8 @@ function aksiCustomer(data) {
 <div class="m-tombol-aksi">
 <a class="s-tombol s-tombol--primer" href="${esc(tautan('Halo Apotek Mitra Bunda, saya ingin menebus resep dokter. Boleh saya kirim foto resepnya?'))}" target="_blank" rel="noopener noreferrer">Tebus Resep lewat WhatsApp</a>
 <a class="s-tombol s-tombol--sekunder" href="${esc(tautan('Halo Apotek Mitra Bunda, saya ingin menanyakan ketersediaan produk.'))}" target="_blank" rel="noopener noreferrer">Tanya Stok Produk</a>
-<a class="s-tombol s-tombol--sekunder" href="/produk">Lihat Katalog</a>
-<a class="s-tombol s-tombol--sekunder" href="/layanan">Layanan Cek Kesehatan</a>
+<a class="s-tombol s-tombol--sekunder" href="/produk">Lihat Produk</a>
+<a class="s-tombol s-tombol--sekunder" href="/layanan">Lihat Layanan</a>
 </div></section>`;
 }
 

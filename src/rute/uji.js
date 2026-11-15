@@ -17,7 +17,7 @@ function halamanUji(req, res, sesi) {
       <ul class="petunjuk">
         <li>Dokumen yang dicetak selama uji coba diberi tanda Uji Coba dan tidak berlaku.</li>
         <li>Data uji dibuang saat Anda menekan Atur Ulang Data Uji atau saat aplikasi diperbarui.</li>
-        <li>Logout, Akun Saya, dan Cadangan Data tetap bekerja pada data asli.</li>
+        <li>Keluar, Akun Saya, dan Cadangan Data tetap bekerja pada data asli.</li>
       </ul>
       <div class="baris-aksi">
       ${sesi.uji
