@@ -34,7 +34,7 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
         <h2 class="sr" id="judul-cari">Pilih Produk</h2>
         <div class="kasir__cari">
           <label class="medan medan--cari"><span class="sr">Cari produk</span>${ikon('search')}<input type="search" id="cari-produk" placeholder="Cari nama atau kode" autocomplete="off"></label>
-          <button class="adm-kotak" type="button" id="pindai-barcode" aria-label="Pindai barcode" hidden>${ikon('search')}</button>
+          <button class="adm-kotak" type="button" id="pindai-barcode" aria-label="Pindai barcode" hidden>${ikon('scan')}</button>
         </div>
         <ul class="kasir__daftar" id="daftar-produk">${produk.map(p => `
           <li><button type="button" class="kasir__item" aria-label="Tambah ${esc(p.nama)} ke keranjang, ${rupiah(p.harga_jual)}, ${p.stok > 0 ? `stok ${p.stok} ${esc(p.satuan)}` : 'stok habis'}${WAJIB_RESEP.has(p.golongan) ? ', wajib resep' : ''}" data-id="${p.id}" data-nama="${esc(p.nama)}" data-kode="${esc(p.kode || '')}" data-harga="${p.harga_jual}" data-stok="${p.stok}" data-satuan="${esc(p.satuan)}" data-resep="${WAJIB_RESEP.has(p.golongan) ? 1 : 0}"${p.stok > 0 ? '' : ' disabled'}>
@@ -47,7 +47,7 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
       <section class="adm-panel kasir__keranjang" aria-labelledby="judul-keranjang">
         <div class="kartu__kepala"><h2 id="judul-keranjang">Keranjang</h2><span class="chip" id="jumlah-item">0 item</span></div>
         <ul class="keranjang" id="keranjang" aria-live="polite"></ul>
-        <p class="petunjuk" id="keranjang-kosong">Ketuk produk untuk menambahkannya.</p>
+        <p class="petunjuk" id="keranjang-kosong">Ketuk produk atau pindai barcode untuk menambahkannya. Untuk jasa saja, isi jumlah di Tambah Jasa Layanan.</p>
         <template id="templat-keranjang"><li class="keranjang__baris">
           <input type="hidden" name="produk_id[]"><span class="keranjang__nama"><b></b><small></small></span>
           <span class="langkah-jumlah"><button type="button" class="adm-kotak" data-ubah="-1" aria-label="Kurangi">−</button><input name="jumlah[]" inputmode="numeric" aria-label="Jumlah"><button type="button" class="adm-kotak" data-ubah="1" aria-label="Tambah">+</button></span>
@@ -80,8 +80,8 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
       <a class="ke-keranjang__info" href="#judul-keranjang"><span id="ke-keranjang-teks">0 item</span><span class="ke-keranjang__total">Total <b id="ke-keranjang-total">Rp0</b></span></a>
       <button class="ke-keranjang__bayar" type="submit" form="form-kasir" id="bilah-bayar" disabled>Bayar</button>
     </div>
-    <dialog class="dialog dialog--pindai" id="dialog-pindai" aria-labelledby="judul-pindai"><h2 id="judul-pindai">Pindai Barcode</h2><video id="video-pindai" playsinline muted></video><p class="petunjuk" id="status-pindai"></p><form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal">Tutup</button></form></dialog>`;
-  res.html(halaman({ judul: 'Kasir', kini: '/admin/penjualan', sesi, isi, kepala: '<script src="/aset/js/kasir.js" defer></script>' }), galat ? 422 : 200);
+    <dialog class="dialog dialog--pindai" id="dialog-pindai" aria-labelledby="judul-pindai"><h2 id="judul-pindai">Pindai Barcode</h2><div class="pindai-layar"><video id="video-pindai" playsinline muted autoplay></video><span class="pindai-garis" aria-hidden="true"></span></div><p class="petunjuk" id="status-pindai"></p><form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal">Tutup</button></form></dialog>`;
+  res.html(halaman({ judul: 'Kasir', kini: '/admin/penjualan', sesi, isi, kepala: '<script src="/aset/js/barcode.js" defer></script><script src="/aset/js/kasir.js" defer></script>' }), galat ? 422 : 200);
 }
 
 function simpan(req, res, sesi) {
@@ -316,7 +316,7 @@ function dokumen(req, res, sesi, id, jenis, kembali = `/admin/penjualan/${id}`, 
       ${statusPembayaran ? `<p class="dok__kecil">Status: ${statusPembayaran}. Dokumen ini bukan kuitansi pembayaran.</p>` : ''}${tabel}${jenis === 'invoice' ? `<p class="dok__kecil">Terbilang: ${esc(terbilang(p.total))}</p>${ttd}` : '<p class="dok__kecil dok__tengah">Terima kasih. Semoga lekas sehat.</p>'}${catatanPajak}`;
   }
   res.html(halamanPolos({ judul: `${judulJenis} ${p.nomor}`, isi: `
-    <div class="dok-bilah"><a class="tombol tombol--sekunder" href="${esc(kembali)}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+    <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="${esc(kembali)}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
     <article class="dok dok--${jenis}${p.batal ? ' dok--batal' : ''}">${p.batal ? '<p class="dok__cap">DIBATALKAN</p>' : ''}${tubuh}</article>
     <script src="/aset/js/cetak.js"></script>`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">' }));
 }
@@ -351,7 +351,7 @@ function batal(req, res, sesi, id) {
 function formPihak(res, sesi, p, jenis, galat = '') {
   const label = jenis === 'kuitansi' ? 'kuitansi' : 'invoice';
   const isi = `
-    <div class="adm-judul"><h1>Lawan Transaksi</h1><a class="tombol tombol--sekunder" href="/admin/penjualan/${p.id}">Kembali</a></div>
+    <div class="adm-judul"><h1>Lawan Transaksi</h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/penjualan/${p.id}">Kembali</a></div>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <form class="adm-panel formulir" method="post" action="/admin/penjualan/${p.id}/pihak" data-konfirmasi="Terbitkan ${label} atas nama ini? Nama tidak dapat diubah setelah diterbitkan.">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="jenis" value="${jenis}">
@@ -443,7 +443,7 @@ function tutup(req, res, sesi, galat = '') {
   const riwayatTutup = db.prepare('SELECT * FROM tutup_kasir ORDER BY tanggal DESC LIMIT 14').all();
   const tunai = tunaiHari(t);
   const isi = `
-    <div class="adm-judul"><h1>Tutup Kasir</h1><a class="tombol tombol--sekunder" href="/admin/penjualan">Kembali ke Kasir</a></div>
+    <div class="adm-judul"><h1>Tutup Kasir</h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/penjualan">Kembali ke Kasir</a></div>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     ${sudah ? `<p class="pemberitahuan" role="status">Kasir ${tgl(t)} sudah ditutup. Selisih ${sudah.selisih >= 0 ? 'lebih' : 'kurang'} ${rupiah(Math.abs(sudah.selisih))}.</p>` : `
     <form class="adm-panel formulir" method="post" action="/admin/penjualan/tutup" data-konfirmasi="Tutup kasir hari ini? Transaksi hari ini tidak bisa dibatalkan setelahnya." id="form-tutup">

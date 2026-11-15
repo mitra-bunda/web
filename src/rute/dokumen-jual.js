@@ -9,7 +9,7 @@ const { ambil } = require('./penjualan');
 
 const kop = (P) => `<header class="dok__kop"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(P.nama)}</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.telepon ? `<span>Telp. ${esc(P.telepon)}</span>` : ''}${P.apoteker ? `<span>Apoteker: ${esc(P.apoteker)}</span>` : ''}${P.sipa ? `<span>SIPA ${esc(P.sipa)}</span>` : ''}</div></header>`;
 const cetak = (res, judul, kembali, isi, kelas = '') => res.html(halamanPolos({ judul, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">', isi: `
-  <div class="dok-bilah"><a class="tombol tombol--sekunder" href="${kembali}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+  <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="${kembali}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
   ${kelas === 'polos' ? isi : `<article class="dok dok--lebar">${isi}</article>`}<script src="/aset/js/cetak.js"></script>` }));
 
 const barisProduk = (id) => db.prepare(`SELECT pb.produk_id, p.nama, p.satuan, p.golongan, SUM(pb.jumlah) jumlah, e.jenis, e.aturan, e.keterangan
@@ -29,7 +29,7 @@ function formEtiket(req, res, sesi, id, galat = '') {
         <div class="baris-2"><label class="medan"><span>Jenis Etiket</span><select name="jenis[]"><option value="dalam"${x.jenis !== 'luar' ? ' selected' : ''}>Putih, Obat Dalam</option><option value="luar"${x.jenis === 'luar' ? ' selected' : ''}>Biru, Obat Luar</option></select></label>
         <label class="medan"><span>Aturan Pakai</span><input name="aturan[]" maxlength="60" value="${esc(x.aturan || '')}"></label></div>
         <label class="medan"><span>Keterangan (Opsional)</span><input name="keterangan[]" maxlength="80" value="${esc(x.keterangan || '')}"></label></fieldset>`).join('')}
-      <div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/penjualan/${id}">Kembali</a><button class="tombol tombol--primer" type="submit">Simpan dan Cetak Etiket</button></div>
+      <div class="baris-aksi"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/penjualan/${id}">Kembali</a><button class="tombol tombol--primer" type="submit">Simpan dan Cetak Etiket</button></div>
     </form>`;
   res.html(halaman({ judul: 'Etiket Obat', kini: '/admin/penjualan', sesi, isi }), galat ? 422 : 200);
 }

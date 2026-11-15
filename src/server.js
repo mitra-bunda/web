@@ -48,7 +48,7 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
     <label class="medan"><span>Nama Pengguna</span><input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(email)}" autofocus></label>
     <label class="medan"><span>Kata Sandi</span><input type="password" name="sandi" autocomplete="current-password" required minlength="10"></label>
     <button class="tombol tombol--primer tombol--penuh" type="submit">Masuk</button>
-    <a class="tombol tombol--sekunder tombol--penuh" href="/">Kembali ke Beranda</a>
+    <a class="tombol tombol--sekunder tombol--penuh tombol--kembali" href="/">Kembali ke Beranda</a>
   </form>
 </main>` }), status);
 }
@@ -223,7 +223,7 @@ r.get('/admin/:modul', (req, res, sesi, p) => {
   if (!SEGERA[p.modul]) return null;
   res.html(halaman({ judul: SEGERA[p.modul], kini: '/admin/' + p.modul, sesi, isi: `
     <div class="adm-judul"><h1>${SEGERA[p.modul]}</h1></div>
-    <section class="adm-panel"><div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Sedang Dibangun</h3><p>Modul ${SEGERA[p.modul].toLowerCase()} akan tersedia pada tahap berikutnya.</p><a class="tombol tombol--primer" href="/admin">Kembali ke Dashboard</a></div></section>` }));
+    <section class="adm-panel"><div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Sedang Dibangun</h3><p>Modul ${SEGERA[p.modul].toLowerCase()} akan tersedia pada tahap berikutnya.</p><a class="tombol tombol--primer tombol--kembali" href="/admin">Kembali ke Dashboard</a></div></section>` }));
 });
 r.get('/admin/pengaturan', (req, res) => res.alih('/admin/pengaturan/apotek'));
 r.get('/admin/pengaturan/apotek', (req, res, sesi) => pengaturan.halamanProfil(req, res, sesi));
@@ -264,7 +264,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     const cocok = r.cari(req.method, url.pathname);
-    if (!cocok) { res.html(halamanPolos({ judul: 'Tidak ditemukan', isi: '<main class="masuk-admin"><div class="adm-panel masuk-admin__kartu"><h1>Halaman Tidak Ditemukan</h1><a class="tombol tombol--primer" href="/">Kembali ke Beranda</a></div></main>' }), 404); return; }
+    if (!cocok) { res.html(halamanPolos({ judul: 'Tidak ditemukan', isi: '<main class="masuk-admin"><div class="adm-panel masuk-admin__kartu"><h1>Halaman Tidak Ditemukan</h1><a class="tombol tombol--primer tombol--kembali" href="/">Kembali ke Beranda</a></div></main>' }), 404); return; }
 
     const ruteMember = RUTE_MEMBER.has(url.pathname.replace(/\/$/, ''));
     const sesi = ruteMember ? null : auth.ambilSesi(bacaCookie(req)[NAMA_KUKI]);

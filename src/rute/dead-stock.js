@@ -33,7 +33,7 @@ function laporan(req, res, sesi) {
   const total = milik.reduce((s, x) => s + x.nilai, 0);
   const isi = `
     <div class="adm-judul"><h1>Dead Stock</h1>
-      <div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/produk">Kembali ke Produk</a>
+      <div class="baris-aksi"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/produk">Kembali ke Produk</a>
       <a class="tombol tombol--primer" href="/admin/produk/dead-stock.csv?hari=${hari}">Ekspor Excel</a></div></div>
     <nav class="tab" aria-label="Periode tidak terjual">${PILIHAN.map(h => `<a href="/admin/produk/dead-stock?hari=${h}"${h === hari ? ' aria-current="page"' : ''}>${h} Hari</a>`).join('')}</nav>
     <section class="adm-panel adm-stat"><span>Nilai Pokok Tertahan (Milik Apotek)</span><b>${rupiah(total)}</b><small>${milik.length} produk tidak terjual ${hari} hari terakhir${baris.length > milik.length ? `, ditambah ${baris.length - milik.length} produk titipan` : ''}</small></section>

@@ -377,3 +377,8 @@ a{color:var(--warna-tautan)}
 
 .s-produk-filter { margin-block: 16px; }
 .s-produk-filter > summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }
+/* Tombol Kembali di situs dan halaman Customer. */
+.s-tombol--kembali{gap:8px;border-color:var(--mb-navy)}
+.s-tombol--kembali:hover{background:var(--mb-biru-muda)}
+.s-tombol--kembali::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center/contain no-repeat}
+.s-atas .m-beranda{min-height:44px;padding:0 16px;font-size:.9375rem}

@@ -54,19 +54,19 @@
   hitung();
 
   var tPindai=document.getElementById('pindai-barcode'),dlg=document.getElementById('dialog-pindai'),video=document.getElementById('video-pindai'),st=document.getElementById('status-pindai');
-  if(!('BarcodeDetector' in window)||!navigator.mediaDevices)return;
+  if(!window.PembacaBarcode||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
   tPindai.hidden=false;var aliran=null,jalan=false;
-  function berhenti(){jalan=false;if(aliran){aliran.getTracks().forEach(function(t){t.stop();});aliran=null;}}
+  function berhenti(){jalan=false;if(aliran){aliran.getTracks().forEach(function(t){t.stop();});aliran=null;}video.srcObject=null;}
   dlg.addEventListener('close',berhenti);
   tPindai.addEventListener('click',function(){
-    var det=new BarcodeDetector();dlg.showModal();st.textContent='Arahkan kamera ke barcode produk.';
-    navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){aliran=s;video.srcObject=s;return video.play();}).then(function(){
+    var det=PembacaBarcode.buatPembaca();dlg.showModal();st.textContent='Arahkan garis merah ke barcode produk.';
+    navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false}).then(function(s){aliran=s;video.srcObject=s;return video.play();}).then(function(){
       jalan=true;var akhir='';(function cek(){if(!jalan)return;det.detect(video).then(function(h){
-        if(h.length&&h[0].rawValue!==akhir){akhir=h[0].rawValue;var b=[].find.call(daftar.querySelectorAll('.kasir__item'),function(x){return x.dataset.kode===akhir;});
-          if(b&&!b.disabled){tambah(b.dataset.id);st.textContent=b.dataset.nama+' ditambahkan. Pindai produk berikutnya.';}
-          else st.textContent='Kode '+akhir+' tidak ditemukan atau stok habis.';
+        if(h.length&&h[0].rawValue!==akhir){akhir=h[0].rawValue;var b=[].find.call(daftar.querySelectorAll('.kasir__item'),function(x){return PembacaBarcode.samaKode(x.dataset.kode,akhir);});
+          if(b&&!b.disabled){tambah(b.dataset.id);st.textContent=b.dataset.nama+' ditambahkan. Pindai produk berikutnya.';if(navigator.vibrate)navigator.vibrate(60);}
+          else st.textContent='Kode '+akhir+(b?' stok habis.':' belum terdaftar di produk.');
           setTimeout(function(){akhir='';},1500);}
-        requestAnimationFrame(cek);}).catch(function(){requestAnimationFrame(cek);});})();
-    }).catch(function(){st.textContent='Kamera tidak dapat dibuka. Periksa izin kamera di peramban.';});
+        setTimeout(cek,det.bawaan?60:120);}).catch(function(){setTimeout(cek,200);});})();
+    }).catch(function(){st.textContent='Kamera tidak dapat dibuka. Izinkan akses kamera untuk situs ini di pengaturan peramban.';});
   });
 })();

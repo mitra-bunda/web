@@ -164,3 +164,6 @@ p{margin:0}
   .sambutan{grid-template-columns:1fr}
   .sambutan__maskot{display:none}
 }
+/* Tombol Kembali: tombol bergaris dengan panah, dipakai di admin, dokumen, dan halaman galat. */
+.tombol--sekunder{background:#fff;color:var(--mb-navy,#0B3D91);border-color:var(--mb-navy,#0B3D91)}
+.tombol--kembali::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center/contain no-repeat}

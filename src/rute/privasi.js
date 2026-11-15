@@ -110,7 +110,7 @@ function halaman(req, res) {
 <script src="/aset/js/ke-atas.js" defer></script><script src="/aset/js/validasi.js" defer></script></head>
 <body><header class="s-atas"><div class="s-wadah s-atas__isi">
 <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="${nama}" width="242" height="230"></a>
-<a class="m-beranda" href="/">Kembali ke Beranda</a></div></header>
+<a class="s-tombol s-tombol--sekunder s-tombol--kembali m-beranda" href="/">Kembali ke Beranda</a></div></header>
 <main class="m-wadah"><article class="m-panel kp"><h1>Kebijakan Privasi</h1>${isi}</article></main></body></html>`);
 }
 

@@ -20,7 +20,7 @@ function formulir(req, res, sesi, k = {}, galat = '') {
   const tanggal = k.tanggal || req.query.get('bulan') || hariIni().slice(0, 8) + '01';
   if (!tanggalSah(tanggal) || !tanggal.endsWith('-01') || tanggal > hariIni()) return res.alih('/admin/akuntansi');
   const saldo = saldoModal(tanggal);
-  const isi = `<div class="adm-judul"><h1>Koreksi Saldo Awal Modal</h1><a class="tombol tombol--sekunder" href="/admin/akuntansi/jurnal-umum?awal=${tanggal}">Kembali ke Jurnal</a></div>
+  const isi = `<div class="adm-judul"><h1>Koreksi Saldo Awal Modal</h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/akuntansi/jurnal-umum?awal=${tanggal}">Kembali ke Jurnal</a></div>
     ${galat ? `<p role="alert" class="pemberitahuan pemberitahuan--galat">${esc(galat)}</p>` : ''}
     <form class="adm-panel formulir" method="post" action="${JALUR}" data-konfirmasi="Catat selisih sebagai jurnal koreksi modal? Periksa akun lawan dan alasan.">
       <p>Saldo awal tanggal <b>${tanggal}</b> adalah <b>${rupiah(saldo)}</b>. Sistem mencatat selisih sebagai jurnal baru pada tanggal tersebut. Gunakan Kas atau Bank jika koreksi memang berkaitan dengan saldo dana.</p>
