@@ -79,8 +79,7 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
     <div class="ke-keranjang" id="ke-keranjang" hidden>
       <a class="ke-keranjang__info" href="#judul-keranjang"><span id="ke-keranjang-teks">0 item</span><span class="ke-keranjang__total">Total <b id="ke-keranjang-total">Rp0</b></span></a>
       <button class="ke-keranjang__bayar" type="submit" form="form-kasir" id="bilah-bayar" disabled>Bayar</button>
-    </div>
-    <dialog class="dialog dialog--pindai" id="dialog-pindai" aria-labelledby="judul-pindai"><h2 id="judul-pindai">Pindai Barcode</h2><div class="pindai-layar"><video id="video-pindai" playsinline muted autoplay></video><span class="pindai-garis" aria-hidden="true"></span></div><p class="petunjuk" id="status-pindai"></p><form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal">Tutup</button></form></dialog>`;
+    </div>`;
   res.html(halaman({ judul: 'Kasir', kini: '/admin/penjualan', sesi, isi, kepala: '<script src="/aset/js/barcode.js" defer></script><script src="/aset/js/kasir.js" defer></script>' }), galat ? 422 : 200);
 }
 

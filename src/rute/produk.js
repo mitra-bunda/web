@@ -167,7 +167,7 @@ function formulir(res, sesi, p, galat) {
       </div>
       <div class="formulir__grid">
         <label class="medan medan--lebar"><span>Nama Produk</span><input name="nama" required maxlength="120" value="${v('nama')}"></label>
-        <label class="medan"><span>Kode atau Barcode</span><input name="kode" maxlength="40" value="${v('kode')}" inputmode="numeric"></label>
+        <div class="medan medan--barcode"><label for="kode-produk">Kode atau Barcode</label><div class="medan__gabung"><input id="kode-produk" name="kode" maxlength="40" value="${v('kode')}" inputmode="numeric"><button class="tombol tombol--sekunder" type="button" id="pindai-kode" hidden>${ikon('scan')}Pindai</button></div><small class="petunjuk">Angka di bawah garis barcode kemasan, misalnya 8997220249055.</small></div>
         <label class="medan"><span>Kategori</span><select name="kategori_id"><option value="">Tanpa Kategori</option>${kategori.map(k => `<option value="${k.id}"${k.id === Number(p.kategori_id) ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>
         <label class="medan"><span>Golongan</span><select name="golongan">${Object.entries(GOLONGAN).map(([k, t]) => `<option value="${k}"${(p.golongan || 'bebas') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="medan"><span>Bentuk (untuk Gambar Bawaan)</span><select name="bentuk">${Object.entries(BENTUK).map(([k, t]) => `<option value="${k}"${(p.bentuk || 'tablet') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -200,7 +200,7 @@ function formulir(res, sesi, p, galat) {
       ${batch.length ? `<ul class="daftar-batch">${batch.map(b => `<li><b>${esc(b.no_batch || 'Tanpa no. batch')}</b><span>ED ${tgl(b.kedaluwarsa)}</span><span>${b.jumlah} ${v('satuan')}</span></li>`).join('')}</ul>` : '<p class="petunjuk">Belum ada stok. Stok bertambah lewat menu Pembelian atau Konsinyasi.</p>'}</div>`}
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/produk">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Produk</button></div>
     </form>`;
-  res.html(halaman({ judul: baru ? 'Tambah Produk' : 'Ubah Produk', kini: '/admin/produk', sesi, isi, kepala: '<script src="/aset/js/harga.js" defer></script>' }), galat ? 422 : 200);
+  res.html(halaman({ judul: baru ? 'Tambah Produk' : 'Ubah Produk', kini: '/admin/produk', sesi, isi, kepala: '<script src="/aset/js/harga.js" defer></script><script src="/aset/js/barcode.js" defer></script><script src="/aset/js/produk-barcode.js" defer></script>' }), galat ? 422 : 200);
 }
 
 function bacaIsian(k) {

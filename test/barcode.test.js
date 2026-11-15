@@ -7,7 +7,8 @@ const { bacaGaris, bacaGambar, checksum, samaKode } = require('../public/js/barc
 const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
 const G = ['0100111', '0110011', '0011011', '0100001', '0011101', '0111001', '0000101', '0010001', '0001001', '0010111'];
 const R = L.map(p => p.replace(/./g, c => (c === '0' ? '1' : '0')));
-const PAR = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLG', 'LGGGGL', 'LGLGLG', 'LGLGGL'];
+// Tabel paritas angka pertama EAN-13 (GS1). Awalan 8 (barcode Indonesia 899) = LGLGGL.
+const PAR = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLG', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
 const lengkapi = (k) => { let s = 0; for (let i = 0; i < k.length; i++) s += Number(k[i]) * ((k.length - i) % 2 ? 3 : 1); return k + ((10 - (s % 10)) % 10); };
 function modul13(kode) {
   const p = PAR[Number(kode[0])];
@@ -92,4 +93,15 @@ test('kode produk UPC-A 12 digit cocok dengan EAN-13 berawalan 0', () => {
   assert.ok(samaKode('8992772311076', '8992772311076'));
   assert.ok(!samaKode('', '8992772311076'));
   assert.ok(!samaKode('8992772311075', '8992772311076'));
+});
+
+test('foto kemasan obat asli dari iPhone terbaca benar (regresi tabel paritas awalan 8)', () => {
+  const data = require('./data/barcode-foto-kemasan.json');
+  for (const g of data.baris) assert.strictEqual(bacaGaris(Uint8ClampedArray.from(g)), data.kode);
+});
+
+test('barcode berawalan 8 dan 9 (Indonesia, buku) terbaca dengan paritas yang benar', () => {
+  for (const k of ['8997220249055', '8992772311076', lengkapi('978020137962'), lengkapi('750103131130')]) {
+    assert.strictEqual(bacaGaris(garis(modul13(k), { lebar: 3 })), k, k);
+  }
 });

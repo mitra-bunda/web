@@ -31,22 +31,18 @@
   if(sel)sel.addEventListener('change',atur);if(cara)cara.addEventListener('change',atur);atur();
   hitung();
 
-  /* pindai barcode dengan kamera (public/js/barcode.js: BarcodeDetector atau pembaca EAN sendiri untuk iPhone) */
-  var tPindai=document.getElementById('pindai-barcode'),dlg=document.getElementById('dialog-pindai'),video=document.getElementById('video-pindai'),st=document.getElementById('status-pindai');
-  if(!tPindai||!window.PembacaBarcode||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
-  tPindai.hidden=false;var aliran=null,jalan=false;
-  function berhenti(){jalan=false;if(aliran){aliran.getTracks().forEach(function(t){t.stop();});aliran=null;}video.srcObject=null;}
-  dlg.addEventListener('close',berhenti);
+  /* pindai barcode: kamera, foto, atau ketik angka (public/js/barcode.js) */
+  var tPindai=document.getElementById('pindai-barcode');
+  if(!tPindai||!window.PembacaBarcode)return;
+  tPindai.hidden=false;
   tPindai.addEventListener('click',function(){
-    var det=PembacaBarcode.buatPembaca();dlg.showModal();st.textContent='Arahkan garis merah ke barcode produk.';
-    navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false}).then(function(s){aliran=s;video.srcObject=s;return video.play();}).then(function(){
-      jalan=true;(function cek(){if(!jalan)return;det.detect(video).then(function(h){
-        if(h.length){var kode=h[0].rawValue,opsi=[].find.call(templat.content.querySelectorAll('option[data-kode]'),function(o){return PembacaBarcode.samaKode(o.dataset.kode,kode);});
-          if(!opsi){st.textContent='Kode '+kode+' belum terdaftar di produk.';setTimeout(cek,1200);return;}if(navigator.vibrate)navigator.vibrate(60);
-          var kosong=[].find.call(wadah.querySelectorAll('[name="produk_id[]"]'),function(s){return !s.value;})||tambah().querySelector('select');
-          kosong.value=opsi.value;kosong.dispatchEvent(new Event('change',{bubbles:true}));
-          berhenti();dlg.close();var jml=kosong.closest('.baris-beli').querySelector('[name="jumlah[]"]');if(jml)jml.focus();return;}
-        setTimeout(cek,det.bawaan?60:120);}).catch(function(){setTimeout(cek,200);});})();
-    }).catch(function(){st.textContent='Kamera tidak dapat dibuka. Izinkan akses kamera untuk situs ini di pengaturan peramban.';});
+    PembacaBarcode.pindai(function(kode){
+      var opsi=[].find.call(templat.content.querySelectorAll('option[data-kode]'),function(o){return PembacaBarcode.samaKode(o.dataset.kode,kode);});
+      if(!opsi)return {berhasil:false,pesan:'Kode '+kode+' belum terdaftar. Isi kode ini di Kode atau Barcode pada data produk.'};
+      var kosong=[].find.call(wadah.querySelectorAll('[name="produk_id[]"]'),function(s){return !s.value;})||tambah().querySelector('select');
+      kosong.value=opsi.value;kosong.dispatchEvent(new Event('change',{bubbles:true}));
+      var jml=kosong.closest('.baris-beli').querySelector('[name="jumlah[]"]');setTimeout(function(){if(jml)jml.focus();},50);
+      return {tutup:true,pesan:''};
+    });
   });
 })();
