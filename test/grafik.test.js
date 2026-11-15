@@ -28,7 +28,7 @@ test('grafik memuat sumbu, angka tiap titik, rata-rata, dan animasi tanpa inline
   assert.match(svg, /<animateMotion/);
   assert.equal((svg.match(/class="gr-titik t\d"/g) || []).length, 7);
   assert.match(svg, />40 rb</);
-  assert.match(svg, /Rata-rata 5,7 rb/);
+  assert.match(svg, /Rata-rata 5,7 rb per hari/);
   assert.match(svg, />H6</);
   assert.doesNotMatch(svg, /\sstyle=|<script|NaN|Infinity/);
   const kosong = grafikGaris([0, 0, 0].map((nilai, i) => ({ label: 'H' + i, nilai })), { id: 'k' });

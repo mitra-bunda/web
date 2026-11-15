@@ -320,3 +320,4 @@ body.laci-terbuka .laci .adm-sisi{touch-action:pan-y}
 @media print{.tanda-uji__air{display:grid!important}.tanda-uji__air span{color:rgba(0,0,0,.12)}}
 @media (min-width:1024px){.pita-uji{top:12px}}
 @media (max-width:1023px){.pita-uji{padding:8px 12px;gap:8px;font-size:.875rem}.pita-uji .tombol{min-height:44px;padding-inline:14px}}
+@media (max-width:340px){.adm-bawah a{font-size:.6875rem;letter-spacing:-.01em}}

@@ -65,3 +65,5 @@
   .gr-area,.gr-garis,.gr-titik circle,.gr-titik text,.gr-denyut{animation:none}
   .gr-jalan{display:none}
 }
+.gr-legenda{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:.8125rem;font-weight:700;color:var(--mb-pink-tua)}
+.gr-legenda__rata{width:22px;border-top:2px dashed var(--mb-pink-tua)}

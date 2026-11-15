@@ -64,7 +64,7 @@ function laporan(req, res, sesi) {
       ${rinci.length ? `<div class="laporan-gulir" role="region" tabindex="0" aria-label="Rincian penyerahan"><table class="laporan-tabel"><thead><tr><th>Tanggal</th><th>Nota</th><th>Produk</th><th>Jumlah</th><th>Dokter</th><th>Pasien</th></tr></thead><tbody>
         ${rinci.map(r => `<tr><td>${tgl(r.tanggal)}</td><td>${esc(r.nomor)}</td><td>${esc(r.nama)}</td><td>${r.jumlah} ${esc(r.satuan)}</td><td>${esc(r.dokter || '-')}</td><td>${esc(r.pasien || '-')}</td></tr>`).join('')}</tbody></table></div>`
         : '<p class="petunjuk">Tidak ada penyerahan pada periode ini.</p>'}</section>`;
-  res.html(halaman({ judul: 'Laporan Prekursor dan Obat Keras', kini: '/admin/penjualan', sesi, isi, kepala: '<link rel="stylesheet" href="/aset/css/cetak.css"><script src="/aset/js/cetak.js" defer></script>' }));
+  res.html(halaman({ judul: `Laporan Pemakaian ${GOL[p.gol]}`, kini: '/admin/penjualan', sesi, isi, kepala: '<link rel="stylesheet" href="/aset/css/cetak.css"><script src="/aset/js/cetak.js" defer></script>' }));
 }
 
 function eksporCsv(req, res) {

@@ -71,14 +71,14 @@ function grafikGaris(data, { id = 'grafik', judul = 'Grafik garis' } = {}) {
   ${adaRata ? `<rect class="gr-zona" x="${L}" y="${A}" width="${R - L}" height="${Math.max(0, y(rata) - A)}"/>
   <text class="gr-zona__teks" x="${L + 6}" y="${A + 12}">DI ATAS RATA-RATA</text>` : ''}
   ${bantu.map(v => `<line class="gr-bantu" x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}"/><text class="gr-sumbu" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${esc(ringkas(v))}</text>`).join('')}
-  ${adaRata ? `<line class="gr-rata" x1="${L}" x2="${R}" y1="${y(rata)}" y2="${y(rata)}"/><text class="gr-rata__teks" x="${L + 6}" y="${y(rata) + 13}">Rata-rata ${esc(ringkas(rata))}</text>` : ''}
+  ${adaRata ? `<line class="gr-rata" x1="${L}" x2="${R}" y1="${y(rata)}" y2="${y(rata)}"/>` : ''}
   <path class="gr-area" d="${area}" fill="url(#${id}-area)"/>
   <path class="gr-garis" id="${id}-jalur" d="${garis}" pathLength="1" stroke="url(#${id}-garis)"/>
   ${titik.map(([px, py], i) => `<g class="gr-titik t${i}"><circle cx="${px}" cy="${py}" r="5.5"/><text x="${px}" y="${py - 11}" text-anchor="middle">${esc(ringkas(nilai[i]))}</text></g>`).join('')}
   <circle class="gr-denyut" cx="${akhir[0]}" cy="${akhir[1]}" r="6"/>
   <circle class="gr-jalan" r="4"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear"><mpath href="#${id}-jalur"/></animateMotion></circle>
   ${data.map((d, i) => `<text class="gr-sumbu gr-sumbu--x" x="${x(i)}" y="${TINGGI - 8}" text-anchor="middle">${esc(d.label)}</text>`).join('')}
-</svg>`;
+</svg>${adaRata ? `<p class="gr-legenda"><span class="gr-legenda__rata" aria-hidden="true"></span>Rata-rata ${esc(ringkas(rata))} per hari</p>` : ''}`;
 }
 
 module.exports = { grafikGaris, ringkas, rapi, jalurHalus };

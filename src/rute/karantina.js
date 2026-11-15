@@ -54,7 +54,7 @@ function daftar(req, res, sesi) {
   const rows = db.prepare(`SELECT q.*, p.nama, b.no_batch, b.kedaluwarsa
     FROM karantina_retur q JOIN batch b ON b.id = q.batch_id JOIN produk p ON p.id = b.produk_id
     ORDER BY CASE q.status WHEN 'karantina' THEN 0 WHEN 'layak' THEN 1 ELSE 2 END, q.id DESC LIMIT 200`).all();
-  const isi = `<div class="adm-judul"><h1>Karantina Barang Retur</h1></div>
+  const isi = `<div class="adm-judul"><h1>Karantina Retur</h1></div>
     <p class="petunjuk">Barang retur tidak tersedia untuk kasir atau Customer sampai disetujui dan dilepas. Pemeriksaan dan pelepasan hanya oleh pemilik.</p>
     ${rows.map(q => `<section class="adm-panel"><h2>${esc(q.nama)} — ${q.jumlah} unit</h2>
       <p>Retur #${q.id} · Batch ${esc(q.no_batch || String(q.batch_id))} · ED ${esc(q.kedaluwarsa || '-')} · Status ${esc(q.status)}</p>

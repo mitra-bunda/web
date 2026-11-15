@@ -13,11 +13,11 @@ function menu({ kini, wa, tindakan }) {
   const grup = (judul, isi, buka = false) => `<details class="md-grup"${buka ? ' open' : ''}><summary>${judul}${ikon('down')}</summary><div>${isi
     .map(([h, t, lencana]) => `<a href="${esc(h)}"${aktif(h)}${luar(h)}>${t}${lencana ? `<span class="pesanan-badge" aria-label="${lencana} pesanan menunggu tindakan">${lencana}</span>` : ''}</a>`).join('')}</div></details>`;
   return `<a class="md-utama" href="/member/akun"${aktif('/member/akun')}>${ikon('home')}Beranda</a>
-${grup('Belanja', [['/produk', 'Katalog Produk'], ['/member/pesanan#ajukan', 'Pesan untuk Diambil']], kini === '/member/pesanan')}
+${grup('Belanja', [['/produk', 'Produk'], ['/member/pesanan#ajukan', 'Pesan untuk Diambil']], kini === '/member/pesanan')}
 ${grup('Transaksi', [['/member/pesanan', 'Pesanan dan Pembayaran', tindakan], ['/member/akun#transaksi', 'Riwayat Belanja dan Nota']], true)}
-${grup('Kesehatan', [[tautanWa(wa, 'Halo Apotek Mitra Bunda, saya ingin menebus resep dokter. Boleh saya kirim foto resepnya?'), 'Tebus Resep'], ['/layanan', 'Layanan Cek Kesehatan'], [tautanWa(wa, 'Halo Apotek Mitra Bunda, saya ingin berkonsultasi dengan apoteker.'), 'Konsultasi Apoteker']])}
-${grup('Bantuan', [[tautanWa(wa, 'Halo Apotek Mitra Bunda, saya membutuhkan bantuan.'), 'Chat dengan Apotek'], ['/lokasi', 'Lokasi dan Jam Buka'], ['/kebijakan-privasi', 'Kebijakan Privasi']])}
-<a class="md-utama" href="/member/akun#profil">${ikon('gear')}Akun</a>`;
+${grup('Kesehatan', [[tautanWa(wa, 'Halo Apotek Mitra Bunda, saya ingin menebus resep dokter. Boleh saya kirim foto resepnya?'), 'Tebus Resep'], ['/layanan', 'Layanan'], [tautanWa(wa, 'Halo Apotek Mitra Bunda, saya ingin berkonsultasi dengan apoteker.'), 'Konsultasi Apoteker']])}
+${grup('Bantuan', [[tautanWa(wa, 'Halo Apotek Mitra Bunda, saya membutuhkan bantuan.'), 'Chat Apotek'], ['/lokasi', 'Lokasi'], ['/kebijakan-privasi', 'Kebijakan Privasi']])}
+<a class="md-utama" href="/member/akun#profil">${ikon('gear')}Profil</a>`;
 }
 
 function kerangka({ judul, kini, isi, data, nama, apotek, tindakan = 0 }) {

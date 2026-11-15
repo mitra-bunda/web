@@ -26,7 +26,7 @@ function daftar(req, res, sesi) {
     WHERE p.konsinyasi = 0 AND b.jumlah > 0 AND b.kedaluwarsa IS NOT NULL AND b.kedaluwarsa < ?`).get(hariIni());
   const pesan = req.query.get('pesan');
   const isi = `
-    <div class="adm-judul"><h1>Stok Opname dan Pemusnahan</h1>
+    <div class="adm-judul"><h1>Stok Opname</h1>
       <div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/opname/musnah">Pemusnahan Obat ED</a>
       <a class="tombol tombol--primer" href="/admin/opname/baru">${ikon('plus')}Mulai Stok Opname</a></div></div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}
@@ -97,7 +97,7 @@ function formMusnah(req, res, sesi, galat = '') {
         <button class="tombol tombol--primer" type="submit">Musnahkan dan Buat Berita Acara</button>`
         : '<div class="kosong"><h3>Tidak Ada Obat Kedaluwarsa</h3><p>Semua batch berstok masih dalam masa pakai.</p></div>'}
     </form>`;
-  res.html(halaman({ judul: 'Pemusnahan Obat', kini: '/admin/opname', sesi, isi }), galat ? 422 : 200);
+  res.html(halaman({ judul: 'Pemusnahan Obat Kedaluwarsa', kini: '/admin/opname', sesi, isi }), galat ? 422 : 200);
 }
 
 const tanggalSah = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(new Date(v)) && v <= hariIni() ? v : null);

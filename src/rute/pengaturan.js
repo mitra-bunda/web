@@ -127,7 +127,7 @@ function halamanKategori(req, res, sesi) {
       <button class="tombol tombol--primer" type="submit">Tambah</button>
     </form>
     <section class="adm-panel"><ul class="daftar-batch">${daftar.map(d => `<li><b>${esc(d.nama)}</b><span>${d.n} produk</span></li>`).join('')}</ul></section>`;
-  res.html(halaman({ judul: 'Kategori', kini: '/admin/pengaturan', sesi, isi }));
+  res.html(halaman({ judul: 'Kategori Produk', kini: '/admin/pengaturan', sesi, isi }));
 }
 function tambahKategori(req, res) {
   const nama = String(req.form.kolom.nama || '').trim().slice(0, 60);
@@ -142,7 +142,7 @@ function halamanAkun(req, res, sesi, galat = '') {
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <form class="adm-panel formulir" method="post" action="/admin/pengaturan/akun" data-konfirmasi="Ganti kata sandi? Sesi di perangkat lain akan diakhiri.">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
-      <p class="petunjuk">Login sebagai <b>${esc(sesi.pengguna.email)}</b>. Kata sandi minimal 10 karakter.</p>
+      <p class="petunjuk">Masuk sebagai <b>${esc(sesi.pengguna.email)}</b>. Kata sandi minimal 10 karakter.</p>
       <div class="formulir__grid">
         <label class="medan medan--lebar"><span>Kata Sandi Saat Ini</span><input type="password" name="lama" required autocomplete="current-password"></label>
         <label class="medan"><span>Kata Sandi Baru</span><input type="password" name="baru" required minlength="10" autocomplete="new-password"></label>

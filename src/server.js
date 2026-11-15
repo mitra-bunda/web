@@ -38,7 +38,7 @@ const AKAR_ASET = path.join(__dirname, '..', 'public');
 const r = buatRouter();
 
 function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
-  res.html(halamanPolos({ judul: 'Login Admin', isi: `
+  res.html(halamanPolos({ judul: 'Masuk Admin', isi: `
 <main class="masuk-admin" id="isi">
   <form class="adm-panel masuk-admin__kartu" method="post" action="/admin/masuk" novalidate>
     <img class="masuk-admin__logo" src="/aset/img/logo-512.png" alt="" width="88" height="88">
@@ -47,7 +47,7 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <label class="medan"><span>Nama Pengguna</span><input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(email)}" autofocus></label>
     <label class="medan"><span>Kata Sandi</span><input type="password" name="sandi" autocomplete="current-password" required minlength="10"></label>
-    <button class="tombol tombol--primer tombol--penuh" type="submit">Login</button>
+    <button class="tombol tombol--primer tombol--penuh" type="submit">Masuk</button>
   </form>
 </main>` }), status);
 }

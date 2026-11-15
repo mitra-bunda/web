@@ -68,7 +68,7 @@
     menunggu=f;
     document.getElementById('judul-konfirmasi').textContent=aksi+'?';
     document.getElementById('teks-konfirmasi').textContent=pesan;
-    document.getElementById('ya-konfirmasi').textContent=keluar?'Logout':'Ya, Lanjutkan';
+    document.getElementById('ya-konfirmasi').textContent=keluar?'Keluar':'Ya, Lanjutkan';
     dlg.returnValue='';
     dlg.showModal();
     dlg.addEventListener('close',function(){
