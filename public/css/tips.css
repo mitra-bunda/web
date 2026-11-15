@@ -1,0 +1,37 @@
+/* Tips Kesehatan Keluarga: kartu, filter kategori, dan halaman detail. Memakai token warna dan gaya kartu situs. */
+.tp-tab{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:0 0 8px;scrollbar-width:none;scroll-snap-type:x proximity}
+.tp-tab::-webkit-scrollbar{display:none}
+.tp-tab a{flex:none;scroll-snap-align:start;min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;border:2px solid var(--mb-navy);background:var(--mb-putih);color:var(--mb-navy);font-weight:700;text-decoration:none;white-space:nowrap}
+.tp-tab a:hover{background:var(--mb-biru-muda)}
+.tp-tab a[aria-current="page"]{background:var(--mb-navy);color:var(--mb-putih)}
+.tp-jumlah{margin:0 0 16px;color:var(--warna-teks-2);font-size:.9375rem}
+
+.tp-grid{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:700px){.tp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.tp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tp-kartu a{display:flex;flex-direction:column;height:100%;border-radius:22px;overflow:hidden;background:var(--mb-putih);border:1px solid var(--warna-garis);box-shadow:var(--bayangan-1);color:inherit;text-decoration:none;transition:transform 200ms ease,box-shadow 200ms ease}
+.tp-kartu a:hover{transform:translateY(-4px);box-shadow:var(--bayangan-2)}
+.tp-kartu a:focus-visible{outline:3px solid var(--mb-biru);outline-offset:3px}
+.tp-gambar{display:block;aspect-ratio:3/2;overflow:hidden;background:var(--mb-biru-muda)}
+.tp-gambar img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+.tp-ilustrasi{display:grid;place-items:center;aspect-ratio:3/2;background:linear-gradient(140deg,var(--mb-biru-muda),var(--mb-pink-muda));color:var(--mb-navy)}
+.tp-ilustrasi svg{width:34%;height:auto}
+.tp-kartu__teks{display:flex;flex-direction:column;gap:6px;padding:16px 18px 18px;flex:1}
+.tp-kartu h2,.tp-kartu h3{margin:2px 0 0;color:var(--mb-navy);font-size:1.125rem;line-height:1.3}
+.tp-kartu p{margin:0;color:var(--warna-teks-2)}
+.tp-label{align-self:flex-start;display:inline-block;padding:4px 12px;border-radius:999px;background:var(--mb-pink-muda);color:var(--mb-pink-tua);font-size:.8125rem;font-weight:800}
+.tp-baca{margin-top:auto;padding-top:8px;color:var(--mb-pink-tua);font-weight:800;min-height:28px}
+.tp-baca::after{content:" \203A"}
+
+.tp-detail__wadah{max-width:820px}
+.tp-kembali{margin:0 0 18px}
+.tp-detail h1{margin:10px 0 8px;color:var(--mb-navy);font-size:clamp(1.9rem,6vw,2.75rem);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.tp-detail__gambar{margin:20px 0 24px;border-radius:24px;overflow:hidden;box-shadow:var(--bayangan-2)}
+.tp-detail__gambar .tp-ilustrasi svg{width:22%}
+.tp-poin{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.tp-poin li{position:relative;padding:14px 16px 14px 52px;border-radius:16px;background:var(--mb-biru-muda);color:var(--warna-teks);line-height:1.6}
+.tp-poin li::before{content:"";position:absolute;left:16px;top:16px;width:22px;height:22px;border-radius:50%;background:var(--mb-pink-tua);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12'/%3E%3C/svg%3E") center/contain no-repeat}
+.tp-poin li::after{content:"";position:absolute;left:23px;top:21px;width:8px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.tp-penutup{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:24px 0 8px;padding:18px 20px;border-radius:20px;background:var(--mb-pink-muda)}
+.tp-penutup p{margin:0;color:var(--mb-navy)}
+@media (prefers-reduced-motion:reduce){.tp-kartu a{transition:none}.tp-kartu a:hover{transform:none}}

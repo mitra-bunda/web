@@ -33,10 +33,6 @@
 .b-tengah{justify-content:center;margin-top:28px}
 
 /* Tips kesehatan */
-.b-tips{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
-.b-tips li{padding:20px;border-radius:20px;background:linear-gradient(160deg,var(--mb-biru-muda),var(--mb-putih));border:1px solid var(--warna-garis);border-left:5px solid var(--mb-pink-tua)}
-.b-tips b{color:var(--mb-navy);font-size:1.0625rem}
-.b-tips p{margin:6px 0 0;color:var(--warna-teks-2)}
 
 /* Jelajah halaman */
 .b-jelajah{margin-top:28px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
@@ -87,10 +83,6 @@
 .b-resep__foto{display:block;margin:24px 0 0;border-radius:24px;overflow:hidden;aspect-ratio:16/9;box-shadow:var(--bayangan-1)}
 .b-resep__foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
 @media (min-width:1000px){.b-resep__foto{aspect-ratio:21/8}}
-.b-tips li{display:flex;flex-direction:column;gap:12px}
-.b-tips picture{display:block;margin:-20px -20px 0 -15px;aspect-ratio:3/2;overflow:hidden;border-radius:16px 16px 0 0}
-.b-tips picture img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
-.b-tips--teks{margin-top:14px}
 .b-kategori{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:900px){.b-kategori{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .b-kategori a{display:flex;flex-direction:column;height:100%;border-radius:20px;overflow:hidden;background:var(--mb-putih);border:1px solid var(--warna-garis);box-shadow:var(--bayangan-1);color:var(--mb-navy);text-decoration:none;transition:transform 200ms ease,box-shadow 200ms ease}

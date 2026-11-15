@@ -38,10 +38,10 @@ const PANDUAN_SINGKAT = [
   ['customer-09-resep', 'Tebus Resep', 'Kirim foto resep dokter lewat WhatsApp.'],
 ];
 
-const MENU = [['/', 'Beranda'], ['/produk', 'Produk'], ['/layanan', 'Layanan'], ['/lokasi', 'Lokasi']];
+const MENU = [['/', 'Beranda'], ['/produk', 'Produk'], ['/layanan', 'Layanan'], ['/tips', 'Tips'], ['/lokasi', 'Lokasi']];
 
 // Kerangka bersama: header (menu, Masuk, Daftar), isi halaman, kaki halaman, tombol WhatsApp melayang.
-function kirim(res, { P, kini, judul, deskripsi, isi, kepala = '' }) {
+function kirim(res, { P, kini, judul, deskripsi, isi, kepala = '', status = 200 }) {
   const wa = waLink(P.whatsapp, 'Halo Apotek Mitra Bunda, saya ingin bertanya.');
   const html = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -65,7 +65,7 @@ function kirim(res, { P, kini, judul, deskripsi, isi, kepala = '' }) {
 <main id="isi">${isi}</main>
 <footer class="s-kaki s-kaki--navy"><div class="s-wadah">
   <div class="s-kaki__kolom">
-    <div><a class="s-merek s-merek--putih" href="/"><img src="/aset/img/logo-hero-resmi.png" alt="" width="44" height="44"><span><small>Apotek</small>Mitra Bunda</span></a><p>Apotek keluarga dengan layanan ramah, lengkap, dan terpercaya untuk kesehatan Anda dan keluarga.</p></div>
+    <div><a class="s-merek s-merek--kaki" href="/" aria-label="Apotek Mitra Bunda, ke Beranda"><img src="/aset/img/logo-hero-resmi.png" alt="" width="64" height="64"><span class="s-merek__nama" aria-hidden="true"><small>Apotek</small><b>Mitra Bunda</b></span></a><p>Apotek keluarga dengan layanan ramah, lengkap, dan terpercaya untuk kesehatan Anda dan keluarga.</p></div>
     <nav aria-label="Menu kaki"><b>Menu</b>${MENU.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}<a href="/panduan">Panduan Customer</a><a href="/kebijakan-privasi">Kebijakan Privasi</a></nav>
     <div><b>Layanan Kami</b>${LAYANAN().slice(0, 5).map(l => `<a href="/layanan">${esc(l.nama)}</a>`).join('')}</div>
     <div><b>Hubungi Kami</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.telepon ? `<span>Telp. ${esc(P.telepon)}</span>` : ''}${P.whatsapp ? `<a href="${esc(wa)}" rel="noopener" target="_blank">WhatsApp ${esc(P.whatsapp)}</a>` : ''}${P.jam_buka ? `<span>${esc(P.jam_buka)}</span>` : ''}</div>
@@ -74,7 +74,7 @@ function kirim(res, { P, kini, judul, deskripsi, isi, kepala = '' }) {
 </div></footer>
 ${wa ? `<a class="s-wa-melayang" href="${esc(wa)}" rel="noopener" target="_blank" aria-label="Kirim pesan WhatsApp">${IKON_WA}</a>` : ''}
 </body></html>`;
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...require('../http').HEADER_AMAN });
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...require('../http').HEADER_AMAN });
   res.end(require('../http').berversi(html.replace(/[—]|&mdash;|&#(?:8212|x2014);/gi, '-')));
 }
 
@@ -150,15 +150,7 @@ function beranda(req, res) {
   <div class="s-wadah">
     <h2 id="judul-tips">Jaga Kesehatan dari Langkah Kecil</h2>
     <p class="s-lead">Kebiasaan sederhana yang membantu keluarga tetap sehat setiap hari.</p>
-    <ul class="b-tips">
-      <li data-muncul>${foto('tips-1', { alt: '' , sizes: '(min-width: 900px) 33vw, 100vw' })}<div><b>Makan Buah dan Sayur Setiap Hari</b><p>Sajikan buah dan sayur beragam warna di meja makan agar kebutuhan vitamin keluarga tercukupi.</p></div></li>
-      <li data-muncul>${foto('tips-2', { alt: '', sizes: '(min-width: 900px) 33vw, 100vw' })}<div><b>Pantau Suhu Tubuh Anak</b><p>Sediakan termometer di rumah. Bila demam tidak turun atau anak tampak lemas, segera periksakan ke dokter.</p></div></li>
-      <li data-muncul>${foto('tips-3', { alt: '', sizes: '(min-width: 900px) 33vw, 100vw' })}<div><b>Tetap Aktif Bergerak</b><p>Jalan santai bersama keluarga setiap hari membantu menjaga kebugaran di segala usia.</p></div></li>
-    </ul>
-    <ul class="b-tips b-tips--teks">
-      <li data-muncul><b>Pahami Aturan Pakai Obat</b><p>Minum obat sesuai petunjuk dan tanyakan kepada apoteker bila ada yang belum jelas.</p></li>
-      <li data-muncul><b>Simpan dan Cek Obat di Rumah</b><p>Jauhkan obat dari panas, lembap, dan jangkauan anak. Periksa tanggal kedaluwarsa secara berkala.</p></li>
-    </ul>
+    ${require('./tips').bagianBeranda()}
   </div>
 </section>
 
@@ -210,7 +202,7 @@ function beranda(req, res) {
     <div class="s-aksi">${tombolWa(wa, `${IKON_WA}Chat Apoteker`, 'b-tombol-putih')}<a class="s-tombol b-tombol-garis" href="/lokasi">Kunjungi Apotek</a></div>
   </div>
 </section>`;
-  kirim(res, { P, kini: '/', judul: `${P.nama} | Apotek keluarga, konsultasi apoteker gratis`, deskripsi: `${P.nama}: obat asli, vitamin, alat kesehatan, cek kesehatan, tebus resep lewat WhatsApp, dan konsultasi apoteker gratis.`, isi });
+  kirim(res, { P, kini: '/', kepala: '<link rel="stylesheet" href="/aset/css/tips.css">', judul: `${P.nama} | Apotek keluarga, konsultasi apoteker gratis`, deskripsi: `${P.nama}: obat asli, vitamin, alat kesehatan, cek kesehatan, tebus resep lewat WhatsApp, dan konsultasi apoteker gratis.`, isi });
 }
 
 function halamanProduk(req, res) {
@@ -296,7 +288,7 @@ function halamanLokasi(req, res) {
       ${P.jam_buka ? `<div class="s-jam__kartu"><b>Jam Operasional</b><p>${esc(P.jam_buka)}</p></div>` : ''}
       ${P.alamat ? `<a class="s-tombol s-tombol--sekunder" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(P.nama + ' ' + P.alamat)}" rel="noopener" target="_blank">${ikonSitus('lokasi')} Lihat Lokasi di Google Maps</a>` : ''}
     </div>
-    ${P.foto_lokasi ? `<img class="s-foto-lokasi" src="/gambar/lokasi/${esc(P.foto_lokasi)}" alt="Tampak depan ${esc(P.nama)}" width="640" height="520" loading="lazy" decoding="async">` : foto('lokasi-apotek', { kelas: 's-foto-lokasi', alt: 'Ilustrasi suasana depan apotek', sizes: '(min-width: 900px) 50vw, 100vw' })}
+    ${P.foto_lokasi ? `<img class="s-foto-lokasi" src="/gambar/lokasi/${esc(P.foto_lokasi)}" alt="Tampak depan ${esc(P.nama)}" width="640" height="520" loading="lazy" decoding="async">` : foto('lokasi-apotek', { kelas: 's-foto-lokasi', alt: 'Tampak depan Apotek Mitra Bunda dengan etalase obat dan spanduk', sizes: '(min-width: 900px) 50vw, 100vw' })}
   </div>
 </section>`;
   kirim(res, { P, kini: '/lokasi', judul: `Lokasi | ${P.nama}`, deskripsi: `Alamat, jam buka, dan kontak ${P.nama}.`, isi });
@@ -321,4 +313,4 @@ function gambarLokasi(req, res, nama) {
   kirimFoto(req, res, nama);
 }
 
-module.exports = { halamanPanduan, beranda, halamanProduk, halamanLayanan, halamanLokasi, gambar, gambarLokasi };
+module.exports = { kirim, waLink, judulHalaman, halamanPanduan, beranda, halamanProduk, halamanLayanan, halamanLokasi, gambar, gambarLokasi };

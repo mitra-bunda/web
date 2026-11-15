@@ -8,7 +8,6 @@ const { esc } = require('./util');
 const UKURAN = {
   'hero-keluarga-desktop': [1600, 893], 'hero-keluarga-hp': [800, 993],
   'kenapa-memilih': [800, 800], 'tebus-resep': [800, 597],
-  'tips-1': [800, 537], 'tips-2': [800, 537], 'tips-3': [800, 537],
   'layanan-cek-kesehatan': [800, 597], 'produk-banner': [1600, 679],
   'kategori-vitamin': [800, 800], 'kategori-bayi': [800, 800], 'kategori-alkes': [800, 800], 'kategori-herbal': [800, 800],
   'lokasi-apotek': [1600, 893], 'masuk-daftar': [800, 1071],

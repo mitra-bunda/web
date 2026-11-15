@@ -57,6 +57,8 @@ r.get('/', (req, res) => situs.beranda(req, res));
 r.get('/produk', (req, res) => situs.halamanProduk(req, res));
 r.get('/layanan', (req, res) => situs.halamanLayanan(req, res));
 r.get('/lokasi', (req, res) => situs.halamanLokasi(req, res));
+r.get('/tips', (req, res) => require('./rute/tips').daftar(req, res));
+r.get('/tips/:slug', (req, res, sesi, p) => require('./rute/tips').detail(req, res, p.slug));
 r.get('/panduan', (req, res) => require('./rute/panduan').publik(req, res));
 r.get('/kebijakan-privasi', (req, res) => require('./rute/privasi').halaman(req, res));
 r.get('/member/daftar', member.formDaftar);
@@ -240,7 +242,7 @@ r.post('/admin/pengaturan/kategori', (req, res) => pengaturan.tambahKategori(req
 r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek'));
 
 const TANPA_UJI = ['/admin/uji', '/admin/pengaturan/pembayaran', '/admin/keluar', '/admin/pengaturan/akun', '/admin/pengaturan/cadangan'];
-const PUBLIK = new Set(['/admin/masuk', '/', '/kebijakan-privasi', '/masuk', '/daftar', '/produk', '/layanan', '/lokasi', '/panduan']);
+const PUBLIK = new Set(['/admin/masuk', '/', '/kebijakan-privasi', '/masuk', '/daftar', '/produk', '/layanan', '/lokasi', '/panduan', '/tips']);
 const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
@@ -268,7 +270,7 @@ const server = http.createServer(async (req, res) => {
 
     const ruteMember = RUTE_MEMBER.has(url.pathname.replace(/\/$/, ''));
     const sesi = ruteMember ? null : auth.ambilSesi(bacaCookie(req)[NAMA_KUKI]);
-    if (!ruteMember && !PUBLIK.has(url.pathname) && !url.pathname.startsWith('/gambar/produk/') && !url.pathname.startsWith('/gambar/lokasi/') && !url.pathname.startsWith('/gambar/qris/') && !sesi) return res.alih('/masuk');
+    if (!ruteMember && !PUBLIK.has(url.pathname) && !url.pathname.startsWith('/gambar/produk/') && !url.pathname.startsWith('/gambar/lokasi/') && !url.pathname.startsWith('/gambar/qris/') && !url.pathname.startsWith('/tips/') && !sesi) return res.alih('/masuk');
 
     if (req.method === 'POST') {
       const tipe = String(req.headers['content-type'] || '');
