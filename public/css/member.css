@@ -57,3 +57,5 @@
 .m-syarat li::before { content: ''; flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--mb-abu); background: var(--mb-putih); transition: background-color 150ms ease, border-color 150ms ease; }
 .m-syarat li.ok { color: var(--warna-sukses); font-weight: 600; }
 .m-syarat li.ok::before { border-color: var(--warna-sukses); background: var(--warna-sukses) radial-gradient(circle, var(--mb-putih) 2.5px, transparent 3px); }
+
+.m-sukses { margin-top: 14px; padding: 12px; background: var(--mb-biru-muda); border-radius: 10px; color: var(--mb-navy); font-weight: 600; }

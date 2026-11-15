@@ -60,3 +60,19 @@ test('admin dan Customer masuk dari halaman Masuk yang sama', async () => {
   const cust = await kirim('/member/masuk', f.kuki, { _csrf: f.csrf, whatsapp: '0812 6666 0002', sandi: 'Bunda-2026' });
   assert.equal(cust.headers.get('location'), '/member/akun');
 });
+
+test('Keluar dari admin kembali ke halaman Masuk terpadu dengan tautan ke Beranda', async () => {
+  const { masuk } = require('./bantu');
+  const { kuki, csrf } = await masuk();
+  const r = await minta('/admin/keluar', { method: 'POST', headers: { cookie: kuki }, body: form({ _csrf: csrf }) });
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.get('location'), '/masuk?keluar=1');
+  assert.equal((await minta('/masuk?keluar=1')).headers.get('location'), '/member/masuk?keluar=1');
+  const h = await (await minta('/member/masuk?keluar=1')).text();
+  assert.match(h, /Anda sudah keluar/);
+  assert.match(h, /href="\/">Kembali ke Beranda</);
+  assert.match(h, /href="\/"/);
+  // sesi lama tidak berlaku lagi dan halaman admin mengarah ke Masuk terpadu
+  assert.equal((await minta('/admin', { headers: { cookie: kuki } })).headers.get('location'), '/masuk');
+  assert.equal((await minta('/admin/masuk')).headers.get('location'), '/masuk');
+});

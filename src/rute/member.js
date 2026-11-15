@@ -61,6 +61,7 @@ function formulir(req, res, daftar, { galat = '', nilai = {}, status = 200 } = {
   const aksi = daftar ? 'daftar' : 'masuk';
   halaman(res, daftar ? 'Daftar' : 'Masuk', `
 <p class="m-pembuka">${daftar ? 'Buat akun untuk melihat riwayat belanja, nota, dan pesanan Anda.' : 'Masukkan nomor WhatsApp atau nama pengguna, lalu kata sandi Anda.'}</p>
+${!daftar && !galat && req.query && req.query.get('keluar') ? '<p class="m-sukses" role="status">Anda sudah keluar. Masuk lagi atau kembali ke Beranda.</p>' : ''}
 ${galat ? `<p class="m-galat" role="alert">${esc(galat)}</p>` : ''}
 <form method="post" action="/member/${aksi}" class="m-form">
 <input type="hidden" name="_csrf" value="${csrf}">
