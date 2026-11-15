@@ -1,5 +1,5 @@
 'use strict';
-const { db, transaksi, catatJurnal, log } = require('../db');
+const { db, transaksi, catatJurnal, log, awalanUji } = require('../db');
 const { halaman, halamanPolos } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
@@ -12,7 +12,7 @@ const tambahHari = (t, n) => new Date(new Date(t + 'T00:00:00Z').getTime() + n *
 const AKUN = { tunai: '1-101', transfer: '1-102' };
 
 function nomor(awalan, tabel, tanggal) {
-  const a = `${awalan}-${tanggal.replace(/-/g, '')}-`;
+  const a = awalanUji(`${awalan}-${tanggal.replace(/-/g, '')}-`);
   const n = db.prepare(`SELECT COUNT(*) n FROM ${tabel} WHERE nomor LIKE ?`).get(a + '%').n + 1;
   return a + String(n).padStart(3, '0');
 }
@@ -101,7 +101,7 @@ function formTerima(res, sesi, d = {}, galat = '') {
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/konsinyasi">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Penerimaan</button></div>
     </form>
     <dialog class="dialog dialog--pindai" id="dialog-pindai"><video id="video-pindai" playsinline muted></video><p id="status-pindai"></p><form method="dialog"><button class="tombol tombol--sekunder">Tutup</button></form></dialog>`;
-  res.html(halaman({ judul: 'Terima titipan', kini: '/admin/konsinyasi', sesi, isi, kepala: '<script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
+  res.html(halaman({ judul: 'Terima Titipan', kini: '/admin/konsinyasi', sesi, isi, kepala: '<script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
 }
 
 function simpanTerima(req, res, sesi) {
@@ -127,7 +127,7 @@ function simpanTerima(req, res, sesi) {
         if (!p || !p.konsinyasi) throw new Error('Hanya produk bertanda titipan yang bisa diterima di sini.');
         if (p.agen_id && p.agen_id !== agenId) throw new Error(`${p.nama} sudah terdaftar milik agent lain.`);
         if (x.jumlah <= 0) throw new Error(`Jumlah ${p.nama} harus lebih dari 0.`);
-        if (x.harga > p.harga_jual) throw new Error(`Harga agent ${p.nama} melebihi harga jual apotek.`);
+        if (x.harga > p.harga_jual) throw new Error(`Harga Agent ${p.nama} melebihi harga jual apotek.`);
         if (x.kedaluwarsa && x.kedaluwarsa <= tanggal) throw new Error(`Tanggal kedaluwarsa ${p.nama} sudah lewat.`);
       }
       const no = nomor('TT', 'titipan_terima', tanggal);
@@ -170,7 +170,7 @@ function agenRinci(req, res, sesi, id) {
         <p class="petunjuk">Omzet ${rupiah(omzet)} · hak agent ${rupiah(kw)} · margin apotek <b>${rupiah(omzet - kw)}</b></p>` : '<p class="petunjuk">Belum ada barang titipan yang terjual pada periode ini.</p>'}
     </section>
     ${r.sisa > 0 ? `
-    <form class="adm-panel formulir" method="post" action="/admin/konsinyasi/agen/${id}/setor" data-konfirmasi="Catat setoran ke ${esc(a.nama)}?">
+    <form class="adm-panel formulir" method="post" action="/admin/konsinyasi/agen/${id}/setor" data-konfirmasi="Catat setoran ke ${esc(a.nama)} sebesar {jumlah}?">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       <h2 class="sub-judul">Setor ke Agent</h2>
       <div class="formulir__grid">
@@ -182,7 +182,7 @@ function agenRinci(req, res, sesi, id) {
     </form>` : ''}
     <section class="adm-panel">
       <h2 class="sub-judul">Stok Titipan</h2>
-      ${r.stok.length ? `<ul class="daftar-batch">${r.stok.map(b => `<li><b>${esc(b.nama)}</b><span>${b.jumlah} ${esc(b.satuan)} · batch ${esc(b.no_batch || '-')} · ED ${tgl(b.kedaluwarsa)}</span><span>Harga agent ${rupiah(b.harga_agen)}</span>
+      ${r.stok.length ? `<ul class="daftar-batch">${r.stok.map(b => `<li><b>${esc(b.nama)}</b><span>${b.jumlah} ${esc(b.satuan)} · batch ${esc(b.no_batch || '-')} · ED ${tgl(b.kedaluwarsa)}</span><span>Harga Agent ${rupiah(b.harga_agen)}</span>
         <form class="retur-mini" method="post" action="/admin/konsinyasi/agen/${id}/retur" data-konfirmasi="Kembalikan ${esc(b.nama)} ke ${esc(a.nama)}? Stok di rak akan berkurang.">
           <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="batch_id" value="${b.batch_id}">
           <label class="sr" for="retur-${b.batch_id}">Jumlah retur</label><input id="retur-${b.batch_id}" name="jumlah" inputmode="numeric" value="${b.jumlah}">
@@ -270,7 +270,7 @@ function dokSetoran(req, res, sesi, id) {
     ${r.laku.length ? `<table class="dok__tabel"><thead><tr><th>Barang Terjual</th><th class="kanan">Jml</th><th class="kanan">Hak Agent</th></tr></thead><tbody>
     ${r.laku.map(x => `<tr><td>${esc(x.nama)}</td><td class="kanan">${x.jumlah} ${esc(x.satuan)}</td><td class="kanan">${rupiah(x.kewajiban)}</td></tr>`).join('')}</tbody></table>` : ''}
     <p class="dok__nominal">${rupiah(s.jumlah)}</p><p class="dok__kecil">Terbilang: ${esc(terbilang(s.jumlah))}</p>
-    ${ttd('Diterima oleh agen,')}`);
+    ${ttd('Diterima oleh Agent,')}`);
 }
 
 function dokLaporan(req, res, sesi, id) {

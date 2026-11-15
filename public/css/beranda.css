@@ -70,3 +70,7 @@
 .s-judul-hal{padding:clamp(28px,6vw,56px) 0 clamp(20px,4vw,32px);background:linear-gradient(160deg,var(--mb-biru-muda),#F5FAFF 60%,var(--mb-pink-muda))}
 .s-judul-hal h1{margin:0;color:var(--mb-navy);font-size:clamp(2rem,6vw,3rem);font-weight:800;letter-spacing:-.02em}
 @media (max-width:420px){.b-percaya{grid-template-columns:1fr}.b-percaya li{grid-template-columns:auto 1fr;text-align:left;align-items:center;gap:10px}}
+
+/* Ruang bawah agar tombol WhatsApp dan Kembali ke Atas tidak menutupi teks kaki halaman. */
+.s-kaki.s-kaki--navy{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
+@media (min-width:1024px){.s-kaki.s-kaki--navy{padding-bottom:calc(120px + env(safe-area-inset-bottom))}}

@@ -18,7 +18,9 @@ function halamanCadangan(req, res, sesi) {
     <section class="adm-panel formulir"><h2>Google Drive</h2>
       ${cadangan.aktif()
         ? `<p>Cadangan otomatis aktif setiap hari mulai pukul ${esc(process.env.CADANGAN_JAM || '2')}.00 WIB.</p>
-           <p class="petunjuk">Database: ${t ? `terakhir ${waktu}, ${t.status === 'berhasil' ? 'berhasil' : 'gagal'}. ${esc(t.pesan)}` : 'belum ada cadangan yang tercatat.'}</p>
+           ${t && t.status !== 'berhasil' ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">Cadangan terakhir gagal: ${esc(t.pesan)}</p>` : ''}
+           <p class="petunjuk">Database: ${t ? `terakhir ${waktu}, ${t.status === 'berhasil' ? 'berhasil' : 'gagal'}. ${esc(t.status === 'berhasil' ? t.pesan : '')}` : 'belum ada cadangan yang tercatat. Cadangan pertama dibuat otomatis beberapa menit setelah aplikasi menyala, atau tekan Cadangkan Sekarang.'}</p>
+           <p class="petunjuk">Jadwal berikutnya: ${esc(wib(cadangan.jadwalBerikutnya()))}.</p>
            <p class="petunjuk">Foto: ${f ? `terakhir ${wib(f.waktu)}, ${f.status === 'berhasil' ? 'berhasil' : 'gagal'}. ${esc(f.pesan)}` : 'belum ada foto yang dicadangkan.'}</p>
            <p class="petunjuk">Semua cadangan disimpan tanpa dihapus otomatis. Foto disimpan di folder Mitra Bunda Foto dan tetap ada walaupun fotonya dihapus dari aplikasi.</p>
            <form method="post" action="/admin/pengaturan/cadangan" data-konfirmasi="Kirim salinan database dan foto baru ke Google Drive sekarang?"><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">

@@ -4,7 +4,7 @@ const { ikonSitus } = require('../views/ikon-situs');
 const { db } = require('../db');
 const { esc, rupiah } = require('../views/util');
 const { profil } = require('./pengaturan');
-const { WAJIB_RESEP, BENTUK, kirimFoto } = require('./produk');
+const { SQL_BOLEH_PUBLIK, BENTUK, kirimFoto } = require('./produk');
 const gambarProduk = (p) => (p.foto ? `/gambar/produk/${p.id}` : `/aset/img/produk/${BENTUK[p.bentuk] ? p.bentuk : 'tablet'}.svg`);
 
 const LAYANAN = () => db.prepare('SELECT * FROM layanan WHERE tampil = 1 ORDER BY urutan, id').all();
@@ -30,7 +30,7 @@ function kirim(res, { P, kini, judul, deskripsi, isi }) {
 <meta name="description" content="${esc(deskripsi)}">
 <link rel="icon" href="/aset/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/aset/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css"><link rel="stylesheet" href="/aset/css/beranda.css">
-<script src="/aset/js/situs.js" defer></script><script src="/aset/js/ke-atas.js" defer></script></head>
+<script src="/aset/js/situs.js" defer></script><script src="/aset/js/ke-atas.js" defer></script><script src="/aset/js/validasi.js" defer></script></head>
 <body>
 <a class="sr" href="#isi">Langsung ke konten</a>
 <header class="s-atas"><div class="s-wadah s-atas__isi">
@@ -173,8 +173,7 @@ function halamanProduk(req, res) {
   const kat = Number(req.query.get('kategori')) || 0;
   const semua = db.prepare(`SELECT p.*, k.nama kategori, COALESCE((SELECT SUM(jumlah) FROM batch b WHERE b.produk_id = p.id AND (b.kedaluwarsa IS NULL OR b.kedaluwarsa >= date('now'))), 0) stok
                             FROM produk p LEFT JOIN kategori k ON k.id = p.kategori_id
-                            WHERE p.aktif = 1 AND p.tampil = 1 ORDER BY k.nama, p.nama COLLATE NOCASE`).all()
-    .filter(p => !WAJIB_RESEP.has(p.golongan));
+                            WHERE p.aktif = 1 AND p.tampil = 1 AND ${SQL_BOLEH_PUBLIK} ORDER BY k.nama, p.nama COLLATE NOCASE`).all();
   const kategori = [...new Map(semua.filter(p => p.kategori_id).map(p => [p.kategori_id, p.kategori])).entries()];
   const cocok = semua.filter(p => (!kat || p.kategori_id === kat) && (!q || p.nama.toLowerCase().includes(q.toLowerCase())));
   const PER = 12, hal = Math.max(1, Number(req.query.get('hal')) || 1);
@@ -187,7 +186,7 @@ function halamanProduk(req, res) {
 <section class="s-bagian s-bagian--lembut" aria-label="Katalog produk">
   <div class="s-wadah">
     <details class="s-produk-filter"${q || kat ? ' open' : ''}>
-      <summary>Filter produk</summary>
+      <summary>Filter Produk</summary>
     <form class="s-cari" method="get" action="/produk" role="search">
       <label class="sr" for="cari">Cari produk</label><input id="cari" type="search" name="q" value="${esc(q)}" placeholder="Cari produk, misalnya vitamin C">
       ${kat ? `<input type="hidden" name="kategori" value="${kat}">` : ''}<button class="s-tombol s-tombol--primer" type="submit">Cari</button>
@@ -259,8 +258,8 @@ function halamanLokasi(req, res) {
 
 // Foto unggahan hanya dibuka ke publik bila produknya memang ditampilkan di situs.
 function gambar(req, res, id) {
-  const p = db.prepare('SELECT foto, golongan, tampil, aktif, bentuk FROM produk WHERE id = ?').get(id);
-  if (!p || !p.foto || !p.tampil || !p.aktif || WAJIB_RESEP.has(p.golongan)) { res.writeHead(404); return res.end(); }
+  const p = db.prepare(`SELECT p.foto FROM produk p WHERE p.id = ? AND p.tampil = 1 AND p.aktif = 1 AND ${SQL_BOLEH_PUBLIK}`).get(id);
+  if (!p || !p.foto) { res.writeHead(404); return res.end(); }
   kirimFoto(req, res, p.foto);
 }
 

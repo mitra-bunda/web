@@ -16,7 +16,13 @@ const WAJIB_RESEP = new Set(['keras', 'prekursor']);
 const BENTUK = { tablet: 'Tablet / strip', kapsul: 'Kapsul / botol tablet', sirup: 'Sirup', cair: 'Cairan / antiseptik', tetes: 'Tetes', salep: 'Salep / krim / gel', sachet: 'Sachet', minyak: 'Minyak / roll on', botol: 'Botol / tube lain', plester: 'Plester / koyo', alat: 'Alat kesehatan' };
 const gambarProduk = (p) => p.foto ? `/foto/${p.foto}` : `/aset/img/produk/${BENTUK[p.bentuk] ? p.bentuk : 'tablet'}.svg`;
 // Obat keras/prekursor tidak boleh diiklankan ke publik, jadi tidak pernah tampil di situs.
-const bolehTampil = (p) => !WAJIB_RESEP.has(p.golongan); // hampir kedaluwarsa bila <= 90 hari
+// Kategori yang namanya menandakan obat wajib resep juga tidak boleh tampil, walau golongan produknya salah isi.
+const KATEGORI_TERLARANG = /keras|prekursor|obat-obat tertentu|\boot\b|psikotropika|narkotika/i;
+const bolehTampil = (p) => !WAJIB_RESEP.has(p.golongan) && !p.oot && !KATEGORI_TERLARANG.test(p.kategori || '');
+// Saringan setara untuk query SQL publik (dipakai /produk dan /gambar/produk).
+const SQL_BOLEH_PUBLIK = `p.golongan NOT IN ('keras', 'prekursor') AND COALESCE(p.oot, 0) = 0
+  AND NOT EXISTS (SELECT 1 FROM kategori kt WHERE kt.id = p.kategori_id AND (LOWER(kt.nama) LIKE '%keras%' OR LOWER(kt.nama) LIKE '%prekursor%'
+    OR LOWER(kt.nama) LIKE '%obat-obat tertentu%' OR LOWER(kt.nama) LIKE '%psikotropika%' OR LOWER(kt.nama) LIKE '%narkotika%' OR LOWER(kt.nama) = 'oot' OR LOWER(kt.nama) LIKE '% oot%' OR LOWER(kt.nama) LIKE 'oot %'))`;
 
 const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d-]/g, '')); return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0; };
 const hariIni = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); // WIB
@@ -115,7 +121,7 @@ function daftar(req, res, sesi) {
     </div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}
     <details class="adm-filter-produk"${q || kat || saring || visibilitas ? ' open' : ''}>
-      <summary>Filter produk</summary>
+      <summary>Filter Produk</summary>
     <form class="adm-panel saringan saringan-produk" method="get" action="/admin/produk" role="search">
       <label class="medan medan--cari"><span class="sr">Cari produk</span>${ikon('search')}<input type="search" name="q" value="${esc(q)}" placeholder="Cari nama atau kode…" autocomplete="off"></label>
       <label class="medan"><span class="sr">Kategori</span><select name="kategori"><option value="">Semua Kategori</option>${kategori.map(k => `<option value="${k.id}"${k.id === kat ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>
@@ -131,7 +137,8 @@ function daftar(req, res, sesi) {
     <section class="adm-panel">
       ${baris.some(bolehTampil) ? `<form class="massal" id="form-massal" method="post" action="/admin/produk/tampil-massal" data-konfirmasi="Ubah status tampil di situs untuk semua produk yang dicentang? Obat keras dan prekursor tetap tidak tampil.">
         <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="filter" value="${esc(filter.toString())}">
-        <label class="massal__semua"><input type="checkbox" id="pilih-semua" aria-controls="daftar-produk"><span>Pilih Semua (${baris.filter(bolehTampil).length})</span></label>
+        <label class="massal__semua"><input type="checkbox" id="pilih-semua" aria-controls="daftar-produk"><span>Pilih Semua (${baris.filter(bolehTampil).length} dari ${baris.length})</span></label>
+        ${baris.length > baris.filter(bolehTampil).length ? `<small class="massal__catatan">${baris.length - baris.filter(bolehTampil).length} produk wajib resep tidak dapat ditampilkan di situs.</small>` : ''}
         <span class="massal__jumlah" id="jumlah-dipilih" aria-live="polite">0 dipilih</span>
         <div class="massal__aksi"><button class="tombol tombol--sekunder tombol--kecil" type="submit" name="aksi" value="tampilkan">Tampilkan</button><button class="tombol tombol--sekunder tombol--kecil" type="submit" name="aksi" value="sembunyikan">Sembunyikan</button></div>
       </form>` : ''}
@@ -310,7 +317,7 @@ function tampilMassal(req, res, sesi) {
   if (ids.length > 5000 || ids.some(v => !/^\d{1,9}$/.test(v))) return selesai('Pilihan produk tidak valid. Muat ulang halaman.');
   let diubah = 0, dilewati = 0;
   transaksi(() => {
-    const cari = db.prepare('SELECT id, golongan, tampil FROM produk WHERE id = ? AND aktif = 1');
+    const cari = db.prepare('SELECT p.id, p.golongan, p.oot, p.tampil, k.nama kategori FROM produk p LEFT JOIN kategori k ON k.id = p.kategori_id WHERE p.id = ? AND p.aktif = 1');
     const ubah = db.prepare('UPDATE produk SET tampil = ? WHERE id = ?');
     for (const v of ids) {
       const p = cari.get(Number(v));
@@ -359,5 +366,5 @@ function kirimFoto(req, res, nama, cache = 'private, max-age=86400') {
   fs.createReadStream(f).pipe(res);
 }
 
-module.exports = { BENTUK, gambarProduk, bolehTampil, tampil, tampilMassal, imporKatalog, GOLONGAN, WAJIB_RESEP, simpanFoto, hapusFoto, jenisGambar, daftar, formulir, simpanBaru, ubah, hapus, eksporCsv, kirimFoto, status, SQL_DAFTAR, hariIni, HARI_ED };
+module.exports = { SQL_BOLEH_PUBLIK, BENTUK, gambarProduk, bolehTampil, tampil, tampilMassal, imporKatalog, GOLONGAN, WAJIB_RESEP, simpanFoto, hapusFoto, jenisGambar, daftar, formulir, simpanBaru, ubah, hapus, eksporCsv, kirimFoto, status, SQL_DAFTAR, hariIni, HARI_ED };
 

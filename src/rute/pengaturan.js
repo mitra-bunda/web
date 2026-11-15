@@ -80,7 +80,7 @@ function halamanProfil(req, res, sesi, galat = '') {
       </div>
       <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Simpan dan Hitung Ulang</button></div>
     </form>`;
-  res.html(halaman({ judul: 'Profil apotek', kini: '/admin/pengaturan', sesi, isi }), galat ? 422 : 200);
+  res.html(halaman({ judul: 'Profil Apotek', kini: '/admin/pengaturan', sesi, isi }), galat ? 422 : 200);
 }
 
 function simpanProfil(req, res, sesi) {

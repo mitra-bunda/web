@@ -2,7 +2,7 @@
 // Invoice manual: tagihan jasa/biaya non-stok yang dibuat pemilik.
 // Terbit: Piutang usaha 1-103 vs Pendapatan lain-lain 4-109. Pelunasan: Kas/Bank vs Piutang.
 // Pembatalan (hanya bila belum ada pembayaran): jurnal balik. Tanpa PPN (non-PKP).
-const { db, transaksi, catatJurnal, log } = require('../db');
+const { db, transaksi, catatJurnal, log, awalanUji } = require('../db');
 const { halaman, halamanPolos } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
@@ -17,7 +17,7 @@ const AKUN_BAYAR = { tunai: '1-101', transfer: '1-102', qris: '1-102' };
 const arr = (v) => (Array.isArray(v) ? v : v === undefined ? [] : [v]);
 
 function nomorBaru(tanggal) {
-  const awal = `INV-M/${tanggal.slice(0, 4)}${tanggal.slice(5, 7)}/`;
+  const awal = awalanUji(`INV-M/${tanggal.slice(0, 4)}${tanggal.slice(5, 7)}/`);
   const n = db.prepare('SELECT COUNT(*) n FROM invoice_manual WHERE nomor LIKE ?').get(awal + '%').n + 1;
   return awal + String(n).padStart(3, '0');
 }
@@ -131,7 +131,7 @@ function rincian(req, res, sesi, id) {
       <ul class="daftar-produk">${v.baris.map(b => `<li class="produk produk--tanpa-foto"><span class="produk__teks"><b>${esc(b.keterangan)}</b><small>${b.jumlah} × ${rupiah(b.harga)}</small></span><span class="produk__angka"><strong>${rupiah(b.jumlah * b.harga)}</strong></span></li>`).join('')}</ul>
       <p><b>Total ${rupiah(v.total)}</b> · Terbayar ${rupiah(v.terbayar)}</p>
       ${bayar.length ? `<ul class="daftar-produk">${bayar.map((b, i) => `<li class="produk produk--tanpa-foto"><span class="produk__teks"><b>Pembayaran ${i + 1}</b><small>${tgl(b.tanggal)} · ${esc(b.cara)}</small></span><span class="produk__angka"><strong>${rupiah(b.jumlah)}</strong><a class="tautan-kecil" href="/admin/invoice/${v.id}/kuitansi/${b.id}">Kuitansi</a></span></li>`).join('')}</ul>` : ''}</section>
-    ${!v.batal && sisa > 0 ? `<form method="post" action="/admin/invoice/${v.id}/bayar" class="adm-panel formulir" data-konfirmasi="Catat pembayaran invoice ini?">
+    ${!v.batal && sisa > 0 ? `<form method="post" action="/admin/invoice/${v.id}/bayar" class="adm-panel formulir" data-konfirmasi="Catat pembayaran invoice ini sebesar {jumlah}?">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><h2>Catat Pembayaran</h2>
       <div class="baris-2"><label class="medan"><span>Tanggal</span><input type="date" name="tanggal" value="${hariIni()}" required></label>
       <label class="medan"><span>Jumlah</span><input name="jumlah" inputmode="numeric" value="${sisa}" required></label></div>

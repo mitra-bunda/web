@@ -14,7 +14,7 @@ test('produk yang dicentang ditampilkan atau disembunyikan sekaligus', async () 
 
   const h = await (await minta('/admin/produk?q=Massal', { headers: { cookie: kuki } })).text();
   assert.match(h, /id="pilih-semua"/);
-  assert.match(h, /Pilih Semua \(2\)/, 'obat keras tidak bisa dicentang');
+  assert.match(h, /Pilih Semua \(2 dari 3\)/, 'obat keras tidak bisa dicentang');
   assert.match(h, new RegExp(`name="id\\[\\]" value="${a}" form="form-massal"`));
   assert.doesNotMatch(h, new RegExp(`value="${keras}" form="form-massal"`));
 

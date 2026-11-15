@@ -46,7 +46,7 @@ function halaman(res, judul, isi, status = 200, dashboard = false) {
 <title>${judul} | Apotek Mitra Bunda</title>
 <link rel="icon" href="/aset/img/favicon-32.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css">
-<link rel="stylesheet" href="/aset/css/member.css"><script src="/aset/js/member.js" defer></script><script src="/aset/js/ke-atas.js" defer></script></head>
+<link rel="stylesheet" href="/aset/css/member.css"><script src="/aset/js/member.js" defer></script><script src="/aset/js/ke-atas.js" defer></script><script src="/aset/js/validasi.js" defer></script></head>
 <body><header class="s-atas"><div class="s-wadah s-atas__isi">
 <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
 <a class="m-beranda" href="/">Kembali ke Beranda</a></div></header>
@@ -186,9 +186,9 @@ function akun(req, res) {
   const langkah = bayar ? { judul: `Unggah bukti transfer pesanan AMB-${bayar.id}`, teks: 'Pesanan Anda sudah dikonfirmasi apotek. Transfer sesuai instruksi, lalu unggah buktinya agar pesanan segera disiapkan.', href: '/member/pesanan', tombol: 'Unggah Bukti Transfer' }
     : siap ? { judul: `Pesanan AMB-${siap.id} siap diambil`, teks: 'Datang ke apotek dan tunjukkan nomor pesanan Anda kepada petugas.', href: '/lokasi', tombol: 'Lihat Lokasi Apotek' }
     : tanpaBukti ? { judul: `Kirim bukti transfer nota ${tanpaBukti.nomor}`, teks: tanpaBukti.status === 'ditolak' ? 'Bukti sebelumnya ditolak. Baca alasannya, lalu kirim bukti pengganti.' : 'Unggah bukti transfer agar pembayaran Anda dapat diverifikasi apotek.', href: '/member/akun#transaksi', tombol: 'Kirim Bukti Transfer' }
-    : !nama ? { judul: 'Lengkapi nama Anda', teks: 'Nama dipakai pada nota dan invoice, serta memudahkan apoteker menyapa Anda.', href: '/member/akun#profil', tombol: 'Lengkapi Profil' }
-    : pesananAktif.length ? { judul: 'Pesanan Anda sedang diperiksa apotek', teks: 'Apotek sedang mengonfirmasi stok dan total. Anda akan melihat instruksi pembayaran di halaman pesanan.', href: '/member/pesanan', tombol: 'Lihat Pesanan' }
-    : { judul: 'Butuh obat dari resep dokter?', teks: 'Kirim foto resep lewat WhatsApp. Apoteker akan menyiapkan obat dan menginformasikan total biayanya.', href: tautanWa(wa, 'Halo Apotek Mitra Bunda, saya ingin menebus resep dokter. Boleh saya kirim foto resepnya?'), tombol: 'Tebus Resep Sekarang', luar: !!wa };
+    : !nama ? { judul: 'Lengkapi Nama Anda', teks: 'Nama dipakai pada nota dan invoice, serta memudahkan apoteker menyapa Anda.', href: '/member/akun#profil', tombol: 'Lengkapi Profil' }
+    : pesananAktif.length ? { judul: 'Pesanan Anda Sedang Diperiksa Apotek', teks: 'Apotek sedang mengonfirmasi stok dan total. Anda akan melihat instruksi pembayaran di halaman pesanan.', href: '/member/pesanan', tombol: 'Lihat Pesanan' }
+    : { judul: 'Butuh Obat dari Resep Dokter?', teks: 'Kirim foto resep lewat WhatsApp. Apoteker akan menyiapkan obat dan menginformasikan total biayanya.', href: tautanWa(wa, 'Halo Apotek Mitra Bunda, saya ingin menebus resep dokter. Boleh saya kirim foto resepnya?'), tombol: 'Tebus Resep Sekarang', luar: !!wa };
   const isi = `
 <section class="md-sambut" aria-labelledby="judul-beranda">
   <div class="md-sambut__teks">
@@ -423,7 +423,7 @@ function simpanSandi(req, res) {
 }
 
 function adminMember(req, res, sesiAdmin, { galat = '', hasil, status = 200 } = {}) {
-  const isi = `<div class="adm-judul"><h1>Reset Kata Sandi Member</h1></div>
+  const isi = `<div class="adm-judul"><h1>Reset Kata Sandi Customer</h1></div>
 <form method="post" action="/admin/pengaturan/member/reset" class="adm-panel formulir" data-konfirmasi="Reset kata sandi member? Semua sesi Customer ini akan berakhir.">
 <input type="hidden" name="_csrf" value="${esc(sesiAdmin.csrf)}">
 <p class="petunjuk">Cocokkan nomor pengirim permintaan di WhatsApp dengan nomor yang dimasukkan di bawah sebelum melakukan reset.</p>
@@ -433,7 +433,7 @@ ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(gala
 ${hasil ? `<section class="adm-panel"><h2>Kata Sandi Sementara Dibuat</h2>
 <p>Kirim draf ke ${esc(sapaan(hasil))} di nomor ${esc(hasil.whatsapp)}. Kata sandi berlaku 30 menit.</p>
 <a class="tombol tombol--primer" href="${esc(hasil.tautan)}" target="_blank" rel="noopener noreferrer">Buka Draf WhatsApp</a></section>` : ''}`;
-  res.html(halamanAdmin({ judul: 'Reset Kata Sandi Member', kini: '/admin/pengaturan', sesi: sesiAdmin, isi }), status);
+  res.html(halamanAdmin({ judul: 'Reset Kata Sandi Customer', kini: '/admin/pengaturan', sesi: sesiAdmin, isi }), status);
 }
 
 function resetAdmin(req, res, sesiAdmin) {

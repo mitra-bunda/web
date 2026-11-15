@@ -40,7 +40,7 @@
 .adm-foto b{width:100%;height:100%;border-radius:50%;background:var(--adm-panel);color:var(--adm-aktif-ikon);display:grid;place-items:center;font-size:.8125rem}
 
 /* isi */
-.adm-isi{padding:var(--r-4) max(14px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;gap:var(--r-4);min-width:0}
+.adm-isi{padding:var(--r-4) max(14px,env(safe-area-inset-right)) calc(220px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;gap:var(--r-4);min-width:0}
 .adm-judul{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .adm-judul h1{font-size:clamp(1.5rem,5vw,2rem);font-weight:800;letter-spacing:-.01em}
 .adm-judul h1 span{font-weight:400;color:var(--adm-teks-2)}
@@ -122,7 +122,7 @@
 /* laci menu HP */
 .laci{position:fixed;inset:0;z-index:40;pointer-events:none;visibility:hidden;transition:visibility 0s linear var(--durasi-3)}
 .laci__tirai{position:absolute;inset:0;background:rgba(7,26,61,.45);opacity:0;transition:opacity var(--durasi-2)}
-.laci .adm-sisi{display:flex;position:absolute;top:0;bottom:0;left:0;overflow-y:auto;overscroll-behavior:contain;width:min(300px,84vw);transform:translateX(-102%);transition:transform var(--durasi-3) var(--pegas);box-shadow:var(--adm-bayangan)}
+.laci .adm-sisi{display:flex;position:absolute;top:0;bottom:0;left:0;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;width:min(300px,84vw);transform:translateX(-102%);transition:transform var(--durasi-3) var(--pegas);box-shadow:var(--adm-bayangan)}
 .laci.buka{pointer-events:auto;visibility:visible;transition:visibility 0s}
 .laci.buka .laci__tirai{opacity:1}
 .laci.buka .adm-sisi{transform:none}
@@ -161,7 +161,7 @@
 
 /* tablet */
 @media (min-width:640px){
-  .adm-isi{padding:var(--r-5) max(24px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));gap:var(--r-5)}
+  .adm-isi{padding:var(--r-5) max(24px,env(safe-area-inset-right)) calc(220px + env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));gap:var(--r-5)}
   .adm-pilih{display:inline-flex}
   .adm-pengguna>span:first-child{display:inline}
   .adm-grid{grid-template-columns:minmax(240px,300px) minmax(0,1fr)}
@@ -174,7 +174,7 @@
   .adm>.adm-sisi{display:flex;position:sticky;top:28px;height:calc(100dvh - 56px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
   .adm-atas{position:static;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;gap:12px;padding:16px 24px}
   .adm-merek-hp,.adm-bawah,#buka-laci{display:none}
-  .adm-isi{padding:8px 24px 28px}
+  .adm-isi{padding:8px 24px calc(120px + env(safe-area-inset-bottom))}
   .adm-grid{grid-template-columns:minmax(260px,300px) minmax(0,1fr)}
   .fab{bottom:max(44px,calc(28px + env(safe-area-inset-bottom)));right:max(44px,env(safe-area-inset-right))}
 }
@@ -300,9 +300,23 @@
 .adm-filter-produk > summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }
 
 /* Mode Uji Coba: pita peringatan di panel admin dan tanda pada dokumen cetak */
-.pita-uji{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px;padding:12px 16px;border-radius:16px;background:var(--mb-pink-muda);border:2px dashed var(--mb-pink-tua);color:var(--mb-navy)}
+.pita-uji{position:sticky;top:calc(env(safe-area-inset-top) + 96px);z-index:15;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px;padding:12px 16px;border-radius:16px;background:repeating-linear-gradient(-45deg,var(--mb-pink-tua) 0 18px,var(--warna-penanda-teks) 18px 36px);border:3px solid var(--mb-navy);color:var(--mb-putih);box-shadow:0 10px 28px rgba(200,19,95,.35)}
+.pita-uji b{color:var(--mb-putih)}
+.pita-uji .tombol{background:var(--mb-putih);color:var(--mb-navy);border-color:var(--mb-putih)}
 .pita-uji p{margin:0;flex:1 1 220px}
 .pita-uji .tombol{flex:0 0 auto}
 .tanda-uji{margin:0 0 12px;padding:10px 14px;border:2px dashed var(--mb-pink-tua);border-radius:10px;background:var(--mb-pink-muda);color:var(--mb-navy);font-weight:700;text-align:center}
 @media print{.tanda-uji{display:block!important;border-color:#000;background:none;color:#000}}
 .adm-sisi>*{flex-shrink:0}
+
+/* Halaman di belakang laci tidak ikut bergulir saat laci terbuka. */
+body.laci-terbuka{overflow:hidden;touch-action:none}
+body.laci-terbuka .laci .adm-sisi{touch-action:pan-y}
+
+/* Watermark dokumen Mode Uji Coba: tampil di layar dan saat dicetak */
+.dok-uji{position:relative}
+.tanda-uji__air{position:fixed;inset:0;z-index:50;display:grid;align-content:space-evenly;justify-items:center;pointer-events:none;overflow:hidden}
+.tanda-uji__air span{transform:rotate(-30deg);font-size:clamp(3rem,12vw,7rem);font-weight:900;letter-spacing:.12em;color:rgba(200,19,95,.13);white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media print{.tanda-uji__air{display:grid!important}.tanda-uji__air span{color:rgba(0,0,0,.12)}}
+@media (min-width:1024px){.pita-uji{top:12px}}
+@media (max-width:1023px){.pita-uji{padding:8px 12px;gap:8px;font-size:.875rem}.pita-uji .tombol{min-height:44px;padding-inline:14px}}

@@ -107,7 +107,7 @@ function halaman(req, res) {
 <meta name="description" content="Kebijakan privasi ${nama}: data yang dikumpulkan, tujuan, keamanan, dan hak Anda sesuai UU Pelindungan Data Pribadi.">
 <link rel="icon" href="/aset/img/favicon-32.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css"><link rel="stylesheet" href="/aset/css/member.css">
-<script src="/aset/js/ke-atas.js" defer></script></head>
+<script src="/aset/js/ke-atas.js" defer></script><script src="/aset/js/validasi.js" defer></script></head>
 <body><header class="s-atas"><div class="s-wadah s-atas__isi">
 <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="${nama}" width="242" height="230"></a>
 <a class="m-beranda" href="/">Kembali ke Beranda</a></div></header>

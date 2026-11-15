@@ -36,7 +36,7 @@ function kerangka({ judul, kini, isi, data, nama, apotek, tindakan = 0 }) {
 <link rel="icon" href="/aset/img/favicon-32.png">
 <link rel="stylesheet" href="/aset/css/tokens.css"><link rel="stylesheet" href="/aset/css/situs.css">
 <link rel="stylesheet" href="/aset/css/member.css"><link rel="stylesheet" href="/aset/css/dasbor-member.css">
-<script src="/aset/js/member.js" defer></script><script src="/aset/js/ke-atas.js" defer></script></head>
+<script src="/aset/js/member.js" defer></script><script src="/aset/js/ke-atas.js" defer></script><script src="/aset/js/validasi.js" defer></script></head>
 <body class="md-body">
 <a class="sr" href="#isi">Langsung ke konten</a>
 <header class="md-atas">

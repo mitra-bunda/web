@@ -2,7 +2,7 @@
 // Retur barang milik apotek ke Supplier berdasarkan faktur pembelian.
 // Jurnal: Utang usaha 2-101 (potong utang) atau Kas/Bank (pengembalian dana) vs Persediaan 1-104, dinilai harga pokok batch.
 const { randomUUID } = require('node:crypto');
-const { db, transaksi, catatJurnal, log } = require('../db');
+const { db, transaksi, catatJurnal, log, awalanUji } = require('../db');
 const { halaman, halamanPolos } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { hariIni } = require('./produk');
@@ -68,7 +68,7 @@ function simpan(req, res, sesi, id) {
       if (sudahAda) { rid = sudahAda.id; return; }
       const f = db.prepare('SELECT total, terbayar FROM pembelian WHERE id = ?').get(id);
       if (k.penyelesaian === 'potong_utang' && total > f.total - f.terbayar) throw new Error('Nilai retur melebihi sisa utang faktur. Pilih pengembalian dana.');
-      const awal = `RTR/${tanggal.slice(0, 4)}${tanggal.slice(5, 7)}/`;
+      const awal = awalanUji(`RTR/${tanggal.slice(0, 4)}${tanggal.slice(5, 7)}/`);
       const nomor = awal + String(db.prepare('SELECT COUNT(*) n FROM retur_pemasok WHERE nomor LIKE ?').get(awal + '%').n + 1).padStart(3, '0');
       rid = Number(db.prepare('INSERT INTO retur_pemasok (nomor, tanggal, pembelian_id, penyelesaian, alasan, total, dibuat_oleh, kunci_permintaan) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
         .run(nomor, tanggal, id, k.penyelesaian, alasan, total, sesi.pengguna.id, kunci).lastInsertRowid);

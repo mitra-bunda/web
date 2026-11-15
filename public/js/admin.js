@@ -25,7 +25,7 @@
 
   /* laci menu HP */
   var laci=document.getElementById('laci'),bLaci=document.getElementById('buka-laci');
-  function setLaci(b){if(!laci||!bLaci)return;laci.classList.toggle('buka',b);laci.setAttribute('aria-hidden',String(!b));bLaci.setAttribute('aria-expanded',String(b));
+  function setLaci(b){if(!laci||!bLaci)return;laci.classList.toggle('buka',b);document.body.classList.toggle('laci-terbuka',b);laci.setAttribute('aria-hidden',String(!b));bLaci.setAttribute('aria-expanded',String(b));
     if(b){var f=laci.querySelector('a');f&&f.focus();}else bLaci.focus();}
   if(bLaci){bLaci.addEventListener('click',function(){setLaci(true);});
     laci.querySelector('[data-tutup]').addEventListener('click',function(){setLaci(false);});
@@ -54,6 +54,8 @@
     var aksi=submitter&&(submitter.getAttribute('aria-label')||submitter.textContent.trim())||'Simpan Perubahan';
     var keluar=f.dataset.konfirmasi==='keluar';
     var pesan=keluar?'Sesi di perangkat ini akan berakhir.':f.dataset.konfirmasi||'Periksa isian, lalu konfirmasi untuk menerapkan perubahan.';
+    /* {jumlah} diganti nominal yang diisi agar pengguna melihat angka yang akan dicatat. */
+    if(pesan.indexOf('{jumlah}')>=0){var mj=f.elements.namedItem('jumlah');var nj=Number(String(mj&&mj.value||'').replace(/\D/g,''))||0;pesan=pesan.replace('{jumlah}','Rp'+nj.toLocaleString('id-ID'));}
     function kirim(){
       disetujui=f;
       try{f.requestSubmit(submitter||undefined);}finally{disetujui=null;}

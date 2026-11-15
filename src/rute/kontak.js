@@ -18,7 +18,7 @@ function halamanKontak(req, res, sesi, galat = '') {
     <nav class="tab" aria-label="Jenis kontak"><a href="/admin/kontak"${tab === 'pelanggan' ? ' aria-current="page"' : ''}>Customer (${pelanggan.length})</a><a href="/admin/kontak?tab=agen"${tab === 'agen' ? ' aria-current="page"' : ''}>Agent (${agen.length})</a></nav>
     <form class="adm-panel formulir" method="post" action="/admin/kontak?tab=${tab}">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="tab" value="${tab}">
-      <h2 class="sub-judul">${tab === 'agen' ? 'Tambah agen tetap' : 'Tambah pelanggan tetap'}</h2>
+      <h2 class="sub-judul">${tab === 'agen' ? 'Tambah Agent Tetap' : 'Tambah Customer Tetap'}</h2>
       <div class="formulir__grid">
         <label class="medan"><span>Nama ${tab === 'agen' ? 'agen / perusahaan' : 'pelanggan / instansi'}</span><input name="nama" required minlength="3" maxlength="80"></label>
         ${tab === 'agen' ? '<label class="medan"><span>Jadwal Setor (Hari)</span><input name="jadwal" inputmode="numeric" value="30"></label>'
@@ -29,8 +29,8 @@ function halamanKontak(req, res, sesi, galat = '') {
       <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">${ikon('plus')}Simpan</button></div>
     </form>
     <section class="adm-panel">${daftar.length ? `<ul class="daftar-batch">${daftar.map(d => `<li><b>${esc(d.nama)}</b>${d.jenis ? `<span>${d.jenis === 'perusahaan' ? 'Perusahaan / instansi' : 'Perorangan'}</span>` : `<span>Setor tiap ${d.jadwal_setor_hari} hari</span>`}${d.telepon ? `<span>${esc(d.telepon)}</span>` : ''}${d.alamat ? `<span>${esc(d.alamat)}</span>` : ''}${tab === 'agen' ? `<a class="tautan-kecil" href="/admin/konsinyasi/agen/${d.id}">Lihat</a>` : ''}</li>`).join('')}</ul>`
-      : `<p class="petunjuk">Belum ada ${tab === 'agen' ? 'agen' : 'pelanggan tetap'}.</p>`}</section>`;
-  res.html(halaman({ judul: 'Pelanggan dan agen', kini: '/admin/pengaturan', sesi, isi }), galat ? 422 : 200);
+      : `<p class="petunjuk">Belum ada ${tab === 'agen' ? 'Agent' : 'Customer tetap'}.</p>`}</section>`;
+  res.html(halaman({ judul: 'Customer dan Agent', kini: '/admin/pengaturan', sesi, isi }), galat ? 422 : 200);
 }
 
 function simpanKontak(req, res, sesi) {

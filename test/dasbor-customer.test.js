@@ -27,13 +27,13 @@ test('dashboard memakai kerangka lengkap dan Langkah Berikutnya mengikuti keadaa
     assert.ok(h.includes(teks), `dashboard memuat ${teks}`);
   }
   assert.match(h, /aria-current="page"[^>]*>|href="\/member\/akun" aria-current="page"/);
-  assert.match(h, /Lengkapi nama Anda/);
+  assert.match(h, /Lengkapi Nama Anda/);
   assert.doesNotMatch(h, /\sstyle=|<style|<script>/, 'tanpa gaya dan skrip inline');
 
   // setelah nama diisi, langkah berikutnya berganti
   assert.equal((await kirim('/member/profil', kuki, { _csrf: token(h), nama: 'Budi Santoso' })).status, 303);
   h = await halaman('/member/akun', kuki);
-  assert.doesNotMatch(h, /Lengkapi nama Anda/);
+  assert.doesNotMatch(h, /Lengkapi Nama Anda/);
   assert.match(h, /Selamat datang, Bapak Budi Santoso/);
 
   // pesanan menunggu pembayaran menjadi langkah utama
