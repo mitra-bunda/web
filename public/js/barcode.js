@@ -87,6 +87,38 @@
     if (p) hasil.push(p);
     return hasil;
   }
+  // Run dari tepi: puncak terang dan lembah gelap dicari dengan histeresis, lalu batas tiap garis ditaruh
+  // di titik tengah kecerahan antara puncak dan lembah yang berdampingan (presisi subpiksel). Tahan terhadap
+  // gambar buram, di mana garis tipis hanya tampil sebagai lembah dangkal.
+  function runTepi(garis) {
+    var n = garis.length, min = 255, max = 0, i;
+    for (i = 0; i < n; i++) { if (garis[i] < min) min = garis[i]; if (garis[i] > max) max = garis[i]; }
+    if (max - min < 30) return null;
+    var d = Math.max(5, (max - min) * 0.07), e = [], arah = 0, ci = 0, cv = garis[0];
+    for (i = 1; i < n; i++) {
+      var v = garis[i];
+      if (arah >= 0) {
+        if (v > cv) { cv = v; ci = i; } else if (cv - v > d) { e.push(ci); arah = -1; cv = v; ci = i; }
+      } else if (v < cv) { cv = v; ci = i; } else if (v - cv > d) { e.push(ci); arah = 1; cv = v; ci = i; }
+    }
+    e.push(ci);
+    // e berselang-seling puncak dan lembah, dimulai dari puncak terang (zona tenang).
+    if (e.length < 4) return null;
+    var potong = [];
+    for (i = 0; i + 1 < e.length; i++) {
+      var a = e[i], b = e[i + 1], tengah = (garis[a] + garis[b]) / 2, x = null;
+      for (var j = a; j < b; j++) {
+        var p = garis[j] - tengah, q = garis[j + 1] - tengah;
+        if (p === 0) { x = j; break; }
+        if ((p > 0) !== (q > 0)) { x = j + p / (p - q); break; }
+      }
+      potong.push(x === null ? (a + b) / 2 : x);
+    }
+    var hasil = [];
+    for (i = 0; i + 1 < potong.length; i++) hasil.push(potong[i + 1] - potong[i]);
+    return hasil;
+  }
+
   // Batang selalu pada indeks genap karena run pertama gelap. Run terakhir terang bila jumlahnya genap.
   function bacaRun(r) {
     for (var i = 0; i < r.length; i += 2) {
@@ -97,32 +129,47 @@
   }
   function bacaGaris(garis) {
     var balik = Array.prototype.slice.call(garis).reverse();
-    var cara = [0, Math.max(8, Math.round(garis.length / 40)), Math.max(12, Math.round(garis.length / 20))];
+    var cara = [0, Math.max(8, Math.round(garis.length / 40)), Math.max(12, Math.round(garis.length / 20)), 'tepi'];
     for (var c = 0; c < cara.length; c++) {
-      var r = run(garis, cara[c]);
+      var ambil = function (g) { return cara[c] === 'tepi' ? runTepi(g) : run(g, cara[c]); };
+      var r = ambil(garis);
       var k = r && r.length >= 43 && bacaRun(r);
       if (k) return k;
-      r = run(balik, cara[c]);
+      r = ambil(balik);
       k = r && r.length >= 43 && bacaRun(r);
       if (k) return k;
     }
     return null;
   }
-  // Data gambar RGBA: beberapa garis mendatar di tengah, lalu garis tegak bila barcode diputar.
-  function bacaGambar(data, lebar, tinggi) {
-    var y, x, i, garis;
-    var baris = [0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65, 0.3, 0.7];
-    for (var b = 0; b < baris.length; b++) {
-      y = Math.floor(tinggi * baris[b]); garis = new Uint8ClampedArray(lebar);
-      for (x = 0; x < lebar; x++) { i = (y * lebar + x) * 4; garis[x] = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000; }
-      var k = bacaGaris(garis);
-      if (k) return k;
+
+  // Satu garis dari data RGBA; tebal > 1 merata-ratakan beberapa baris/kolom bertetangga untuk meredam derau.
+  function ambilGaris(data, lebar, tinggi, posisi, tegak, tebal) {
+    var n = tegak ? tinggi : lebar, garis = new Float64Array(n), t, k, i, x, y;
+    for (k = 0; k < n; k++) {
+      var jum = 0, c = 0;
+      for (t = -tebal; t <= tebal; t++) {
+        if (tegak) { x = posisi + t; y = k; if (x < 0 || x >= lebar) continue; } else { y = posisi + t; x = k; if (y < 0 || y >= tinggi) continue; }
+        i = (y * lebar + x) * 4; jum += (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000; c++;
+      }
+      garis[k] = jum / c;
     }
-    for (b = 0; b < 5; b++) {
-      x = Math.floor(lebar * baris[b]); garis = new Uint8ClampedArray(tinggi);
-      for (y = 0; y < tinggi; y++) { i = (y * lebar + x) * 4; garis[y] = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000; }
-      k = bacaGaris(garis);
-      if (k) return k;
+    return garis;
+  }
+  // Data gambar RGBA: garis mendatar dari tengah ke luar, lalu garis tegak bila barcode diputar.
+  // padat: jumlah garis yang dicoba (foto memakai lebih banyak garis daripada bingkai video).
+  function bacaGambar(data, lebar, tinggi, padat) {
+    var jumlah = padat || 9, urutan = [0.5], k;
+    for (k = 1; urutan.length < jumlah; k++) { var d = k * 0.4 / jumlah * 2; urutan.push(0.5 - d, 0.5 + d); }
+    urutan = urutan.filter(function (f) { return f > 0.05 && f < 0.95; });
+    for (k = 0; k < urutan.length; k++) {
+      var y = Math.floor(tinggi * urutan[k]);
+      var kode = bacaGaris(ambilGaris(data, lebar, tinggi, y, false, 1)) || bacaGaris(ambilGaris(data, lebar, tinggi, y, false, 0));
+      if (kode) return kode;
+    }
+    for (k = 0; k < Math.min(urutan.length, padat ? urutan.length : 5); k++) {
+      var x = Math.floor(lebar * urutan[k]);
+      kode = bacaGaris(ambilGaris(data, lebar, tinggi, x, true, 1));
+      if (kode) return kode;
     }
     return null;
   }
@@ -139,10 +186,12 @@
         return new Promise(function (selesai) {
           var vw = video.videoWidth, vh = video.videoHeight;
           if (!vw || !vh) return selesai([]);
-          var skala = Math.min(1, 960 / Math.max(vw, vh));
-          kanvas.width = Math.round(vw * skala); kanvas.height = Math.round(vh * skala);
-          ctx.drawImage(video, 0, 0, kanvas.width, kanvas.height);
-          var kode = bacaGambar(ctx.getImageData(0, 0, kanvas.width, kanvas.height).data, kanvas.width, kanvas.height);
+          // Resolusi asli kamera (maks. 1920) agar garis tipis tidak hilang; hanya pita tengah yang dibaca.
+          var skala = Math.min(1, 1920 / Math.max(vw, vh)), w = Math.round(vw * skala), h = Math.round(vh * skala);
+          var pita = Math.round(h * 0.5);
+          kanvas.width = w; kanvas.height = pita;
+          ctx.drawImage(video, 0, (vh - vh * 0.5) / 2, vw, vh * 0.5, 0, 0, w, pita);
+          var kode = bacaGambar(ctx.getImageData(0, 0, w, pita).data, w, pita, 11);
           var sah = kode && kode === akhir;
           akhir = kode;
           selesai(sah ? [{ rawValue: kode }] : []);
@@ -150,11 +199,107 @@
       },
     };
   }
+
+  // Foto dari kamera HP (resolusi tinggi dan fokus otomatis): cara paling andal di iPhone.
+  function bacaBerkas(berkas) {
+    function gambar() {
+      if (akar.createImageBitmap) return akar.createImageBitmap(berkas).catch(function () { return muat(); });
+      return muat();
+    }
+    function muat() {
+      return new Promise(function (ok, gagal) {
+        var url = URL.createObjectURL(berkas), img = new Image();
+        img.onload = function () { ok(img); }; img.onerror = function () { URL.revokeObjectURL(url); gagal(new Error('Foto tidak dapat dibaca.')); };
+        img.src = url;
+      });
+    }
+    return gambar().then(function (img) {
+      var w0 = img.width, h0 = img.height, hasil = null;
+      [2400, 1600, 1000].some(function (maks) {
+        var skala = Math.min(1, maks / Math.max(w0, h0)), w = Math.round(w0 * skala), h = Math.round(h0 * skala);
+        var kanvas = document.createElement('canvas'); kanvas.width = w; kanvas.height = h;
+        var ctx = kanvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        hasil = bacaGambar(ctx.getImageData(0, 0, w, h).data, w, h, 41);
+        return !!hasil;
+      });
+      return hasil;
+    });
+  }
+
+  // Dialog pindai bersama: kamera langsung, Ambil Foto Barcode, dan ketik angka di bawah barcode.
+  // saatKode(kode) mengembalikan { pesan, tutup }.
+  function el(tag, kelas, teks) { var e = document.createElement(tag); if (kelas) e.className = kelas; if (teks) e.textContent = teks; return e; }
+  function pindai(saatKode) {
+    var dlg = el('dialog', 'dialog dialog--pindai'), judul = el('h2', '', 'Pindai Barcode');
+    judul.id = 'judul-pindai-' + Date.now(); dlg.setAttribute('aria-labelledby', judul.id);
+    var layar = el('div', 'pindai-layar'), video = el('video'), garis = el('span', 'pindai-garis');
+    video.setAttribute('playsinline', ''); video.muted = true; video.autoplay = true; garis.setAttribute('aria-hidden', 'true');
+    layar.appendChild(video); layar.appendChild(garis);
+    var st = el('p', 'petunjuk pindai-status', 'Dekatkan barcode hingga selebar garis pink, tahan sebentar sampai tajam.');
+    st.setAttribute('role', 'status');
+    var foto = el('label', 'tombol tombol--primer pindai-foto', 'Ambil Foto Barcode'), inFoto = el('input');
+    inFoto.type = 'file'; inFoto.accept = 'image/*'; inFoto.setAttribute('capture', 'environment'); inFoto.className = 'sr'; foto.appendChild(inFoto);
+    var form = el('form', 'pindai-ketik'), lab = el('label', 'medan'), span = el('span', '', 'Atau Ketik Angka di Bawah Barcode'), inKode = el('input'), cari = el('button', 'tombol tombol--sekunder', 'Cari');
+    inKode.inputMode = 'numeric'; inKode.maxLength = 14; inKode.autocomplete = 'off'; inKode.placeholder = 'Contoh: 8997220249055';
+    lab.appendChild(span); lab.appendChild(inKode); form.appendChild(lab); form.appendChild(cari); cari.type = 'submit';
+    var aksi = el('div', 'dialog__aksi'), tutup = el('button', 'tombol tombol--sekunder', 'Tutup'); tutup.type = 'button'; aksi.appendChild(tutup);
+    [judul, layar, st, foto, form, aksi].forEach(function (x) { dlg.appendChild(x); });
+    document.body.appendChild(dlg);
+
+    var aliran = null, jalan = false, akhir = '';
+    function berhenti() { jalan = false; if (aliran) { aliran.getTracks().forEach(function (t) { t.stop(); }); aliran = null; } video.srcObject = null; }
+    function proses(kode) {
+      var h = saatKode(kode) || {};
+      st.textContent = h.pesan || ''; if (h.berhasil !== false && navigator.vibrate) navigator.vibrate(60);
+      if (h.tutup) dlg.close();
+    }
+    dlg.addEventListener('close', function () { berhenti(); dlg.remove(); });
+    tutup.addEventListener('click', function () { dlg.close(); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var kode = inKode.value.replace(/\D/g, '');
+      if (kode.length < 8) { st.textContent = 'Ketik minimal 8 angka barcode.'; return; }
+      inKode.value = ''; proses(kode);
+    });
+    inFoto.addEventListener('change', function () {
+      var f = inFoto.files && inFoto.files[0]; inFoto.value = '';
+      if (!f) return;
+      st.textContent = 'Membaca foto...';
+      bacaBerkas(f).then(function (kode) {
+        if (kode) proses(kode);
+        else st.textContent = 'Barcode belum terbaca. Foto lebih dekat dan tegak lurus, pastikan tidak buram dan tidak silau, atau ketik angkanya.';
+      }).catch(function () { st.textContent = 'Foto tidak dapat dibaca. Coba lagi atau ketik angkanya.'; });
+    });
+    dlg.showModal();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { layar.hidden = true; st.textContent = 'Kamera langsung tidak tersedia. Gunakan Ambil Foto Barcode atau ketik angkanya.'; return; }
+    var det = buatPembaca();
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      .then(function (s) {
+        aliran = s; video.srcObject = s;
+        // Fokus otomatis terus-menerus bila perangkat mendukung.
+        var trek = s.getVideoTracks()[0];
+        try { var kap = trek.getCapabilities ? trek.getCapabilities() : {}; if (kap.focusMode && kap.focusMode.indexOf('continuous') >= 0) trek.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) { /* abaikan */ }
+        return video.play();
+      })
+      .then(function () {
+        jalan = true;
+        (function cek() {
+          if (!jalan) return;
+          det.detect(video).then(function (h) {
+            if (h.length && h[0].rawValue !== akhir) { akhir = h[0].rawValue; proses(akhir); setTimeout(function () { akhir = ''; }, 1500); }
+            if (jalan) setTimeout(cek, det.bawaan ? 60 : 90);
+          }).catch(function () { if (jalan) setTimeout(cek, 200); });
+        })();
+      })
+      .catch(function () { layar.hidden = true; st.textContent = 'Kamera tidak dapat dibuka. Izinkan akses kamera untuk situs ini, atau gunakan Ambil Foto Barcode dan ketik angkanya.'; });
+  }
+
   // Kode produk boleh disimpan sebagai UPC-A 12 digit atau EAN-13 13 digit.
   function samaKode(simpan, terbaca) {
     simpan = String(simpan || '').trim();
     return !!simpan && (simpan === terbaca || '0' + simpan === terbaca || simpan === '0' + terbaca);
   }
-  var api = { buatPembaca: buatPembaca, samaKode: samaKode, bacaGaris: bacaGaris, bacaGambar: bacaGambar, checksum: checksum };
+  var api = { pindai: pindai, bacaBerkas: bacaBerkas, buatPembaca: buatPembaca, samaKode: samaKode, bacaGaris: bacaGaris, bacaGambar: bacaGambar, checksum: checksum };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else akar.PembacaBarcode = api;
 })(typeof window !== 'undefined' ? window : globalThis);

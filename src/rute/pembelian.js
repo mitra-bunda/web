@@ -117,13 +117,7 @@ function formulir(res, sesi, d = {}, galat = '') {
       <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
       <div class="ringkas-total"><span>Perkiraan Total</span><strong id="perkiraan-total">Rp0</strong><small>Total final dihitung ulang oleh sistem saat disimpan.</small></div>
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/pembelian">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Pembelian</button></div>
-    </form>
-    <dialog class="dialog dialog--pindai" id="dialog-pindai" aria-labelledby="judul-pindai">
-      <h2 id="judul-pindai">Pindai Barcode</h2>
-      <div class="pindai-layar"><video id="video-pindai" playsinline muted autoplay></video><span class="pindai-garis" aria-hidden="true"></span></div>
-      <p class="petunjuk" id="status-pindai">Arahkan kamera ke barcode produk.</p>
-      <form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal">Tutup</button></form>
-    </dialog>`;
+    </form>`;
   res.html(halaman({ judul: 'Catat Pembelian', kini: '/admin/pembelian', sesi, isi, kepala: '<script src="/aset/js/barcode.js" defer></script><script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
 }
 

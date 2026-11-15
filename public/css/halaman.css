@@ -209,3 +209,14 @@ body:has(.ke-keranjang:not([hidden])) .ke-atas{bottom:calc(160px + env(safe-area
 .pindai-garis{position:absolute;left:8%;right:8%;top:50%;height:3px;margin-top:-1px;border-radius:2px;background:#FF5BA7;box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 12px rgba(255,91,167,.9);animation:pindai-denyut 1.6s ease-in-out infinite}
 @keyframes pindai-denyut{50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.pindai-garis{animation:none}}
+/* Dialog pindai bersama (public/js/barcode.js) dan kolom barcode di formulir Produk. */
+.dialog--pindai{width:min(100% - 24px,460px)}
+.dialog--pindai .pindai-layar video{width:100%;aspect-ratio:4/3;object-fit:cover;background:#000}
+.pindai-status{margin:6px 0 12px}
+.pindai-foto{width:100%;position:relative}
+.pindai-ketik{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:14px}
+.pindai-ketik .medan{margin:0}
+.medan--barcode .medan__gabung{display:flex;gap:8px;align-items:stretch}
+.medan--barcode .medan__gabung input{flex:1;min-width:0}
+.medan--barcode .medan__gabung .tombol{flex:none;padding-inline:14px}
+.medan--barcode label{font-weight:600}

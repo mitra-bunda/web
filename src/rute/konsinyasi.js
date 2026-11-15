@@ -99,8 +99,7 @@ function formTerima(res, sesi, d = {}, galat = '') {
       <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
       <div class="ringkas-total"><span>Nilai Titipan (Harga Agent)</span><strong id="perkiraan-total">Rp0</strong><small>Apotek mencatat kewajiban ke agent saat barang titipan terjual.</small></div>
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/konsinyasi">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Penerimaan</button></div>
-    </form>
-    <dialog class="dialog dialog--pindai" id="dialog-pindai"><div class="pindai-layar"><video id="video-pindai" playsinline muted autoplay></video><span class="pindai-garis" aria-hidden="true"></span></div><p id="status-pindai"></p><form method="dialog"><button class="tombol tombol--sekunder">Tutup</button></form></dialog>`;
+    </form>`;
   res.html(halaman({ judul: 'Terima Titipan', kini: '/admin/konsinyasi', sesi, isi, kepala: '<script src="/aset/js/barcode.js" defer></script><script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
 }
 

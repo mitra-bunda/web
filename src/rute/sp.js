@@ -66,8 +66,7 @@ function formulir(req, res, sesi, galat = '', d = {}) {
       </div>
       <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
       <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Terbitkan SP</button></div>
-    </form>
-    <dialog class="dialog dialog--pindai" id="dialog-pindai"><div class="pindai-layar"><video id="video-pindai" playsinline muted autoplay></video><span class="pindai-garis" aria-hidden="true"></span></div><p id="status-pindai"></p><form method="dialog"><button class="tombol tombol--sekunder">Tutup</button></form></dialog>`;
+    </form>`;
   res.html(halaman({ judul: 'Buat Surat Pesanan', kini: '/admin/pembelian', sesi, isi, kepala: '<script src="/aset/js/barcode.js" defer></script><script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
 }
 
