@@ -426,12 +426,12 @@ function simpanSandi(req, res) {
 }
 
 function adminMember(req, res, sesiAdmin, { galat = '', hasil, status = 200 } = {}) {
-  const isi = `<div class="adm-judul"><h1>Reset Kata Sandi Customer</h1></div>
+  const isi = `<div class="adm-judul"><h1>Reset Kata Sandi Customer</h1><div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/customer">Customer Terdaftar</a></div></div>
 <form method="post" action="/admin/pengaturan/member/reset" class="adm-panel formulir" data-konfirmasi="Reset kata sandi member? Semua sesi Customer ini akan berakhir.">
 <input type="hidden" name="_csrf" value="${esc(sesiAdmin.csrf)}">
 <p class="petunjuk">Cocokkan nomor pengirim permintaan di WhatsApp dengan nomor yang dimasukkan di bawah sebelum melakukan reset.</p>
 ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
-<label class="medan"><span>Nomor WhatsApp Terdaftar</span><input type="tel" name="whatsapp" maxlength="24" required></label>
+<label class="medan"><span>Nomor WhatsApp Terdaftar</span><input type="tel" name="whatsapp" maxlength="24" value="${esc(String((req.query && req.query.get('whatsapp')) || '').slice(0, 24))}" required></label>
 <button type="submit" class="tombol tombol--primer">Buat Kata Sandi Sementara</button></form>
 ${hasil ? `<section class="adm-panel"><h2>Kata Sandi Sementara Dibuat</h2>
 <p>Kirim draf ke ${esc(sapaan(hasil))} di nomor ${esc(hasil.whatsapp)}. Kata sandi berlaku 30 menit.</p>

@@ -203,6 +203,10 @@ r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, 
 r.get('/admin/akuntansi/:laporan/ekspor.csv', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan, true));
 
 // modul berikutnya: halaman sementara agar navigasi tidak buntu
+r.get('/admin/customer', (req, res, sesi) => require('./rute/customer').daftar(req, res, sesi));
+r.get('/admin/customer.csv', (req, res) => require('./rute/customer').eksporCsv(req, res));
+r.get('/admin/kosongkan', (req, res, sesi) => require('./rute/kosongkan').tampil(req, res, sesi));
+r.post('/admin/kosongkan', (req, res, sesi) => require('./rute/kosongkan').kirim(req, res, sesi));
 r.get('/admin/uji', (req, res, sesi) => uji.halamanUji(req, res, sesi));
 r.post('/admin/uji/mulai', (req, res, sesi) => uji.mulai(req, res, sesi));
 r.post('/admin/uji/selesai', (req, res, sesi) => uji.selesai(req, res, sesi));
