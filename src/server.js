@@ -48,6 +48,7 @@ function halamanMasuk(res, { galat = '', email = '' } = {}, status = 200) {
     <label class="medan"><span>Nama Pengguna</span><input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(email)}" autofocus></label>
     <label class="medan"><span>Kata Sandi</span><input type="password" name="sandi" autocomplete="current-password" required minlength="10"></label>
     <button class="tombol tombol--primer tombol--penuh" type="submit">Masuk</button>
+    <a class="tombol tombol--sekunder tombol--penuh" href="/">Kembali ke Beranda</a>
   </form>
 </main>` }), status);
 }
@@ -69,7 +70,7 @@ r.post('/member/masuk', (req, res) => {
   if (h.galat) return member.galatMasuk(req, res, /Terlalu banyak/.test(h.galat) ? h.galat : 'Nomor WhatsApp, nama pengguna, atau kata sandi salah.', /Terlalu banyak/.test(h.galat) ? 429 : 401, id);
   res.alih('/admin', kuki(h.sesiId, auth.UMUR_SESI / 1000));
 });
-r.get('/masuk', (req, res) => res.alih('/member/masuk'));
+r.get('/masuk', (req, res) => res.alih('/member/masuk' + (req.query.get('keluar') ? '?keluar=1' : '')));
 r.get('/daftar', (req, res) => res.alih('/member/daftar'));
 r.get('/member/akun', member.akun);
 r.get('/member/pesanan', pesanan.customer);
@@ -91,14 +92,14 @@ r.get('/admin/pengaturan/member', (req, res, sesi) => member.adminMember(req, re
 r.post('/admin/pengaturan/member/reset', member.resetAdmin);
 r.get('/gambar/lokasi/:nama', (req, res, sesi, p) => situs.gambarLokasi(req, res, p.nama));
 r.get('/gambar/produk/:id', (req, res, sesi, p) => situs.gambar(req, res, Number(p.id)));
-r.get('/admin/masuk', (req, res, sesi) => (sesi ? res.alih('/admin') : halamanMasuk(res)));
+r.get('/admin/masuk', (req, res, sesi) => res.alih(sesi ? '/admin' : '/masuk'));
 r.post('/admin/masuk', (req, res) => {
   const { email, sandi } = req.form.kolom;
   const h = auth.masuk(email || '', sandi || '', req.ip);
   if (h.galat) return halamanMasuk(res, { galat: h.galat, email }, 401);
   res.alih('/admin', kuki(h.sesiId, auth.UMUR_SESI / 1000));
 });
-r.post('/admin/keluar', (req, res, sesi) => { auth.keluar(sesi.id); res.alih('/admin/masuk', kuki('', 0)); });
+r.post('/admin/keluar', (req, res, sesi) => { auth.keluar(sesi.id); res.alih('/masuk?keluar=1', kuki('', 0)); });
 
 r.get('/admin', (req, res, sesi) => dasbor(req, res, sesi));
 r.get('/admin/produk', (req, res, sesi) => produk.daftar(req, res, sesi));
@@ -256,7 +257,7 @@ const server = http.createServer(async (req, res) => {
 
     const ruteMember = RUTE_MEMBER.has(url.pathname.replace(/\/$/, ''));
     const sesi = ruteMember ? null : auth.ambilSesi(bacaCookie(req)[NAMA_KUKI]);
-    if (!ruteMember && !PUBLIK.has(url.pathname) && !url.pathname.startsWith('/gambar/produk/') && !url.pathname.startsWith('/gambar/lokasi/') && !sesi) return res.alih('/admin/masuk');
+    if (!ruteMember && !PUBLIK.has(url.pathname) && !url.pathname.startsWith('/gambar/produk/') && !url.pathname.startsWith('/gambar/lokasi/') && !sesi) return res.alih('/masuk');
 
     if (req.method === 'POST') {
       const tipe = String(req.headers['content-type'] || '');

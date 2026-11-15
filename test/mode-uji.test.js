@@ -86,6 +86,6 @@ test('atur ulang membuang data uji dan logout di mode uji mengakhiri sesi asli',
 
   // logout memakai data asli: sesi benar-benar berakhir
   assert.strictEqual((await kirim('/admin/keluar', form({ _csrf: csrf }))).status, 303);
-  assert.strictEqual((await minta('/admin', { headers: { cookie: kuki } })).headers.get('location'), '/admin/masuk');
+  assert.strictEqual((await minta('/admin', { headers: { cookie: kuki } })).headers.get('location'), '/masuk');
   assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM pembelian WHERE no_faktur = 'UJI-RESET'").get().n, 0);
 });

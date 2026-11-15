@@ -44,7 +44,7 @@ test('registrasi, login dan logout member menggunakan akun dan sesi tersendiri',
   assert.match(html, /Selamat datang, Ibu/);
   assert.match(db.prepare('SELECT hash FROM member').get().hash, /^scrypt\$/);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM pengguna').get().n, 1);
-  assert.equal((await minta('/admin', { headers: { cookie: kuki } })).headers.get('location'), '/admin/masuk');
+  assert.equal((await minta('/admin', { headers: { cookie: kuki } })).headers.get('location'), '/masuk');
   assert.equal((await kirim(jalur, awal.cookie, { ...data, whatsapp: '+62 812-3456-7890' })).status, 409);
 
   const keluar = '/member/keluar';
@@ -87,7 +87,7 @@ test('foto lokasi dipublikasikan lewat admin dan hanya foto aktif tersedia untuk
   const data = new FormData();
   data.append('_csrf', admin.csrf);
   data.append('kamera', new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yP6sAAAAASUVORK5CYII=', 'base64')], { type: 'image/png' }), 'uji.png');
-  assert.equal((await minta(jalur, { method: 'POST', body: data })).headers.get('location'), '/admin/masuk');
+  assert.equal((await minta(jalur, { method: 'POST', body: data })).headers.get('location'), '/masuk');
 
   const simpan = () => minta(jalur, { method: 'POST', body: data, headers: { cookie: admin.kuki } });
   const fotoPublik = async () => /src="(\/gambar\/lokasi\/[^"]+)"/.exec(await (await minta('/lokasi')).text())?.[1];
@@ -110,7 +110,7 @@ test('admin mereset sandi, membuat draf sapaan Bapak, dan Customer mengganti san
   const kukiAwal = cookie(akun);
   const admin = await masuk();
   const reset = '/admin/pengaturan/member/reset';
-  assert.equal((await kirim(reset, kukiAwal, { whatsapp: nomor })).headers.get('location'), '/admin/masuk');
+  assert.equal((await kirim(reset, kukiAwal, { whatsapp: nomor })).headers.get('location'), '/masuk');
   assert.equal((await kirim(reset, admin.kuki, { whatsapp: nomor })).status, 403);
   const hasil = await kirim(reset, admin.kuki, { _csrf: admin.csrf, whatsapp: nomor });
   assert.equal(hasil.status, 200);
@@ -181,7 +181,7 @@ test('riwayat dan bukti transfer dibatasi ke Customer yang ditautkan', async () 
   assert.equal((await minta(invoice, { headers: { cookie: cookie(akunLain) } })).status, 404);
   assert.equal((await unggah()).status, 303);
   const bukti = `/admin/penjualan/${id}/bukti-transfer`;
-  assert.equal((await minta(bukti, { headers: { cookie: kuki } })).headers.get('location'), '/admin/masuk');
+  assert.equal((await minta(bukti, { headers: { cookie: kuki } })).headers.get('location'), '/masuk');
   assert.equal((await minta(bukti, { headers: { cookie: admin.kuki } })).headers.get('content-type'), 'image/png');
   assert.match(await dashboard(), /Menunggu Verifikasi/);
   assert.equal((await kirim(bukti, admin.kuki, { _csrf: admin.csrf, status: 'ditolak' })).status, 303);
@@ -271,7 +271,7 @@ test('pesanan ambil mencatat harga konfirmasi, stok dan jurnal sekali', async ()
   await html();
   assert.equal(hasil()[0].status, 'periksa');
   assert.equal(cadangan(pid), 2);
-  assert.equal((await minta('/admin/pesanan/bukti?id=' + id, { headers: { cookie: kuki } })).headers.get('location'), '/admin/masuk');
+  assert.equal((await minta('/admin/pesanan/bukti?id=' + id, { headers: { cookie: kuki } })).headers.get('location'), '/masuk');
   assert.match(await dasbor('/admin', admin.kuki), badge);
   assert.doesNotMatch(await dasbor('/member/akun', kuki), badge);
   await tindakan('tolak', { alasan: 'Nominal belum cocok.' });
@@ -348,7 +348,7 @@ test('unggah bukti pesanan menolak akses Customer lain dan CSRF yang salah', asy
   assert.equal((await minta('/member/nota?id=1')).headers.get('location'), '/member/masuk');
   assert.equal((await minta('/member/pesanan/pengembalian?id=1')).headers.get('location'), '/member/masuk');
   assert.equal((await minta('/member/pesanan', { method: 'POST', body: form({ produk: 1, jumlah: 1 }) })).headers.get('location'), '/member/masuk');
-  assert.equal((await minta('/admin/pesanan', { method: 'POST', body: form({ id: 1, aksi: 'terima' }) })).headers.get('location'), '/admin/masuk');
+  assert.equal((await minta('/admin/pesanan', { method: 'POST', body: form({ id: 1, aksi: 'terima' }) })).headers.get('location'), '/masuk');
   const pemilik = await registrasi('081234567881');
   const lain = await registrasi('081234567882');
   const pemilikId = db.prepare("SELECT id FROM member WHERE whatsapp = '+6281234567881'").get().id;

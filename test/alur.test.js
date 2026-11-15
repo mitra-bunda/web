@@ -5,10 +5,11 @@ const { siap, tutup, minta, form, masuk } = require('./bantu');
 before(siap); after(tutup);
 
 test('halaman admin wajib login', async () => {
-  const r = await minta('/admin/produk'); assert.strictEqual(r.status, 303); assert.strictEqual(r.headers.get('location'), '/admin/masuk');
+  const r = await minta('/admin/produk'); assert.strictEqual(r.status, 303); assert.strictEqual(r.headers.get('location'), '/masuk');
 });
 test('header CSP ketat dan tanpa inline', async () => {
-  const r = await minta('/admin/masuk'); const h = await r.text();
+  assert.strictEqual((await minta('/admin/masuk')).headers.get('location'), '/masuk');
+  const r = await minta('/member/masuk'); const h = await r.text();
   assert.match(r.headers.get('content-security-policy'), /script-src 'self'/);
   assert.doesNotMatch(h, /\sstyle=|<style|<script>|\son[a-z]+=/);
 });
