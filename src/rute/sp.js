@@ -21,7 +21,7 @@ function daftar(req, res, sesi) {
   const sp = db.prepare(`SELECT s.*, p.nama supplier, (SELECT COUNT(*) FROM surat_pesanan_baris WHERE sp_id = s.id) n
                          FROM surat_pesanan s JOIN pemasok p ON p.id = s.pemasok_id ORDER BY s.id DESC LIMIT 100`).all();
   const isi = `
-    <div class="adm-judul"><h1>Surat Pesanan</h1><div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a><a class="tombol tombol--primer" href="/admin/pembelian/sp/baru">${ikon('plus')}Buat SP</a></div></div>
+    <div class="adm-judul"><h1>Surat Pesanan</h1><div class="baris-aksi"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/pembelian">Kembali</a><a class="tombol tombol--primer" href="/admin/pembelian/sp/baru">${ikon('plus')}Buat SP</a></div></div>
     <section class="adm-panel">${sp.length ? `<ul class="daftar-produk">${sp.map(s => `
       <li class="produk produk--tanpa-foto"><span class="produk__teks"><a class="tautan-judul" href="/admin/pembelian/sp/${s.id}"><b>${esc(s.nomor)}</b></a>
         <small>${esc(s.supplier)} · ${tgl(s.tanggal)} · ${s.n} item</small>
@@ -32,7 +32,7 @@ function daftar(req, res, sesi) {
 
 function formulir(req, res, sesi, galat = '', d = {}) {
   const pemasok = db.prepare('SELECT * FROM pemasok WHERE aktif = 1 ORDER BY nama').all();
-  const produk = db.prepare("SELECT id, nama, satuan, golongan FROM produk WHERE aktif = 1 AND konsinyasi = 0 ORDER BY nama").all();
+  const produk = db.prepare("SELECT id, kode, nama, satuan, golongan FROM produk WHERE aktif = 1 AND konsinyasi = 0 ORDER BY nama").all();
   let awal = (d.produk_id || []).map((p, i) => ({ produk_id: p, jumlah: d.jumlah?.[i] }));
   if (!awal.length && req.query?.get('dari') === 'saran') {
     awal = db.prepare(`SELECT p.id produk_id, MAX(p.stok_minimum * 2 - COALESCE((SELECT SUM(jumlah) FROM batch WHERE produk_id = p.id), 0), 1) jumlah
@@ -42,13 +42,13 @@ function formulir(req, res, sesi, galat = '', d = {}) {
   const baris = (v = {}) => `
       <fieldset class="baris-beli baris-sp">
         <legend class="sr">Barang Dipesan</legend>
-        <label class="medan baris-beli__produk"><span>Produk</span><select name="produk_id[]" required><option value="">Pilih Produk</option>${produk.map(p => `<option value="${p.id}"${Number(v.produk_id) === p.id ? ' selected' : ''}>${esc(p.nama)} (${esc(p.satuan)})</option>`).join('')}</select></label>
+        <label class="medan baris-beli__produk"><span>Produk</span><select name="produk_id[]" required><option value="">Pilih Produk</option>${produk.map(p => `<option value="${p.id}" data-kode="${esc(p.kode || '')}"${Number(v.produk_id) === p.id ? ' selected' : ''}>${esc(p.nama)} (${esc(p.satuan)})</option>`).join('')}</select></label>
         <label class="medan"><span>Jumlah</span><input name="jumlah[]" inputmode="numeric" required value="${esc(v.jumlah || '')}"></label>
         <label class="medan"><span>Keterangan</span><input name="keterangan[]" maxlength="80" placeholder="Opsional"></label>
         <button class="adm-kotak adm-kotak--bahaya baris-beli__hapus" type="button" aria-label="Hapus barang ini">${ikon('trash')}</button>
       </fieldset>`;
   const isi = `
-    <div class="adm-judul"><h1>Buat Surat Pesanan</h1><a class="tombol tombol--sekunder" href="/admin/pembelian/sp">Kembali</a></div>
+    <div class="adm-judul"><h1>Buat Surat Pesanan</h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/pembelian/sp">Kembali</a></div>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <form class="adm-panel formulir" method="post" action="/admin/pembelian/sp/baru" id="form-beli" data-konfirmasi="Terbitkan surat pesanan ini?">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" id="cara-bayar" value="sp"><span id="medan-tempo" hidden></span>
@@ -67,8 +67,8 @@ function formulir(req, res, sesi, galat = '', d = {}) {
       <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
       <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Terbitkan SP</button></div>
     </form>
-    <dialog class="dialog dialog--pindai" id="dialog-pindai"><video id="video-pindai" playsinline muted></video><p id="status-pindai"></p><form method="dialog"><button class="tombol tombol--sekunder">Tutup</button></form></dialog>`;
-  res.html(halaman({ judul: 'Buat Surat Pesanan', kini: '/admin/pembelian', sesi, isi, kepala: '<script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
+    <dialog class="dialog dialog--pindai" id="dialog-pindai"><div class="pindai-layar"><video id="video-pindai" playsinline muted autoplay></video><span class="pindai-garis" aria-hidden="true"></span></div><p id="status-pindai"></p><form method="dialog"><button class="tombol tombol--sekunder">Tutup</button></form></dialog>`;
+  res.html(halaman({ judul: 'Buat Surat Pesanan', kini: '/admin/pembelian', sesi, isi, kepala: '<script src="/aset/js/barcode.js" defer></script><script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
 }
 
 function simpan(req, res, sesi) {
@@ -112,7 +112,7 @@ function dokumen(req, res, sesi, id) {
   const khusus = s.jenis !== 'reguler';
   const huruf = (n) => terbilang(n).replace(/ rupiah$/, '');
   res.html(halamanPolos({ judul: `SP ${s.nomor}`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">', isi: `
-    <div class="dok-bilah"><a class="tombol tombol--sekunder" href="/admin/pembelian/sp">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+    <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/pembelian/sp">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
     <article class="dok">
       <header class="dok__kop"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(P.nama)}</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.telepon ? `<span>Telp. ${esc(P.telepon)}</span>` : ''}${P.nib ? `<span>NIB ${esc(P.nib)}</span>` : ''}</div></header>
       <h1>SURAT PESANAN${khusus ? ` ${JENIS[s.jenis].toUpperCase()}` : ''}</h1>
@@ -159,7 +159,7 @@ function kartuStok(req, res, sesi, id) {
   const sistem = db.prepare('SELECT COALESCE(SUM(jumlah),0) n FROM batch WHERE produk_id = ?').get(id).n;
   const P = profil();
   res.html(halamanPolos({ judul: `Kartu Stok ${p.nama}`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">', isi: `
-    <div class="dok-bilah"><a class="tombol tombol--sekunder" href="/admin/produk/${id}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+    <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/produk/${id}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
     <article class="dok dok--lebar">
       <header class="dok__kop"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(P.nama)}</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}</div></header>
       <h1>KARTU STOK</h1>

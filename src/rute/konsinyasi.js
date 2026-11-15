@@ -65,11 +65,11 @@ function daftar(req, res, sesi) {
 
 function formTerima(res, sesi, d = {}, galat = '') {
   const agen = db.prepare('SELECT * FROM agen WHERE aktif = 1 ORDER BY nama').all();
-  const produk = db.prepare('SELECT id, nama, satuan, harga_beli, agen_id FROM produk WHERE aktif = 1 AND konsinyasi = 1 ORDER BY nama').all();
+  const produk = db.prepare('SELECT id, kode, nama, satuan, harga_beli, agen_id FROM produk WHERE aktif = 1 AND konsinyasi = 1 ORDER BY nama').all();
   const baris = (v = {}) => `
       <fieldset class="baris-beli">
         <legend class="sr">Barang Titipan</legend>
-        <label class="medan baris-beli__produk"><span>Produk Titipan</span><select name="produk_id[]" required><option value="">Pilih Produk</option>${produk.map(p => `<option value="${p.id}" data-harga="${p.harga_beli}"${Number(v.produk_id) === p.id ? ' selected' : ''}>${esc(p.nama)} (${esc(p.satuan)})</option>`).join('')}</select></label>
+        <label class="medan baris-beli__produk"><span>Produk Titipan</span><select name="produk_id[]" required><option value="">Pilih Produk</option>${produk.map(p => `<option value="${p.id}" data-kode="${esc(p.kode || '')}" data-harga="${p.harga_beli}"${Number(v.produk_id) === p.id ? ' selected' : ''}>${esc(p.nama)} (${esc(p.satuan)})</option>`).join('')}</select></label>
         <label class="medan"><span>Jumlah</span><input name="jumlah[]" inputmode="numeric" required value="${esc(v.jumlah || '')}"></label>
         <label class="medan"><span>Harga Agent Satuan (Rp)</span><input name="harga[]" inputmode="numeric" required value="${esc(v.harga || '')}"></label>
         <label class="medan"><span>No. Batch</span><input name="no_batch[]" maxlength="40" value="${esc(v.no_batch || '')}"></label>
@@ -78,7 +78,7 @@ function formTerima(res, sesi, d = {}, galat = '') {
       </fieldset>`;
   const lama = (d.produk_id || []).map((p, i) => ({ produk_id: p, jumlah: d.jumlah?.[i], harga: d.harga?.[i], no_batch: d.no_batch?.[i], kedaluwarsa: d.kedaluwarsa?.[i] }));
   const isi = `
-    <div class="adm-judul"><h1>Terima Titipan</h1><a class="tombol tombol--sekunder" href="/admin/konsinyasi">Kembali</a></div>
+    <div class="adm-judul"><h1>Terima Titipan</h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/konsinyasi">Kembali</a></div>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     ${produk.length ? '' : '<p class="pemberitahuan">Belum ada produk titipan. <a href="/admin/produk/baru">Tambah Produk</a> dan centang "Barang titipan agent" terlebih dahulu.</p>'}
     <form class="adm-panel formulir" method="post" action="/admin/konsinyasi/terima" id="form-beli" data-konfirmasi="Simpan penerimaan titipan? Stok titipan akan bertambah.">
@@ -100,8 +100,8 @@ function formTerima(res, sesi, d = {}, galat = '') {
       <div class="ringkas-total"><span>Nilai Titipan (Harga Agent)</span><strong id="perkiraan-total">Rp0</strong><small>Apotek mencatat kewajiban ke agent saat barang titipan terjual.</small></div>
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/konsinyasi">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Penerimaan</button></div>
     </form>
-    <dialog class="dialog dialog--pindai" id="dialog-pindai"><video id="video-pindai" playsinline muted></video><p id="status-pindai"></p><form method="dialog"><button class="tombol tombol--sekunder">Tutup</button></form></dialog>`;
-  res.html(halaman({ judul: 'Terima Titipan', kini: '/admin/konsinyasi', sesi, isi, kepala: '<script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
+    <dialog class="dialog dialog--pindai" id="dialog-pindai"><div class="pindai-layar"><video id="video-pindai" playsinline muted autoplay></video><span class="pindai-garis" aria-hidden="true"></span></div><p id="status-pindai"></p><form method="dialog"><button class="tombol tombol--sekunder">Tutup</button></form></dialog>`;
+  res.html(halaman({ judul: 'Terima Titipan', kini: '/admin/konsinyasi', sesi, isi, kepala: '<script src="/aset/js/barcode.js" defer></script><script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
 }
 
 function simpanTerima(req, res, sesi) {
@@ -156,7 +156,7 @@ function agenRinci(req, res, sesi, id) {
   const pesan = req.query.get('pesan'), galat = req.query.get('galat');
   const omzet = r.laku.reduce((s, x) => s + x.omzet, 0), kw = r.laku.reduce((s, x) => s + x.kewajiban, 0);
   const isi = `
-    <div class="adm-judul"><h1>${esc(a.nama)}</h1><a class="tombol tombol--sekunder" href="/admin/konsinyasi">Kembali</a></div>
+    <div class="adm-judul"><h1>${esc(a.nama)}</h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/konsinyasi">Kembali</a></div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <div class="stat3">
       <section class="adm-panel adm-stat"><span>Belum Disetor</span><b>${rupiah(Math.max(0, r.sisa))}</b>${st ? `<small class="${st[0] === 'habis' ? 'turun' : ''}">${esc(st[1])}</small>` : ''}</section>
@@ -239,7 +239,7 @@ function bungkus(res, judul, kembali, tubuh) {
   const ttd = (kiri) => `<div class="dok__ttd-dua"><div class="dok__ttd"><span>${esc(kiri)}</span><span class="dok__ttd-ruang"></span><span class="dok__ttd-nama">&nbsp;</span></div>
     <div class="dok__ttd"><span>${esc(P.nama)}</span><span class="dok__ttd-ruang">${P.ttd ? `<img src="/foto/${esc(P.ttd)}" alt="Tanda tangan">` : ''}</span><span class="dok__ttd-nama">${esc(P.apoteker || P.nama)}</span><span class="dok__ttd-jabatan">${P.apoteker ? 'Apoteker Penanggung Jawab' : ''}</span></div></div>`;
   res.html(halamanPolos({ judul, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">', isi: `
-    <div class="dok-bilah"><a class="tombol tombol--sekunder" href="${kembali}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+    <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="${kembali}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
     <article class="dok">${kop}${tubuh(ttd)}</article><script src="/aset/js/cetak.js"></script>` }));
 }
 

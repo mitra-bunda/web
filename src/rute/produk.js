@@ -156,7 +156,7 @@ function formulir(res, sesi, p, galat) {
   const batch = baru ? [] : db.prepare('SELECT * FROM batch WHERE produk_id = ? AND jumlah > 0 ORDER BY kedaluwarsa').all(p.id);
   const v = (k) => esc(p[k] ?? '');
   const isi = `
-    <div class="adm-judul"><h1>${baru ? 'Tambah Produk' : 'Ubah Produk'}</h1><a class="tombol tombol--sekunder" href="/admin/produk">Kembali</a></div>
+    <div class="adm-judul"><h1>${baru ? 'Tambah Produk' : 'Ubah Produk'}</h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/produk">Kembali</a></div>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <form class="adm-panel formulir" method="post" action="${baru ? '/admin/produk/baru' : `/admin/produk/${p.id}`}" enctype="multipart/form-data">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">

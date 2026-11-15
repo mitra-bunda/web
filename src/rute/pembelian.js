@@ -83,7 +83,7 @@ function formulir(res, sesi, d = {}, galat = '') {
       </fieldset>`;
   const lama = (d.produk_id || []).map((p, i) => ({ produk_id: p, jumlah: d.jumlah?.[i], harga: d.harga?.[i], ppn: d.ppn_baris?.[i], no_batch: d.no_batch?.[i], kedaluwarsa: d.kedaluwarsa?.[i] }));
   const isi = `
-    <div class="adm-judul"><h1>Catat Pembelian</h1><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a></div>
+    <div class="adm-judul"><h1>Catat Pembelian</h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/pembelian">Kembali</a></div>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     ${produk.length ? '' : '<p class="pemberitahuan">Belum ada produk milik apotek. <a href="/admin/produk/baru">Tambah Produk</a> terlebih dahulu.</p>'}
     <form class="adm-panel formulir" method="post" action="/admin/pembelian/baru" data-konfirmasi="Simpan pembelian ini? Stok dan jurnal akan diperbarui." id="form-beli">
@@ -98,7 +98,7 @@ function formulir(res, sesi, d = {}, galat = '') {
       </div>
       <div class="medan--lebar">
         <div class="kartu__kepala"><h2 class="sub-judul">Barang</h2>
-          <div class="baris-aksi"><button class="tombol tombol--sekunder" type="button" id="pindai-barcode" hidden>${ikon('search')}Pindai Barcode</button><button class="tombol tombol--sekunder" type="button" id="tambah-baris">${ikon('plus')}Tambah Barang</button></div></div>
+          <div class="baris-aksi"><button class="tombol tombol--sekunder" type="button" id="pindai-barcode" hidden>${ikon('scan')}Pindai Barcode</button><button class="tombol tombol--sekunder" type="button" id="tambah-baris">${ikon('plus')}Tambah Barang</button></div></div>
         <div id="daftar-baris">${(lama.length ? lama : [{}]).map((v, i) => baris(i, v)).join('')}</div>
         <template id="templat-baris">${baris(0)}</template>
       </div>
@@ -120,11 +120,11 @@ function formulir(res, sesi, d = {}, galat = '') {
     </form>
     <dialog class="dialog dialog--pindai" id="dialog-pindai" aria-labelledby="judul-pindai">
       <h2 id="judul-pindai">Pindai Barcode</h2>
-      <video id="video-pindai" playsinline muted></video>
+      <div class="pindai-layar"><video id="video-pindai" playsinline muted autoplay></video><span class="pindai-garis" aria-hidden="true"></span></div>
       <p class="petunjuk" id="status-pindai">Arahkan kamera ke barcode produk.</p>
       <form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal">Tutup</button></form>
     </dialog>`;
-  res.html(halaman({ judul: 'Catat Pembelian', kini: '/admin/pembelian', sesi, isi, kepala: '<script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
+  res.html(halaman({ judul: 'Catat Pembelian', kini: '/admin/pembelian', sesi, isi, kepala: '<script src="/aset/js/barcode.js" defer></script><script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
 }
 
 function simpan(req, res, sesi) {
@@ -238,7 +238,7 @@ function rincian(req, res, sesi, id) {
   const [k, t] = statusBayar(b);
   const pesan = req.query.get('pesan'), galat = req.query.get('galat');
   const isi = `
-    <div class="adm-judul"><h1>${esc(b.pemasok)} <span>${esc(b.no_faktur)}</span></h1><div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/pembelian/${b.id}/retur">Retur ke Supplier</a><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a></div></div>
+    <div class="adm-judul"><h1>${esc(b.pemasok)} <span>${esc(b.no_faktur)}</span></h1><div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/pembelian/${b.id}/retur">Retur ke Supplier</a><a class="tombol tombol--sekunder tombol--kembali" href="/admin/pembelian">Kembali</a></div></div>
     ${(() => { const rr = db.prepare('SELECT id, nomor, tanggal, total FROM retur_pemasok WHERE pembelian_id = ? ORDER BY id').all(b.id); return rr.length ? `<p class="pemberitahuan">Retur: ${rr.map(x => `<a href="/admin/retur/${x.id}/cetak">${esc(x.nomor)}</a> (${tgl(x.tanggal)}, ${rupiah(x.total)})`).join(', ')}</p>` : ''; })()}
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <div class="stat3">
@@ -312,7 +312,7 @@ function saran(req, res, sesi) {
   const grup = {};
   for (const p of saranList) (grup[p.pemasok || 'Pemasok belum diketahui'] ||= []).push(p);
   const isi = `
-    <div class="adm-judul"><h1>Saran Pesanan Ulang</h1><a class="tombol tombol--sekunder" href="/admin/pembelian">Kembali</a></div>
+    <div class="adm-judul"><h1>Saran Pesanan Ulang</h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/pembelian">Kembali</a></div>
     <p class="petunjuk">Produk di bawah stok minimum atau diperkirakan habis dalam 7 hari. Jumlah saran mengisi stok untuk ±14 hari penjualan (minimal 2× stok minimum).</p>
     ${saranList.length ? `
     <div class="stat3"><section class="adm-panel adm-stat"><span>Produk Perlu Dipesan</span><b>${saranList.length}</b></section><section class="adm-panel adm-stat"><span>Perkiraan Biaya</span><b>${rupiah(total)}</b></section></div>

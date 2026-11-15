@@ -92,7 +92,7 @@ function cetak(req, res, sesi, id) {
   const baris = db.prepare('SELECT x.*, p.nama, p.satuan, b.no_batch, b.kedaluwarsa FROM retur_pemasok_baris x JOIN produk p ON p.id = x.produk_id JOIN batch b ON b.id = x.batch_id WHERE x.retur_id = ?').all(id);
   const P = profil();
   res.html(halamanPolos({ judul: `Nota Retur ${r.nomor}`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">', isi: `
-    <div class="dok-bilah"><a class="tombol tombol--sekunder" href="/admin/pembelian/${r.pembelian_id}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+    <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/pembelian/${r.pembelian_id}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
     <article class="dok dok--lebar">
       <header class="dok__kop"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(P.nama)}</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.telepon ? `<span>Telp. ${esc(P.telepon)}</span>` : ''}</div></header>
       <h1>NOTA RETUR PEMBELIAN</h1><p class="dok__nomor">No. ${esc(r.nomor)}</p>

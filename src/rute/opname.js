@@ -173,7 +173,7 @@ function cetak(req, res, sesi, id) {
     ? `<p>Pada tanggal ${tgl(o.tanggal)} di ${esc(o.lokasi)}, telah dilakukan pemusnahan obat dan barang kedaluwarsa milik ${esc(P.nama)} dengan cara ${esc((CARA[o.cara] || o.cara || '').toLowerCase())}, disaksikan oleh ${esc(o.saksi)}, dengan rincian sebagai berikut.</p>`
     : `<p>Pada tanggal ${tgl(o.tanggal)}${o.lokasi ? ` untuk ${esc(o.lokasi)}` : ''}, telah dilakukan penghitungan fisik persediaan oleh ${esc(o.saksi)} dengan hasil sebagai berikut.</p>`;
   res.html(halamanPolos({ judul: `${LABEL[o.jenis]} ${o.nomor}`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">', isi: `
-    <div class="dok-bilah"><a class="tombol tombol--sekunder" href="/admin/opname">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+    <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/opname">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
     <article class="dok dok--lebar">
       <header class="dok__kop"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(P.nama)}</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.apoteker ? `<span>Apoteker: ${esc(P.apoteker)}</span>` : ''}${P.sipa ? `<span>SIPA ${esc(P.sipa)}</span>` : ''}</div></header>
       <h1>${musnah ? 'BERITA ACARA PEMUSNAHAN' : 'BERITA ACARA STOK OPNAME'}</h1>

@@ -325,3 +325,7 @@ body.laci-terbuka .laci .adm-sisi{touch-action:pan-y}
 .rekening-baris{margin:0 0 var(--r-3,12px);padding:14px;border:1px solid var(--adm-garis);border-radius:16px;display:grid;gap:12px;min-width:0}
 .rekening-baris legend{padding:0 6px;font-weight:700;color:var(--mb-navy)}
 @media (min-width:900px){.rekening-baris{grid-template-columns:1fr 1.2fr 1.4fr}}
+/* Tombol sekunder tampil sebagai tombol bergaris jelas, bukan teks biasa. */
+.adm-body .tombol--sekunder{background:var(--mb-putih);color:var(--mb-navy);border-color:var(--mb-navy)}
+.adm-body .tombol--sekunder:hover{background:var(--mb-biru-muda)}
+.adm-body .tombol--sekunder:disabled{opacity:.5;cursor:not-allowed}

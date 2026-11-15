@@ -203,3 +203,9 @@ body:has(.ke-keranjang:not([hidden])) .ke-atas{bottom:calc(160px + env(safe-area
 .produk__cek input{margin:0}
 @media(min-width:768px){.produk--pilih{grid-template-columns:44px 56px minmax(0,1fr) auto auto;grid-template-areas:"cek foto teks angka aksi"}}
 .massal__catatan{flex-basis:100%;color:var(--adm-teks-2)}
+/* Bingkai kamera pindai barcode dengan garis bidik. */
+.dialog--pindai .pindai-layar{position:relative;margin:10px 0;border-radius:14px;overflow:hidden;background:#000}
+.dialog--pindai .pindai-layar video{display:block;margin:0;border-radius:0}
+.pindai-garis{position:absolute;left:8%;right:8%;top:50%;height:3px;margin-top:-1px;border-radius:2px;background:#FF5BA7;box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 12px rgba(255,91,167,.9);animation:pindai-denyut 1.6s ease-in-out infinite}
+@keyframes pindai-denyut{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.pindai-garis{animation:none}}

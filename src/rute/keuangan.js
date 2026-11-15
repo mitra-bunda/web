@@ -29,7 +29,7 @@ function daftar(req, res, sesi, ekspor = false) {
   const kategori = req.query.get('kategori') ?? '';
   if (!p || !['harian', 'bulanan'].includes(ringkas) || (kategori && ![...Object.values(JENIS), ...SUMBER.values(), 'Lain-lain'].includes(kategori))) {
     return res.html(halaman({ judul: 'Keuangan', kini: DASAR, sesi, isi:
-      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Periode atau kategori tidak valid.</p><a class="tombol tombol--sekunder" href="/admin/keuangan">Kembali ke Keuangan</a>' }), 400);
+      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Periode atau kategori tidak valid.</p><a class="tombol tombol--sekunder tombol--kembali" href="/admin/keuangan">Kembali ke Keuangan</a>' }), 400);
   }
   const baris = [];
   const ringkasan = new Map();
@@ -98,7 +98,7 @@ function formulir(req, res, sesi, k = {}, galat) {
   const akun = (nama, label, data, nilai) =>
     `<label class="medan"><span>${label}</span><select name="${nama}" required>${opsi(data, k[nama] ?? nilai)}</select></label>`;
   const isi = `
-    <div class="adm-judul"><h1>Catat Transaksi</h1><a class="tombol tombol--sekunder" href="${DASAR}">Kembali</a></div>
+    <div class="adm-judul"><h1>Catat Transaksi</h1><a class="tombol tombol--sekunder tombol--kembali" href="${DASAR}">Kembali</a></div>
     <nav class="tab" aria-label="Jenis transaksi">${Object.entries(JENIS).map(([key, label]) =>
       `<a href="${DASAR}/baru?jenis=${key}"${key === jenis ? ' aria-current="page"' : ''}>${judulTab(label)}</a>`).join('')}</nav>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
@@ -167,7 +167,7 @@ function bukti(req, res, sesi, id) {
     : m.jenis === 'mutasi' ? 'Bukti mutasi kas dan bank' : 'Bukti kas atau bank keluar';
   const isi = `
     ${laporan.judulLaporan(judul, `Nomor KM-${m.id} · ${tgl(m.tanggal)}`, null,
-      `<a class="tombol tombol--sekunder" href="${DASAR}">Kembali</a>`)}
+      `<a class="tombol tombol--sekunder tombol--kembali" href="${DASAR}">Kembali</a>`)}
     ${req.query.get('pesan') === 'tersimpan' ? '<p class="pemberitahuan tanpa-cetak" role="status">Transaksi tersimpan dan jurnal telah dicatat.</p>' : ''}
     <section class="adm-panel laporan-panel"><h2 class="sub-judul">${JENIS[m.jenis]}</h2>
       <dl><dt>Jumlah</dt><dd>${rupiah(m.jumlah)}</dd><dt>Akun debit</dt><dd>${esc(m.debit)}</dd>

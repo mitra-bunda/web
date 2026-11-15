@@ -123,7 +123,7 @@ function rincian(req, res, sesi, id) {
   const sisa = v.total - v.terbayar;
   const isi = `
     <div class="adm-judul"><h1>${esc(v.nomor)}</h1><div class="baris-aksi">
-      <a class="tombol tombol--sekunder" href="/admin/invoice">Kembali</a>
+      <a class="tombol tombol--sekunder tombol--kembali" href="/admin/invoice">Kembali</a>
       <a class="tombol tombol--primer" href="/admin/invoice/${v.id}/cetak">Cetak / PDF</a></div></div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <section class="adm-panel"><p><b>${esc(v.pihak)}</b> <span class="tanda tanda--${kls}">${t}</span></p>
@@ -199,7 +199,7 @@ function cetak(req, res, sesi, id) {
       <span class="dok__ttd-nama">${esc(P.apoteker || P.nama)}</span><span class="dok__ttd-jabatan">${P.apoteker ? 'Apoteker Penanggung Jawab' : ''}</span></div>
     <p class="dok__kecil">Penjual bukan Pengusaha Kena Pajak sehingga tidak memungut PPN.</p>`;
   res.html(halamanPolos({ judul: `Invoice ${v.nomor}`, isi: `
-    <div class="dok-bilah"><a class="tombol tombol--sekunder" href="/admin/invoice/${v.id}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+    <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/invoice/${v.id}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
     <article class="dok dok--invoice${v.batal ? ' dok--batal' : ''}">${v.batal ? '<p class="dok__cap">DIBATALKAN</p>' : ''}${tubuh}</article>
     <script src="/aset/js/cetak.js"></script>`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">' }));
 }
@@ -224,7 +224,7 @@ function kuitansi(req, res, sesi, id, bid) {
       <span class="dok__ttd-nama">${esc(P.apoteker || P.nama)}</span></div>
     <p class="dok__kecil">Penjual bukan Pengusaha Kena Pajak sehingga tidak memungut PPN.</p>`;
   res.html(halamanPolos({ judul: `Kuitansi ${v.nomor}`, isi: `
-    <div class="dok-bilah"><a class="tombol tombol--sekunder" href="/admin/invoice/${v.id}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+    <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/invoice/${v.id}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
     <article class="dok dok--kuitansi">${tubuh}</article><script src="/aset/js/cetak.js"></script>`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">' }));
 }
 

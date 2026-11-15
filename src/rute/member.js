@@ -50,7 +50,7 @@ function halaman(res, judul, isi, status = 200, dashboard = false, samping = '')
 <link rel="stylesheet" href="/aset/css/member.css"><script src="/aset/js/member.js" defer></script><script src="/aset/js/ke-atas.js" defer></script><script src="/aset/js/validasi.js" defer></script></head>
 <body><header class="s-atas"><div class="s-wadah s-atas__isi">
 <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
-<a class="m-beranda" href="/">Kembali ke Beranda</a></div></header>
+<a class="s-tombol s-tombol--sekunder s-tombol--kembali m-beranda" href="/">Kembali ke Beranda</a></div></header>
 <main class="m-wadah${samping ? ' m-wadah--foto' : ''}">${samping}<section class="m-panel${dashboard ? ' m-dashboard' : ''}"><h1>${judul}</h1>${isi}</section></main></body></html>`, status);
 }
 
@@ -268,7 +268,7 @@ function nota(req, res) {
   const id = Number(req.query.get('id'));
   const milik = db.prepare(`SELECT 1 FROM penjualan p LEFT JOIN penjualan_member m ON m.penjualan_id = p.id
     WHERE p.id = ? AND COALESCE(m.member_id, p.member_id) = ? AND p.batal = 0`).get(id, data.member_id);
-  if (!milik) return halaman(res, 'Nota Tidak Ditemukan', '<a href="/member/akun#transaksi">Kembali ke Riwayat Belanja</a>', 404);
+  if (!milik) return halaman(res, 'Nota Tidak Ditemukan', '<a class="s-tombol s-tombol--sekunder s-tombol--kembali" href="/member/akun#transaksi">Kembali ke Riwayat Belanja</a>', 404);
   const jenis = req.query.get('jenis') === 'invoice' ? 'invoice' : 'nota';
   return require('./penjualan').dokumen(req, res, null, id, jenis, '/member/akun#transaksi', true);
 }
@@ -338,7 +338,7 @@ function keluar(req, res) {
   const data = sesi(req);
   if (!data) return res.alih('/member/masuk');
   if (!samaAman(data.csrf, req.form.kolom._csrf)) {
-    return halaman(res, 'Sesi Formulir Kedaluwarsa', '<p><a href="/member/akun">Kembali ke Akun Member</a></p>', 403);
+    return halaman(res, 'Sesi Formulir Kedaluwarsa', '<p><a class="s-tombol s-tombol--sekunder s-tombol--kembali" href="/member/akun">Kembali ke Akun</a></p>', 403);
   }
   db.prepare('DELETE FROM sesi_member WHERE id = ?').run(data.id);
   res.alih('/', [kuki(KUKI_SESI, '', 0), kuki(KUKI_FORM, '', 0)]);
@@ -361,7 +361,7 @@ const profilMember = (data) => db.prepare('SELECT nama FROM member WHERE id = ?'
 function simpanProfil(req, res) {
   const data = sesi(req);
   if (!data) return res.alih('/member/masuk');
-  if (!samaAman(data.csrf, req.form.kolom._csrf)) return halaman(res, 'Sesi Formulir Kedaluwarsa', '<p><a href="/member/akun">Kembali ke Akun Member</a></p>', 403);
+  if (!samaAman(data.csrf, req.form.kolom._csrf)) return halaman(res, 'Sesi Formulir Kedaluwarsa', '<p><a class="s-tombol s-tombol--sekunder s-tombol--kembali" href="/member/akun">Kembali ke Akun</a></p>', 403);
   if (data.reset_sampai !== null) return res.alih('/member/kata-sandi');
   const nama = String(req.form.kolom.nama || '').trim().replace(/\s+/g, ' ').slice(0, 80);
   if (!nama) return res.alih('/member/akun');

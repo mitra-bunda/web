@@ -265,14 +265,14 @@ function tampil(req, res, sesi, nama = 'jurnal-umum', ekspor = false) {
   const p = pajak ? { tahun: req.query.get('tahun') ?? hariIni().slice(0, 4) } : laporan.periode(req.query);
   if (!Object.hasOwn(NAMA, nama) || !p || (pajak && !/^(?!0000)\d{4}$/.test(p.tahun))) {
     return res.html(halaman({ judul: 'Akuntansi', kini: DASAR, sesi, isi:
-      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Jenis laporan atau periode tidak valid.</p><a class="tombol tombol--sekunder" href="/admin/akuntansi">Kembali ke Akuntansi</a>' }), 400);
+      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Jenis laporan atau periode tidak valid.</p><a class="tombol tombol--sekunder tombol--kembali" href="/admin/akuntansi">Kembali ke Akuntansi</a>' }), 400);
   }
   const akun = nama === 'buku-besar' ? db.prepare('SELECT * FROM akun ORDER BY kode').all() : [];
   const kode = req.query.get('akun') ?? akun[0]?.kode;
   const pilihan = akun.find(a => a.kode === kode);
   if (nama === 'buku-besar' && !pilihan) {
     return res.html(halaman({ judul, kini: DASAR, sesi, isi:
-      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Akun tidak ditemukan.</p><a class="tombol tombol--sekunder" href="/admin/akuntansi/buku-besar">Kembali ke Buku Besar</a>' }), 400);
+      '<p class="pemberitahuan pemberitahuan--galat" role="alert">Akun tidak ditemukan.</p><a class="tombol tombol--sekunder tombol--kembali" href="/admin/akuntansi/buku-besar">Kembali ke Buku Besar</a>' }), 400);
   }
   const kelompok = req.query.get('kelompok') === 'kategori' ? 'kategori' : 'produk';
   const data = LAPORAN[nama](p, nama === 'margin' ? kelompok : pilihan);
