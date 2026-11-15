@@ -1,0 +1,83 @@
+'use strict';
+// Data Tips Kesehatan Keluarga untuk situs publik (/tips). Tambah tips baru cukup di berkas ini.
+// gambar: nama dasar berkas di public/img/tips/ (<gambar>-600 dan -1024, .webp dan .jpg); null = ilustrasi ikon.
+// Isi bersifat informasi umum, bukan nasihat medis perorangan.
+
+const KATEGORI = [
+  { slug: 'gaya-hidup', nama: 'Gaya Hidup' },
+  { slug: 'obat', nama: 'Obat' },
+  { slug: 'anak-dan-keluarga', nama: 'Anak dan Keluarga' },
+  { slug: 'pemeriksaan', nama: 'Pemeriksaan' },
+];
+
+const TIPS = [
+  { no: 1, slug: 'minum-air-putih-cukup', judul: 'Minum Air Putih Cukup', kategori: 'gaya-hidup', ikon: 'air',
+    ringkasan: 'Cukup minum membantu tubuh tetap segar dan fokus.',
+    poin: ['Minum sedikit demi sedikit sepanjang hari.', 'Perhatikan warna urine, kuning jernih berarti cukup.', 'Tambah minum saat cuaca panas atau berolahraga.'],
+    gambar: null, alt: '' },
+  { no: 2, slug: 'sarapan-bergizi', judul: 'Sarapan Bergizi', kategori: 'gaya-hidup',
+    ringkasan: 'Sarapan memberi energi untuk memulai hari.',
+    poin: ['Pilih karbohidrat, protein, sayur, dan buah.', 'Batasi makanan tinggi gula di pagi hari.', 'Biasakan sarapan bersama keluarga.'],
+    gambar: 'sarapan-bergizi', alt: 'Ayah dan anak perempuan menyiapkan buah di meja makan' },
+  { no: 3, slug: 'cuci-tangan-dengan-benar', judul: 'Cuci Tangan dengan Benar', kategori: 'anak-dan-keluarga', ikon: 'tangan',
+    ringkasan: 'Cuci tangan dengan sabun mencegah banyak penyakit.',
+    poin: ['Gunakan sabun dan air mengalir selama sekitar 20 detik.', 'Gosok sela jari, punggung tangan, dan kuku.', 'Lakukan sebelum makan dan sesudah dari toilet.'],
+    gambar: null, alt: '' },
+  { no: 4, slug: 'tidur-cukup', judul: 'Tidur Cukup', kategori: 'gaya-hidup',
+    ringkasan: 'Tidur yang cukup membantu tubuh pulih.',
+    poin: ['Orang dewasa umumnya butuh 7 sampai 9 jam tidur.', 'Anak membutuhkan waktu tidur lebih lama.', 'Jauhkan gawai sebelum tidur.'],
+    gambar: 'tidur-cukup', alt: 'Ibu menyelimuti anak yang tertidur di kamar' },
+  { no: 5, slug: 'olahraga-ringan-rutin', judul: 'Olahraga Ringan Rutin', kategori: 'gaya-hidup',
+    ringkasan: 'Bergerak rutin menjaga jantung dan otot.',
+    poin: ['Targetkan sekitar 150 menit aktivitas sedang per minggu.', 'Mulai dari jalan kaki 30 menit.', 'Ajak keluarga agar lebih semangat.'],
+    gambar: 'olahraga-ringan-rutin', alt: 'Ayah, ibu, dan anak berlari santai di taman kota' },
+  { no: 6, slug: 'simpan-obat-dengan-benar', judul: 'Simpan Obat dengan Benar', kategori: 'obat',
+    ringkasan: 'Penyimpanan yang tepat menjaga mutu obat.',
+    poin: ['Simpan di tempat kering dan sejuk, jauh dari sinar matahari.', 'Letakkan di luar jangkauan anak.', 'Ikuti petunjuk penyimpanan pada kemasan.'],
+    gambar: 'simpan-obat-dengan-benar', alt: 'Ibu menaruh kotak obat di rak yang tinggi' },
+  { no: 7, slug: 'minum-obat-sesuai-aturan', judul: 'Minum Obat Sesuai Aturan', kategori: 'obat',
+    ringkasan: 'Aturan pakai menentukan manfaat dan keamanan obat.',
+    poin: ['Baca aturan pakai sebelum minum obat.', 'Minum tepat dosis dan tepat waktu.', 'Habiskan antibiotik sesuai resep dokter.'],
+    gambar: 'minum-obat-sesuai-aturan', alt: 'Ibu membaca aturan pakai pada kemasan obat di meja makan' },
+  { no: 8, slug: 'waspada-demam-pada-anak', judul: 'Waspada Demam pada Anak', kategori: 'anak-dan-keluarga',
+    ringkasan: 'Kenali kapan demam bisa dirawat di rumah dan kapan harus ke dokter.',
+    poin: ['Beri minum lebih sering dan pakaian tipis.', 'Segera ke dokter jika demam lebih dari 3 hari, kejang, sesak napas, atau anak lemas dan tidak mau minum.', 'Tanyakan dosis obat penurun panas sesuai berat badan anak kepada apoteker.'],
+    gambar: 'waspada-demam-pada-anak', alt: 'Ibu memeriksa suhu tubuh anak dengan termometer' },
+  { no: 9, slug: 'cek-kesehatan-berkala', judul: 'Cek Kesehatan Berkala', kategori: 'pemeriksaan',
+    ringkasan: 'Pemeriksaan rutin membantu mendeteksi masalah lebih awal.',
+    poin: ['Periksa tekanan darah, gula darah, kolesterol, dan asam urat secara berkala.', 'Catat hasilnya untuk dibandingkan.', 'Cek kesehatan tersedia di apotek kami.'],
+    gambar: 'cek-kesehatan-berkala', alt: 'Apoteker mengukur tekanan darah pengunjung apotek' },
+  { no: 10, slug: 'perbanyak-sayur-dan-buah', judul: 'Perbanyak Sayur dan Buah', kategori: 'gaya-hidup',
+    ringkasan: 'Sayur dan buah kaya serat dan vitamin.',
+    poin: ['Isi setengah piring dengan sayur dan buah.', 'Pilih beragam warna.', 'Cuci bersih sebelum diolah.'],
+    gambar: 'perbanyak-sayur-dan-buah', alt: 'Perempuan memilih tomat segar di pasar' },
+  { no: 11, slug: 'kurangi-gula-dan-garam', judul: 'Kurangi Gula dan Garam', kategori: 'gaya-hidup',
+    ringkasan: 'Membatasi gula dan garam menjaga tekanan darah dan gula darah.',
+    poin: ['Batasi minuman manis kemasan.', 'Kurangi makanan olahan dan cemilan asin.', 'Gunakan rempah untuk menambah rasa.'],
+    gambar: 'kurangi-gula-dan-garam', alt: 'Perempuan memasak sup sayur di dapur' },
+  { no: 12, slug: 'jaga-kesehatan-mental', judul: 'Jaga Kesehatan Mental', kategori: 'gaya-hidup',
+    ringkasan: 'Pikiran yang sehat sama pentingnya dengan tubuh yang sehat.',
+    poin: ['Luangkan waktu untuk beristirahat dan melakukan hobi.', 'Ceritakan perasaan kepada orang yang dipercaya.', 'Cari bantuan tenaga profesional bila perlu.'],
+    gambar: 'jaga-kesehatan-mental', alt: 'Perempuan menulis catatan ditemani secangkir teh di dekat jendela' },
+  { no: 13, slug: 'lengkapi-imunisasi-anak', judul: 'Lengkapi Imunisasi Anak', kategori: 'anak-dan-keluarga',
+    ringkasan: 'Imunisasi melindungi anak dari penyakit berbahaya.',
+    poin: ['Ikuti jadwal imunisasi dari tenaga kesehatan.', 'Simpan buku catatan kesehatan anak dengan baik.', 'Konsultasikan jadwal yang terlewat ke puskesmas atau dokter.'],
+    gambar: 'lengkapi-imunisasi-anak', alt: 'Tenaga kesehatan berbincang dengan ibu yang memangku anaknya di ruang tunggu' },
+  { no: 14, slug: 'rawat-kesehatan-lansia', judul: 'Rawat Kesehatan Lansia', kategori: 'anak-dan-keluarga',
+    ringkasan: 'Lansia membutuhkan perhatian ekstra dalam penggunaan obat.',
+    poin: ['Gunakan kotak obat mingguan agar tidak lupa atau dobel.', 'Bawa daftar obat saat kontrol ke dokter.', 'Tanyakan kemungkinan interaksi obat kepada apoteker.'],
+    gambar: 'rawat-kesehatan-lansia', alt: 'Perempuan membantu ayahnya menata obat di kotak obat mingguan' },
+  { no: 15, slug: 'sediakan-kotak-p3k-di-rumah', judul: 'Sediakan Kotak P3K di Rumah', kategori: 'anak-dan-keluarga',
+    ringkasan: 'Kotak P3K membantu penanganan pertama di rumah.',
+    poin: ['Isi dengan plester, kasa, antiseptik, gunting, dan termometer.', 'Periksa tanggal kedaluwarsa secara berkala.', 'Letakkan di tempat yang mudah dijangkau orang dewasa.'],
+    gambar: 'sediakan-kotak-p3k-di-rumah', alt: 'Ibu dan anak memeriksa isi kotak P3K di meja' },
+  { no: 16, slug: 'hindari-asap-rokok', judul: 'Hindari Asap Rokok', kategori: 'gaya-hidup',
+    ringkasan: 'Asap rokok berbahaya bagi perokok dan orang di sekitarnya.',
+    poin: ['Jadikan rumah bebas asap rokok.', 'Jauhkan anak dan ibu hamil dari asap rokok.', 'Tanyakan pilihan bantuan berhenti merokok kepada tenaga kesehatan.'],
+    gambar: 'hindari-asap-rokok', alt: 'Keluarga bersantai di teras rumah yang asri dan bebas asap rokok' },
+];
+
+const PILIHAN_BERANDA = [1, 7, 8];
+const namaKategori = (slug) => (KATEGORI.find(k => k.slug === slug) || {}).nama || '';
+
+module.exports = { KATEGORI, TIPS, PILIHAN_BERANDA, namaKategori };

@@ -382,3 +382,15 @@ a{color:var(--warna-tautan)}
 .s-tombol--kembali:hover{background:var(--mb-biru-muda)}
 .s-tombol--kembali::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center/contain no-repeat}
 .s-atas .m-beranda{min-height:44px;padding:0 16px;font-size:.9375rem}
+/* Merek di kaki halaman: susunan dan warna mengikuti logo (Apotek di atas, Mitra Bunda pink tebal). */
+.s-kaki--navy .s-merek--kaki{gap:12px;text-decoration:none;min-height:64px}
+.s-kaki--navy .s-merek--kaki img{width:64px;height:64px;flex:none;background:none}
+.s-merek__nama{display:flex;flex-direction:column;align-items:center;line-height:1.05;font-family:inherit}
+.s-kaki--navy .s-merek__nama small{color:#E6F3FF;font-size:1rem;font-weight:800;letter-spacing:.01em}
+.s-kaki--navy .s-merek__nama b{color:#FF5BA7;font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
+.s-kaki--navy .s-merek--kaki:hover .s-merek__nama b{text-decoration:underline;text-underline-offset:4px}
+/* Lima menu (Beranda, Produk, Layanan, Tips, Lokasi) muat tanpa terpotong di HP. */
+@media (max-width:600px){.s-nav{justify-content:space-between;gap:0}.s-nav a{padding-inline:8px;font-size:.9375rem}}
+@media (max-width:350px){.s-nav a{padding-inline:6px;font-size:.875rem}}
+/* Logo kaki halaman di atas lingkaran putih agar warna biru logo tetap terlihat di latar navy. */
+.s-kaki--navy .s-merek--kaki img{background:#fff;border-radius:18px;padding:6px;box-sizing:border-box}
