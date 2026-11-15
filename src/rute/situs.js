@@ -288,7 +288,7 @@ function halamanLokasi(req, res) {
       ${P.jam_buka ? `<div class="s-jam__kartu"><b>Jam Operasional</b><p>${esc(P.jam_buka)}</p></div>` : ''}
       ${P.alamat ? `<a class="s-tombol s-tombol--sekunder" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(P.nama + ' ' + P.alamat)}" rel="noopener" target="_blank">${ikonSitus('lokasi')} Lihat Lokasi di Google Maps</a>` : ''}
     </div>
-    ${P.foto_lokasi ? `<img class="s-foto-lokasi" src="/gambar/lokasi/${esc(P.foto_lokasi)}" alt="Tampak depan ${esc(P.nama)}" width="640" height="520" loading="lazy" decoding="async">` : foto('lokasi-apotek', { kelas: 's-foto-lokasi', alt: 'Ilustrasi suasana depan apotek', sizes: '(min-width: 900px) 50vw, 100vw' })}
+    ${P.foto_lokasi ? `<img class="s-foto-lokasi" src="/gambar/lokasi/${esc(P.foto_lokasi)}" alt="Tampak depan ${esc(P.nama)}" width="640" height="520" loading="lazy" decoding="async">` : foto('lokasi-apotek', { kelas: 's-foto-lokasi', alt: 'Tampak depan Apotek Mitra Bunda dengan etalase obat dan spanduk', sizes: '(min-width: 900px) 50vw, 100vw' })}
   </div>
 </section>`;
   kirim(res, { P, kini: '/lokasi', judul: `Lokasi | ${P.nama}`, deskripsi: `Alamat, jam buka, dan kontak ${P.nama}.`, isi });
