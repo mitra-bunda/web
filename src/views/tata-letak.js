@@ -29,7 +29,7 @@ function sisi(kini, sub, csrf, tindakanPesanan) {
     <span class="adm-menu__sorot" aria-hidden="true"></span>
     ${MENU.map(([h, i, t]) => `<a href="${h}"${aktif(h, kini)}>${ikon(i)}${t}${h === '/admin/pesanan' && tindakanPesanan ? `<span class="pesanan-badge" aria-label="${tindakanPesanan} pesanan menunggu tindakan">${tindakanPesanan}</span>` : ''}</a>`).join('\n    ')}
     <button type="button" class="sakelar-sub" aria-expanded="false" aria-controls="${sub}">${ikon('gear')}Pengaturan${ikon('down', 'panah')}</button>
-    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil Apotek</a><a href="/admin/pengaturan/akun">Akun Saya</a><a href="/admin/pengaturan/member">Reset Kata Sandi Customer</a><a href="/admin/kontak">Customer dan Agent</a><a href="/admin/pengaturan/kategori">Kategori Produk</a><a href="/admin/pengaturan/cadangan">Cadangan Data</a><a href="/admin/uji">Mode Uji Coba</a></div>
+    <div class="adm-sub" id="${sub}" hidden><a href="/admin/pengaturan/apotek">Profil Apotek</a><a href="/admin/pengaturan/akun">Akun Saya</a><a href="/admin/pengaturan/pembayaran">Metode Pembayaran</a><a href="/admin/customer">Customer Terdaftar</a><a href="/admin/pengaturan/member">Reset Kata Sandi Customer</a><a href="/admin/kontak">Customer dan Agent</a><a href="/admin/pengaturan/kategori">Kategori Produk</a><a href="/admin/pengaturan/cadangan">Cadangan Data</a><a href="/admin/uji">Mode Uji Coba</a><a href="/admin/kosongkan">Kosongkan Transaksi</a><a href="/admin/panduan">Panduan Admin</a></div>
   </nav>
   <form class="adm-menu adm-keluar" method="post" action="/admin/keluar" data-konfirmasi="keluar">
     <input type="hidden" name="_csrf" value="${esc(csrf)}">

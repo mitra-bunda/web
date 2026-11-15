@@ -1,4 +1,5 @@
 'use strict';
+const { foto } = require('../views/foto');
 
 const crypto = require('node:crypto');
 const { db, transaksi, log, jumlahTindakanPesanan } = require('../db');
@@ -40,7 +41,7 @@ function batasi(kunci, batas, menit) {
   return hasil.jumlah > batas;
 }
 
-function halaman(res, judul, isi, status = 200, dashboard = false) {
+function halaman(res, judul, isi, status = 200, dashboard = false, samping = '') {
   res.html(`<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${judul} | Apotek Mitra Bunda</title>
@@ -50,7 +51,7 @@ function halaman(res, judul, isi, status = 200, dashboard = false) {
 <body><header class="s-atas"><div class="s-wadah s-atas__isi">
 <a class="s-merek" href="/"><img src="/aset/img/logo-dan-nama.webp" alt="Apotek Mitra Bunda" width="242" height="230"></a>
 <a class="m-beranda" href="/">Kembali ke Beranda</a></div></header>
-<main class="m-wadah"><section class="m-panel${dashboard ? ' m-dashboard' : ''}"><h1>${judul}</h1>${isi}</section></main></body></html>`, status);
+<main class="m-wadah${samping ? ' m-wadah--foto' : ''}">${samping}<section class="m-panel${dashboard ? ' m-dashboard' : ''}"><h1>${judul}</h1>${isi}</section></main></body></html>`, status);
 }
 
 function formulir(req, res, daftar, { galat = '', nilai = {}, status = 200 } = {}) {
@@ -79,7 +80,8 @@ ${daftar ? `<label class="m-setuju"><input type="checkbox" name="setuju" value="
 <button class="s-tombol s-tombol--primer" type="submit">${daftar ? 'Daftar' : 'Masuk'}</button>
 </form>
 ${!daftar && bantuan ? `<p class="m-pembuka"><a href="https://wa.me/${bantuan.slice(1)}?text=${encodeURIComponent('Selamat pagi/siang, Admin Apotek Mitra Bunda. Saya ingin meminta bantuan pengaturan ulang kata sandi akun saya. Saya menghubungi melalui nomor WhatsApp yang terdaftar. Terima kasih.')}" target="_blank" rel="noopener noreferrer">Lupa Kata Sandi? Hubungi Admin</a></p>` : ''}
-<p class="m-pembuka">${daftar ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href="/member/${daftar ? 'masuk' : 'daftar'}">${daftar ? 'Masuk' : 'Daftar'}</a></p>`, status);
+<p class="m-pembuka">${daftar ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href="/member/${daftar ? 'masuk' : 'daftar'}">${daftar ? 'Masuk' : 'Daftar'}</a></p>`, status, false,
+  foto('masuk-daftar', { kelas: 'm-foto', alt: '', sizes: '(min-width: 900px) 420px, 1px' }));
 }
 
 function formDaftar(req, res) {
@@ -245,6 +247,7 @@ ${!p.batal ? `<div class="m-transaksi__aksi"><a class="s-tombol s-tombol--sekund
 ${!p.batal && p.status === 'ditolak' && p.alasan_tolak ? `<p class="m-galat"><strong>Alasan Penolakan</strong><br>${esc(p.alasan_tolak)}</p>` : ''}
 ${!p.batal && p.cara === 'transfer' && (!p.status || p.status === 'ditolak') ? `<form method="post" action="/member/bukti" enctype="multipart/form-data" class="m-form">
 <input type="hidden" name="_csrf" value="${data.csrf}"><input type="hidden" name="id" value="${p.id}">
+${require('./pembayaran').infoBayar({ total: p.total, nomor: p.nomor })}
 <label>Bukti Transfer <input type="file" name="bukti" accept="image/jpeg,image/png,image/webp" required></label>
 <button class="s-tombol s-tombol--sekunder">Unggah Bukti</button></form>` : ''}
 </article>`).join('') : daftar.length ? '<p class="m-pembuka">Tidak ada transaksi yang cocok.</p>' : '<div class="md-kosong"><img src="/aset/img/logo-96.png" alt="" width="64" height="64"><p>Belum ada transaksi yang ditautkan ke akun Anda. Saat berbelanja di apotek, sebutkan nomor WhatsApp Anda kepada kasir agar transaksi tercatat di sini.</p></div>'}</section>
@@ -424,12 +427,12 @@ function simpanSandi(req, res) {
 }
 
 function adminMember(req, res, sesiAdmin, { galat = '', hasil, status = 200 } = {}) {
-  const isi = `<div class="adm-judul"><h1>Reset Kata Sandi Customer</h1></div>
+  const isi = `<div class="adm-judul"><h1>Reset Kata Sandi Customer</h1><div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/customer">Customer Terdaftar</a></div></div>
 <form method="post" action="/admin/pengaturan/member/reset" class="adm-panel formulir" data-konfirmasi="Reset kata sandi member? Semua sesi Customer ini akan berakhir.">
 <input type="hidden" name="_csrf" value="${esc(sesiAdmin.csrf)}">
 <p class="petunjuk">Cocokkan nomor pengirim permintaan di WhatsApp dengan nomor yang dimasukkan di bawah sebelum melakukan reset.</p>
 ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
-<label class="medan"><span>Nomor WhatsApp Terdaftar</span><input type="tel" name="whatsapp" maxlength="24" required></label>
+<label class="medan"><span>Nomor WhatsApp Terdaftar</span><input type="tel" name="whatsapp" maxlength="24" value="${esc(String((req.query && req.query.get('whatsapp')) || '').slice(0, 24))}" required></label>
 <button type="submit" class="tombol tombol--primer">Buat Kata Sandi Sementara</button></form>
 ${hasil ? `<section class="adm-panel"><h2>Kata Sandi Sementara Dibuat</h2>
 <p>Kirim draf ke ${esc(sapaan(hasil))} di nomor ${esc(hasil.whatsapp)}. Kata sandi berlaku 30 menit.</p>

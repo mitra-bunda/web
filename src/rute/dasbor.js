@@ -39,6 +39,7 @@ function perluTindakan(hari) {
   { const pr = require('./pengaturan').profil(); const kurang = ['alamat', 'jam_buka'].filter(k => !pr[k]).map(k => ({ alamat: 'alamat', jam_buka: 'jam operasional' })[k]);
     if (kurang.length) item.push({ telat: false, href: '/admin/pengaturan/apotek', judul: 'Lengkapi Profil Apotek', ket: `Isi ${kurang.join(' dan ')} agar tampil di bagian Kunjungi Kami pada situs.`, nilai: null, ikon: 'gear' }); }
   if (!require('./pengaturan').profil().foto_lokasi) item.push({ telat: false, href: '/admin/pengaturan/apotek#foto-lokasi', judul: 'Unggah Foto Apotek', ket: 'Foto tampak depan apotek tampil di bagian Kunjungi Kami pada situs. Saat ini memakai gambar contoh.', nilai: null, ikon: 'img' });
+  if (!require('./pembayaran').adaMetode()) item.push({ telat: false, href: '/admin/pengaturan/pembayaran', judul: 'Isi Rekening dan QRIS', ket: 'Customer membutuhkan nomor rekening atau QRIS untuk membayar pesanan lewat situs.', nilai: null, ikon: 'cash' });
   const c = require('../cadangan').terakhir();
   const cad = require('../cadangan');
   if (cad.aktif() && (!c || (c.status === 'berhasil' && Date.now() - Date.parse(c.waktu) > 48 * 3600e3))) {
@@ -108,6 +109,7 @@ function dasbor(req, res, sesi) {
         <div class="baris-aksi">
           <a class="tombol tombol--primer" href="/admin/penjualan">Buka Kasir</a>
           <a class="tombol tombol--sekunder" href="/admin/produk">Kelola Produk</a>
+          <a class="tombol tombol--sekunder" href="/admin/panduan">Panduan Admin</a>
         </div>
       </div>
       <figure class="dasbor-grafik">

@@ -1,0 +1,16 @@
+/* Panduan bergambar (admin dan Customer). Gambar tangkapan layar HP dalam bingkai perangkat. */
+.pd-pengantar{margin:0 0 16px;color:var(--warna-teks-2,#4B5563);max-width:70ch}
+.pd-isi{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.pd-isi a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--warna-garis,#E5E7EB);background:var(--mb-putih,#fff);color:var(--mb-navy,#0B3D91);font-weight:700;text-decoration:none}
+.pd-isi a:hover,.pd-isi a:focus-visible{background:var(--mb-biru-muda,#E6F3FF)}
+.pd-bagian{scroll-margin-top:96px;margin:0 0 36px}
+.pd-bagian h2{margin:0 0 16px;color:var(--mb-navy,#0B3D91);font-size:clamp(1.35rem,4vw,1.75rem)}
+.pd-langkah{list-style:none;margin:0;padding:0;display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.pd-kartu{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:22px;background:var(--mb-putih,#fff);border:1px solid var(--warna-garis,#E5E7EB);box-shadow:0 6px 18px rgba(11,61,145,.06)}
+.pd-gambar{margin:0 auto;width:100%;max-width:240px;border-radius:26px;overflow:hidden;border:6px solid var(--mb-navy,#0B3D91);background:var(--mb-biru-muda,#E6F3FF);aspect-ratio:13/24;box-shadow:0 10px 24px rgba(11,61,145,.18)}
+.pd-gambar img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.pd-no{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--mb-pink-muda,#FFE9F4);color:var(--mb-pink-tua,#C8135F);font-weight:800;font-size:.8125rem}
+.pd-teks h3{margin:8px 0 6px;color:var(--mb-navy,#0B3D91);font-size:1.0625rem;line-height:1.3}
+.pd-teks p{margin:0;color:var(--warna-teks-2,#4B5563);line-height:1.6}
+.pd-catatan{margin:8px 0 0;color:var(--warna-teks-2,#4B5563);font-size:.875rem}
+@media (min-width:1100px){.pd-langkah{grid-template-columns:repeat(3,minmax(0,1fr))}}

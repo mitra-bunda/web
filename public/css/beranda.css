@@ -74,3 +74,47 @@
 /* Ruang bawah agar tombol WhatsApp dan Kembali ke Atas tidak menutupi teks kaki halaman. */
 .s-kaki.s-kaki--navy{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 @media (min-width:1024px){.s-kaki.s-kaki--navy{padding-bottom:calc(120px + env(safe-area-inset-bottom))}}
+
+/* Foto situs publik (public/img/foto): picture mengisi bingkai, kepala tidak terpotong. */
+.b-hero__foto picture{display:block;width:100%;height:100%}
+.b-hero__foto img{object-position:72% 30%}
+@media (max-width:767px){.b-hero__foto{aspect-ratio:4/5}.b-hero__foto img{object-position:50% 25%}}
+.b-alasan{display:grid;gap:20px;margin-top:28px}
+.b-alasan .b-kartu4{margin:0}
+.b-alasan__foto{display:block;border-radius:24px;overflow:hidden;box-shadow:var(--bayangan-2);aspect-ratio:4/3}
+.b-alasan__foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+@media (min-width:1000px){.b-alasan{grid-template-columns:380px minmax(0,1fr);align-items:stretch}.b-alasan__foto{aspect-ratio:auto}.b-alasan .b-kartu4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.b-resep__foto{display:block;margin:24px 0 0;border-radius:24px;overflow:hidden;aspect-ratio:16/9;box-shadow:var(--bayangan-1)}
+.b-resep__foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
+@media (min-width:1000px){.b-resep__foto{aspect-ratio:21/8}}
+.b-tips li{display:flex;flex-direction:column;gap:12px}
+.b-tips picture{display:block;margin:-20px -20px 0 -15px;aspect-ratio:3/2;overflow:hidden;border-radius:16px 16px 0 0}
+.b-tips picture img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.b-tips--teks{margin-top:14px}
+.b-kategori{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:900px){.b-kategori{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.b-kategori a{display:flex;flex-direction:column;height:100%;border-radius:20px;overflow:hidden;background:var(--mb-putih);border:1px solid var(--warna-garis);box-shadow:var(--bayangan-1);color:var(--mb-navy);text-decoration:none;transition:transform 200ms ease,box-shadow 200ms ease}
+.b-kategori a:hover{transform:translateY(-4px);box-shadow:var(--bayangan-2)}
+.b-kategori picture{display:block;aspect-ratio:1/1;overflow:hidden}
+.b-kategori img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.b-kategori b{display:block;padding:12px 14px 14px;min-height:44px;font-size:1rem;line-height:1.3}
+.b-ajak{position:relative;overflow:hidden;isolation:isolate}
+.b-ajak__latar{position:absolute;inset:0;z-index:-2}
+.b-ajak__latar img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+.b-ajak::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(120deg,rgba(11,61,145,.94),rgba(11,61,145,.82))}
+.s-judul-hal .s-wadah{display:flex;flex-direction:column}
+.s-judul-hal__foto{order:9;display:block;margin-top:20px;border-radius:22px;overflow:hidden;aspect-ratio:16/7;box-shadow:var(--bayangan-1)}
+.s-judul-hal__foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 45%}
+.s-judul-hal__foto--kecil{aspect-ratio:4/3;max-width:520px}
+@media (max-width:599px){.s-judul-hal__foto{aspect-ratio:4/3}}
+picture.s-foto-lokasi{display:block;overflow:hidden}
+picture.s-foto-lokasi img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+/* Cara Belanja: ringkasan panduan Customer di Beranda. */
+.b-panduan{list-style:none;margin:28px 0 24px;padding:0;display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:900px){.b-panduan{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.b-panduan li{position:relative;display:flex;flex-direction:column;padding:14px;border-radius:20px;background:var(--mb-putih);border:1px solid var(--warna-garis);box-shadow:var(--bayangan-1)}
+.b-panduan figure{margin:0 auto 12px;width:100%;max-width:170px;aspect-ratio:13/24;overflow:hidden;border-radius:18px;border:5px solid var(--mb-navy);background:var(--mb-biru-muda)}
+.b-panduan img{display:block;width:100%;height:auto}
+.b-panduan__no{position:absolute;top:8px;left:8px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--mb-pink-tua);color:var(--mb-putih);font-weight:800}
+.b-panduan h3{margin:0 0 4px;color:var(--mb-navy);font-size:1rem;line-height:1.3}
+.b-panduan p{margin:0;color:var(--warna-teks-2);font-size:.9375rem}

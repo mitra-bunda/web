@@ -136,7 +136,7 @@ ${katalog.length ? `<form class="m-form" method="post" action="/member/pesanan">
 <button class="s-tombol s-tombol--primer">Ajukan Pesanan</button></form>` : '<p>Produk untuk pengambilan belum tersedia.</p>'}</section>
 <section><h2>Pesanan Saya</h2>${daftar(s.member_id).map(o => kartu(o,
   (o.status === 'bayar' ? `<form class="m-form" method="post" action="/member/pesanan/bukti" enctype="multipart/form-data">${csrf}
-<input type="hidden" name="id" value="${o.id}"><p>${esc(o.instruksi)}</p>
+<input type="hidden" name="id" value="${o.id}"><p>${esc(o.instruksi)}</p>${require('./pembayaran').infoBayar({ total: o.harga * o.jumlah, nomor: `AMB-${o.id}` })}
 <label>Bukti Transfer<input type="file" name="bukti" accept="image/jpeg,image/png,image/webp" required></label>
 <button class="s-tombol s-tombol--primer">Unggah Bukti</button></form>` :
   o.penjualan_id && o.status !== 'batal' ? `<a class="s-tombol s-tombol--sekunder" href="/member/nota?id=${o.penjualan_id}">Lihat dan Simpan Nota</a>` : '') +
@@ -223,7 +223,8 @@ ${o.bukti ? `<a class="tombol tombol--sekunder" href="/admin/pesanan/bukti?id=${
 ${['baru','bayar','periksa','siap'].includes(o.status) ? `<form class="formulir" method="post" action="/admin/pesanan" data-konfirmasi="Simpan tindakan untuk pesanan ini?">
 <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="id" value="${o.id}">
 ${o.status === 'baru' ? `<p>Harga saat ini ${rupiah(o.harga_jual)} per unit.</p>
-<label class="medan">Instruksi Transfer<textarea name="instruksi" maxlength="300"></textarea></label>
+<label class="medan">Instruksi Transfer (Opsional)<textarea name="instruksi" maxlength="300" placeholder="Kosongkan untuk memakai instruksi bawaan."></textarea></label>
+${require('./pembayaran').adaMetode() ? '<p class="petunjuk">Rekening dan QRIS dari Metode Pembayaran ditampilkan otomatis kepada Customer.</p>' : '<p class="pemberitahuan pemberitahuan--galat">Rekening dan QRIS belum diisi. Lengkapi di <a href="/admin/pengaturan/pembayaran">Metode Pembayaran</a> atau tulis instruksi transfer di atas.</p>'}
 <label class="medan">Alasan Pembatalan<textarea name="alasan" maxlength="160"></textarea></label>
 <button name="aksi" value="konfirmasi" class="tombol tombol--primer">Konfirmasi Stok dan Harga</button>
 <button name="aksi" value="batal" class="tombol tombol--sekunder">Batalkan Pesanan</button>` :
@@ -259,8 +260,10 @@ function proses(req, res, sesi) {
       const alasan = String(k.alasan || '').trim();
       if (o.status === 'baru' && k.aksi === 'konfirmasi') {
         const p = produk(o.produk_id);
-        const instruksi = String(k.instruksi || '').trim();
-        if (!instruksi || instruksi.length > 300) throw new Error('Isi instruksi transfer hingga 300 karakter.');
+        const tulis = String(k.instruksi || '').trim();
+        if (tulis.length > 300) throw new Error('Instruksi transfer maksimal 300 karakter.');
+        if (!tulis && !require('./pembayaran').adaMetode()) throw new Error('Isi instruksi transfer atau lengkapi rekening dan QRIS di Metode Pembayaran.');
+        const instruksi = tulis || `Transfer ${rupiah(p.harga_jual * o.jumlah)} ke salah satu rekening atau QRIS di bawah, lalu unggah bukti transfer.`;
         if (!p || !bolehPesan(p) || stok(p.id) - dipesan(p.id) < o.jumlah) throw new Error('Produk atau stok tidak tersedia.');
         db.prepare("UPDATE pesanan_ambil SET status = 'bayar', harga = ?, instruksi = ?, batas_bayar = ? WHERE id = ?").run(p.harga_jual, instruksi, Date.now() + DURASI_BAYAR_PESANAN, o.id);
       } else if ((['baru', 'bayar'].includes(o.status) && k.aksi === 'batal') || (o.status === 'periksa' && k.aksi === 'tolak')) {
