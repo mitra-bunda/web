@@ -41,8 +41,10 @@ async function tokenAkses() {
 
 async function unggahDrive(tanggalWib = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) {
   if (!aktif()) throw new Error('Kredensial Google Drive belum diatur di variabel lingkungan.');
-  const f = buatSalinan();
+  let f = null;
   try {
+    // Kegagalan membuat salinan juga dicatat, agar halaman Cadangan Data tidak menampilkan "belum ada cadangan".
+    f = buatSalinan();
     const isi = fs.readFileSync(f);
     const checksum = crypto.createHash('sha256').update(isi).digest('hex');
     const nama = `mitra-bunda-${stempel()}.db`;
@@ -63,7 +65,7 @@ async function unggahDrive(tanggalWib = new Date(Date.now() + 7 * 3600e3).toISOS
     setelPengaturan('cadangan.tanda_terima', JSON.stringify(hasil));
     catat('berhasil', `${j.name} (${Math.round(isi.length / 1024)} KB)`);
     return hasil;
-  } catch (e) { try { catat('gagal', e.message); } catch {} throw e; } finally { try { fs.unlinkSync(f); } catch {} }
+  } catch (e) { try { catat('gagal', e.message); } catch {} throw e; } finally { if (f) try { fs.unlinkSync(f); } catch {} }
 }
 
 // Foto (produk, resep, tanda tangan, bukti transfer, foto apotek) diunggah bertahap ke folder
@@ -150,6 +152,17 @@ async function cadangkanSemua(tanggalWib) {
 function catat(status, pesan) {
   setelPengaturan('cadangan.terakhir', JSON.stringify({ waktu: new Date().toISOString(), status, pesan: String(pesan).slice(0, 300) }));
 }
+// Jadwal berikutnya (ISO UTC) untuk ditampilkan di halaman Cadangan Data.
+function jadwalBerikutnya(kini = Date.now()) {
+  const nilai = Number(env('CADANGAN_JAM') || 2);
+  const jam = Number.isFinite(nilai) ? Math.min(23, Math.max(0, Math.floor(nilai))) : 2;
+  const wib = new Date(kini + 7 * 3600e3);
+  const hari = wib.toISOString().slice(0, 10);
+  const sudah = pengaturan('cadangan.tanggal', '') === hari;
+  let t = Date.parse(`${hari}T${String(jam).padStart(2, '0')}:00:00Z`) - 7 * 3600e3;
+  if (sudah || t <= kini) t += 864e5;
+  return new Date(t).toISOString();
+}
 function terakhir() { try { return JSON.parse(pengaturan('cadangan.terakhir', 'null')); } catch { return null; } }
 
 // Pemeriksa terinjeksi agar retry, pergantian WIB dan overlap dapat diuji deterministik.
@@ -158,7 +171,9 @@ function buatPemeriksaJadwal({ sekarang = () => Date.now(), baca = pengaturan, t
   return async function cek() {
     const wib = new Date(sekarang() + 7 * 3600e3);
     const tanggal = wib.toISOString().slice(0, 10);
-    if (sedangBerjalan || wib.getUTCHours() < jam || baca('cadangan.tanggal', '') === tanggal) return false;
+    // Cadangan pertama tidak menunggu jam terjadwal; berikutnya mengikuti jam CADANGAN_JAM (WIB).
+    const pernah = baca('cadangan.tanda_terima', 'null') !== 'null' || baca('cadangan.tanggal', '') !== '';
+    if (sedangBerjalan || (pernah && wib.getUTCHours() < jam) || baca('cadangan.tanggal', '') === tanggal) return false;
     sedangBerjalan = true;
     try {
       let tandaTerima = null;
@@ -187,4 +202,4 @@ function mulaiJadwal() {
   setInterval(cek, 10 * 60e3).unref();
 }
 
-module.exports = { aktif, buatSalinan, unggahDrive, unggahFoto, cadangkanSemua, terakhir, fotoTerakhir, mulaiJadwal, buatPemeriksaJadwal };
+module.exports = { jadwalBerikutnya, aktif, buatSalinan, unggahDrive, unggahFoto, cadangkanSemua, terakhir, fotoTerakhir, mulaiJadwal, buatPemeriksaJadwal };

@@ -655,12 +655,14 @@ function buatDataUji() {
 }
 function databaseUji() { return dbUji || buatDataUji(); }
 const sedangUji = () => !!konteksUji.getStore();
+// Nomor dokumen di Mode Uji Coba diberi awalan UJI- agar tidak tertukar dengan dokumen asli.
+const awalanUji = (n) => (sedangUji() ? 'UJI-' + n : n);
 function jalankanUji(fn) { return konteksUji.run({ db: databaseUji() }, fn); }
 // Data uji lama dibuang setiap aplikasi dinyalakan; semua sesi kembali ke mode biasa.
 hapusBerkasUji();
 dbAsli.exec('UPDATE sesi SET uji = 0 WHERE uji = 1');
 
-module.exports = { sedangUji, jalankanUji, buatDataUji, DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan, jumlahTindakanPesanan, db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
+module.exports = { awalanUji, sedangUji, jalankanUji, buatDataUji, DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan, jumlahTindakanPesanan, db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
 
 
 

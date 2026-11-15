@@ -19,7 +19,7 @@
 .md-atas-keluar form { margin: 0; }
 
 /* Tata letak */
-.md-tata { display: grid; gap: 24px; max-width: 1320px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right)) 96px max(16px, env(safe-area-inset-left)); }
+.md-tata { display: grid; gap: 24px; max-width: 1320px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right)) calc(220px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 .md-sisi { align-self: start; display: grid; gap: 6px; padding: 14px; border-radius: 22px; background: var(--mb-putih); border: 1px solid var(--warna-garis); box-shadow: var(--bayangan-1); }
 .md-ciutkan { justify-self: start; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--mb-navy); font: inherit; font-weight: 700; cursor: pointer; }
 .md-ciutkan::before { content: '‹ '; }

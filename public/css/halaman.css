@@ -161,7 +161,17 @@ a.adm-kotak{text-decoration:none}
 .dokumen-aksi{margin-bottom:12px}
 .kasir__bayar{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 @media (max-width:399px){.kasir__bayar{grid-template-columns:minmax(0,1fr)!important}}
-.ke-keranjang{position:fixed;z-index:26;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 18px;border-radius:16px;background:var(--warna-aksi);color:var(--warna-aksi-teks);text-decoration:none;font-weight:700;box-shadow:var(--bayangan-2);animation:naik var(--durasi-3) var(--pegas)}
+.ke-keranjang{position:fixed;z-index:46;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom));display:flex;align-items:stretch;gap:8px;padding:8px;border-radius:18px;background:var(--mb-navy);color:var(--mb-putih);box-shadow:var(--bayangan-2);animation:naik var(--durasi-3) var(--pegas)}
+.ke-keranjang[hidden]{display:none}
+.ke-keranjang__info{flex:1 1 auto;min-width:0;display:grid;align-content:center;gap:2px;min-height:48px;padding:0 10px;color:var(--mb-putih);text-decoration:none}
+.ke-keranjang__info span{font-size:.8125rem;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ke-keranjang__total{font-size:.9375rem!important;opacity:1!important}
+.ke-keranjang__total b{font-size:1.125rem}
+.ke-keranjang__bayar{flex:0 0 auto;min-height:48px;min-width:112px;padding:0 18px;border:0;border-radius:12px;background:var(--warna-aksi);color:var(--warna-aksi-teks);font:inherit;font-weight:800;cursor:pointer}
+.ke-keranjang__bayar:disabled{background:var(--mb-abu);opacity:.85;cursor:not-allowed}
+#kembali.kurang{color:var(--warna-bahaya);font-weight:800}
+/* Saat bilah Bayar tampil, tombol Kembali ke Atas naik agar tidak menutupinya. */
+body:has(.ke-keranjang:not([hidden])) .ke-atas{bottom:calc(160px + env(safe-area-inset-bottom))}
 @media (min-width:900px){.ke-keranjang{display:none!important}}
 @media (max-width:899px){.kasir__keranjang{scroll-margin-top:80px}}
 .adm-stat small{color:var(--adm-teks-2)}
@@ -192,3 +202,4 @@ a.adm-kotak{text-decoration:none}
 .produk__cek:hover{background:var(--adm-panel)}
 .produk__cek input{margin:0}
 @media(min-width:768px){.produk--pilih{grid-template-columns:44px 56px minmax(0,1fr) auto auto;grid-template-areas:"cek foto teks angka aksi"}}
+.massal__catatan{flex-basis:100%;color:var(--adm-teks-2)}

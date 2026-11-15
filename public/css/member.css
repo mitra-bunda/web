@@ -1,12 +1,12 @@
 .m-beranda { margin-inline-start: auto; min-height: 44px; display: inline-flex; align-items: center; text-align: end; }
-.m-wadah { padding: clamp(24px, 6vw, 72px) 16px; }
+.m-wadah { padding: clamp(24px, 6vw, 72px) 16px calc(170px + env(safe-area-inset-bottom)); }
 .m-panel { margin-inline: auto; max-width: 540px; padding: clamp(20px, 5vw, 44px); background: var(--mb-putih); border: 1px solid var(--warna-garis); border-radius: 24px; }
 .m-panel h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); letter-spacing: -.025em; }
 .m-form { display: grid; gap: 14px; margin-top: 22px; }
 .m-form label { display: grid; gap: 4px; color: var(--warna-teks); font-weight: 650; }
 .m-form input:not([type="checkbox"]), .m-form select { font: inherit; font-weight: 400; color: inherit; width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid var(--mb-abu); border-radius: 10px; background: var(--mb-putih); }
 .m-form .m-setuju { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: .9375rem; font-weight: 400; }
-.m-setuju input { width: 18px; height: 18px; flex: 0 0 18px; accent-color: var(--mb-navy); }
+.m-setuju input { width: 24px; height: 24px; flex: 0 0 24px; margin: 10px; accent-color: var(--mb-navy); cursor: pointer; }
 .m-pembuka { margin-top: 14px; color: var(--warna-teks-2); }
 .m-pembuka a { display: inline-flex; align-items: center; min-height: 44px; }
 .m-petunjuk { font-size: .875rem; color: var(--warna-teks-2); margin-top: -10px; }
@@ -49,7 +49,7 @@
 .kp-berlaku { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px; background: var(--mb-biru-muda); color: var(--mb-navy); font-weight: 700; font-size: .875rem; }
 .kp-daftar { margin-top: 20px; padding: 16px 20px; border-radius: 16px; background: var(--mb-biru-muda); }
 .kp-daftar ol { margin: 8px 0 0; }
-.kp-daftar a { display: inline-flex; align-items: center; min-height: 36px; }
+.kp-daftar a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 4px; }
 
 /* Syarat kata sandi */
 .m-syarat { list-style: none; margin: -4px 0 4px; padding: 0; display: grid; gap: 8px; }

@@ -1,6 +1,6 @@
 'use strict';
 // Surat pesanan (SP) ke PBF dan kartu stok per produk.
-const { db, transaksi, log } = require('../db');
+const { db, transaksi, log, awalanUji } = require('../db');
 const { halaman, halamanPolos } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
@@ -14,7 +14,7 @@ function nomorSp(tanggal, jenis) {
   const kode = { reguler: 'SP', prekursor: 'SP-PREK', oot: 'SP-OOT' }[jenis];
   const [y, m] = tanggal.split('-');
   const n = db.prepare("SELECT COUNT(*) n FROM surat_pesanan WHERE jenis = ? AND substr(tanggal,1,7) = ?").get(jenis, `${y}-${m}`).n + 1;
-  return `${String(n).padStart(3, '0')}/${kode}/AMB/${['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][Number(m) - 1]}/${y}`;
+  return awalanUji(`${String(n).padStart(3, '0')}/${kode}/AMB/${['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][Number(m) - 1]}/${y}`);
 }
 
 function daftar(req, res, sesi) {

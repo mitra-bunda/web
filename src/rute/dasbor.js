@@ -40,6 +40,10 @@ function perluTindakan(hari) {
     if (kurang.length) item.push({ telat: false, href: '/admin/pengaturan/apotek', judul: 'Lengkapi Profil Apotek', ket: `Isi ${kurang.join(' dan ')} agar tampil di bagian Kunjungi Kami pada situs.`, nilai: null, ikon: 'gear' }); }
   if (!require('./pengaturan').profil().foto_lokasi) item.push({ telat: false, href: '/admin/pengaturan/apotek#foto-lokasi', judul: 'Unggah Foto Apotek', ket: 'Foto tampak depan apotek tampil di bagian Kunjungi Kami pada situs. Saat ini memakai gambar contoh.', nilai: null, ikon: 'img' });
   const c = require('../cadangan').terakhir();
+  const cad = require('../cadangan');
+  if (cad.aktif() && (!c || (c.status === 'berhasil' && Date.now() - Date.parse(c.waktu) > 48 * 3600e3))) {
+    item.push({ telat: true, href: '/admin/pengaturan/cadangan', judul: c ? 'Cadangan Terlambat' : 'Cadangan Belum Berjalan', ket: c ? 'Cadangan terakhir lebih dari 2 hari lalu. Periksa Cadangan Data.' : 'Belum ada cadangan ke Google Drive. Buka Cadangan Data lalu tekan Cadangkan Sekarang.', nilai: null, ikon: 'gear' });
+  }
   if (c && c.status === 'gagal') item.push({ telat: true, href: '/admin/pengaturan/cadangan', judul: 'Cadangan Gagal', ket: 'Periksa pengaturan Google Drive.', nilai: null, ikon: 'gear' });
   const cf = require('../cadangan').fotoTerakhir();
   if (cf && cf.status === 'gagal') item.push({ telat: true, href: '/admin/pengaturan/cadangan', judul: 'Cadangan Foto Gagal', ket: 'Foto yang belum tercadang dicoba lagi pada jadwal berikutnya.', nilai: null, ikon: 'gear' });
@@ -108,7 +112,7 @@ function dasbor(req, res, sesi) {
       </div>
       <figure class="dasbor-grafik">
         <figcaption>Penjualan Bersih 7 Hari Terakhir</figcaption>
-        ${grafikGaris(hariGrafik.map((t, i) => ({ label: hariPendek(t), nilai: nilaiGrafik[i] })), { id: 'grafik-penjualan' })}
+        ${grafikGaris(hariGrafik.map((t, i) => ({ label: hariPendek(t), nilai: nilaiGrafik[i] })), { id: 'grafik-penjualan', judul: 'Penjualan bersih 7 hari terakhir' })}
         ${kosong ? '<p>Belum ada penjualan bersih pada periode ini.</p>' : ''}
         <details><summary>Lihat Angka Harian</summary><dl>
           ${hariGrafik.map((tanggal, i) => `<dt>${tgl(tanggal)}</dt><dd>${rupiah(nilaiGrafik[i])}</dd>`).join('')}
@@ -135,7 +139,7 @@ function dasbor(req, res, sesi) {
           <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('truck')}</span><span>Pembelian Bulan Ini</span><b>${rupiah(pembelianBulan)}</b></section>
           <section class="adm-panel adm-stat"><span class="adm-stat__ikon">${ikon('cash')}</span><span>Laba Kotor Bulan Ini</span><b>${rupiah(labaKotor)}</b></section>
         </div>
-        <section class="adm-panel" aria-labelledby="judul-tindakan">
+        <section class="adm-panel" id="perlu-tindakan" aria-labelledby="judul-tindakan">
           <div class="kartu__kepala"><h2 id="judul-tindakan">Perlu Tindakan</h2></div>
           ${tindakan.length ? `<ul class="transaksi">${tindakan.map(t => `<li><span class="transaksi__gbr ${t.telat ? 'pink' : ''}">${ikon(t.ikon)}</span><span class="tindakan__teks"><a class="tautan-judul" href="${t.href}"><b>${esc(t.judul)}</b></a><small>${esc(t.ket)}</small></span>${t.nilai !== null ? `<strong>${rupiah(t.nilai)}</strong>` : ''}</li>`).join('')}</ul>`
             : '<p class="petunjuk">Tidak ada utang, setoran, tagihan, atau obat kedaluwarsa yang perlu ditindaklanjuti dalam 7 hari.</p>'}
@@ -147,7 +151,7 @@ function dasbor(req, res, sesi) {
         </section>
       </div>
     </div>`;
-  res.html(halaman({ judul: 'Dasbor', kini: '/admin', sesi, isi, kepala: '<link rel="stylesheet" href="/aset/css/gerak-hero.css"><link rel="stylesheet" href="/aset/css/dasbor-hero.css"><script src="/aset/js/gerak-hero.js" defer></script>' }));
+  res.html(halaman({ judul: 'Dashboard', kini: '/admin', sesi, isi, kepala: '<link rel="stylesheet" href="/aset/css/gerak-hero.css"><link rel="stylesheet" href="/aset/css/dasbor-hero.css"><script src="/aset/js/gerak-hero.js" defer></script>' }));
 }
 
 module.exports = { dasbor };

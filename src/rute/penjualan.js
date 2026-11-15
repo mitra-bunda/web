@@ -1,5 +1,5 @@
 'use strict';
-const { db, transaksi, catatJurnal, log } = require('../db');
+const { db, transaksi, catatJurnal, log, awalanUji } = require('../db');
 const { halaman, halamanPolos } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
@@ -14,7 +14,7 @@ const jamWib = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 1
 
 
 function nomorBaru(tanggal) {
-  const awal = `MB-${tanggal.replace(/-/g, '')}-`;
+  const awal = awalanUji(`MB-${tanggal.replace(/-/g, '')}-`);
   const n = db.prepare('SELECT COUNT(*) n FROM penjualan WHERE nomor LIKE ?').get(awal + '%').n + 1;
   return awal + String(n).padStart(4, '0');
 }
@@ -37,7 +37,7 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
           <button class="adm-kotak" type="button" id="pindai-barcode" aria-label="Pindai barcode" hidden>${ikon('search')}</button>
         </div>
         <ul class="kasir__daftar" id="daftar-produk">${produk.map(p => `
-          <li><button type="button" class="kasir__item" data-id="${p.id}" data-nama="${esc(p.nama)}" data-kode="${esc(p.kode || '')}" data-harga="${p.harga_jual}" data-stok="${p.stok}" data-satuan="${esc(p.satuan)}" data-resep="${WAJIB_RESEP.has(p.golongan) ? 1 : 0}"${p.stok > 0 ? '' : ' disabled'}>
+          <li><button type="button" class="kasir__item" aria-label="Tambah ${esc(p.nama)} ke keranjang, ${rupiah(p.harga_jual)}, ${p.stok > 0 ? `stok ${p.stok} ${esc(p.satuan)}` : 'stok habis'}${WAJIB_RESEP.has(p.golongan) ? ', wajib resep' : ''}" data-id="${p.id}" data-nama="${esc(p.nama)}" data-kode="${esc(p.kode || '')}" data-harga="${p.harga_jual}" data-stok="${p.stok}" data-satuan="${esc(p.satuan)}" data-resep="${WAJIB_RESEP.has(p.golongan) ? 1 : 0}"${p.stok > 0 ? '' : ' disabled'}>
             <span class="produk__foto"><img src="${esc(gambarProduk(p))}" alt="" loading="lazy"></span>
             <span class="kasir__nama"><b>${esc(p.nama)}</b><small>${p.stok > 0 ? `Stok ${p.stok} ${esc(p.satuan)}` : 'Stok habis'}${WAJIB_RESEP.has(p.golongan) ? ' · Wajib resep' : ''}${p.konsinyasi ? ' · Titipan' : ''}</small></span>
             <strong>${rupiah(p.harga_jual)}</strong>
@@ -72,11 +72,14 @@ function kasir(req, res, sesi, galat = '', isian = {}) {
           <label class="medan"><span>Nomor WhatsApp Customer Terdaftar (Opsional)</span><input name="member_wa" type="tel" maxlength="24" inputmode="tel"></label>
           <datalist id="daftar-pelanggan">${db.prepare('SELECT nama FROM pelanggan WHERE aktif = 1 ORDER BY nama').all().map(c => `<option value="${esc(c.nama)}">`).join('')}</datalist>
         </div>
-        <dl class="ringkas-total ringkas-total--kasir"><dt>Total</dt><dd id="total">Rp0</dd><dt>Kembalian</dt><dd id="kembali">Rp0</dd></dl>
+        <dl class="ringkas-total ringkas-total--kasir"><dt>Total</dt><dd id="total">Rp0</dd><dt id="label-kembali">Kembalian</dt><dd id="kembali">Rp0</dd></dl>
         <button class="tombol tombol--primer tombol--penuh" type="submit" id="tombol-bayar" disabled>Bayar</button>
       </section>
     </form>
-    <a class="ke-keranjang" href="#judul-keranjang" id="ke-keranjang" hidden><span id="ke-keranjang-teks">0 item</span><b id="ke-keranjang-total">Rp0</b></a>
+    <div class="ke-keranjang" id="ke-keranjang" hidden>
+      <a class="ke-keranjang__info" href="#judul-keranjang"><span id="ke-keranjang-teks">0 item</span><span class="ke-keranjang__total">Total <b id="ke-keranjang-total">Rp0</b></span></a>
+      <button class="ke-keranjang__bayar" type="submit" form="form-kasir" id="bilah-bayar" disabled>Bayar</button>
+    </div>
     <dialog class="dialog dialog--pindai" id="dialog-pindai" aria-labelledby="judul-pindai"><h2 id="judul-pindai">Pindai Barcode</h2><video id="video-pindai" playsinline muted></video><p class="petunjuk" id="status-pindai"></p><form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal">Tutup</button></form></dialog>`;
   res.html(halaman({ judul: 'Kasir', kini: '/admin/penjualan', sesi, isi, kepala: '<script src="/aset/js/kasir.js" defer></script>' }), galat ? 422 : 200);
 }
@@ -361,7 +364,7 @@ function formPihak(res, sesi, p, jenis, galat = '') {
       </div>
       <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Terbitkan ${label}</button></div>
     </form>`;
-  res.html(halaman({ judul: 'Lawan transaksi', kini: '/admin/penjualan', sesi, isi }), galat ? 422 : 200);
+  res.html(halaman({ judul: 'Lawan Transaksi', kini: '/admin/penjualan', sesi, isi }), galat ? 422 : 200);
 }
 
 function simpanPihak(req, res, sesi, id) {
@@ -402,7 +405,7 @@ function riwayat(req, res, sesi) {
         <span class="produk__tanda"><span class="tanda tanda--titip">${LABEL_BAYAR[b.cara]}</span>${b.resep ? '<span class="tanda tanda--keras">Resep</span>' : ''}${b.batal ? '<span class="tanda tanda--habis">Dibatalkan</span>' : ''}</span></span>
         <span class="produk__angka"><strong>${rupiah(b.total)}</strong></span></li>`).join('')}</ul>`
       : '<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Belum Ada Transaksi</h3><p>Transaksi pada tanggal ini akan tampil di sini.</p></div>'}</section>`;
-  res.html(halaman({ judul: 'Riwayat penjualan', kini: '/admin/penjualan', sesi, isi }));
+  res.html(halaman({ judul: 'Riwayat Penjualan', kini: '/admin/penjualan', sesi, isi }));
 }
 
 function bukuResep(req, res, sesi) {
@@ -417,7 +420,7 @@ function bukuResep(req, res, sesi) {
         <small>dr. ${esc(r.dokter)} · resep ${tgl(r.tanggal_resep)} · ditebus ${tgl(r.tanggal)} · ${esc(r.nomor)}</small><small>${esc(r.obat || '')}</small>
         <span class="produk__tanda">${r.foto ? `<a class="tanda tanda--titip" href="/foto/${esc(r.foto)}">Foto Resep</a>` : '<span class="tanda tanda--ed">Tanpa Foto</span>'}${r.batal ? '<span class="tanda tanda--habis">Dibatalkan</span>' : ''}</span></span></li>`).join('')}</ul>`
       : '<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Belum Ada Resep</h3><p>Penjualan obat keras atau prekursor akan tercatat otomatis di sini.</p></div>'}</section>`;
-  res.html(halaman({ judul: 'Buku resep', kini: '/admin/penjualan', sesi, isi }));
+  res.html(halaman({ judul: 'Buku Resep', kini: '/admin/penjualan', sesi, isi }));
 }
 
 function resepCsv(req, res) {
@@ -456,7 +459,7 @@ function tutup(req, res, sesi, galat = '') {
     <section class="adm-panel"><h2 class="sub-judul">Riwayat Tutup Kasir</h2>
       ${riwayatTutup.length ? `<ul class="daftar-batch">${riwayatTutup.map(r => `<li><b>${tgl(r.tanggal)}</b><span>Seharusnya ${rupiah(r.modal_awal + r.tunai_sistem)}</span><span>Fisik ${rupiah(r.kas_fisik)}</span><strong class="${r.selisih ? 'teks-bahaya' : ''}">${r.selisih ? (r.selisih > 0 ? '+' : '−') + rupiah(Math.abs(r.selisih)) : 'Pas'}</strong></li>`).join('')}</ul>` : '<p class="petunjuk">Belum ada riwayat.</p>'}
     </section>`;
-  res.html(halaman({ judul: 'Tutup kasir', kini: '/admin/penjualan', sesi, isi }), galat ? 422 : 200);
+  res.html(halaman({ judul: 'Tutup Kasir', kini: '/admin/penjualan', sesi, isi }), galat ? 422 : 200);
 }
 function simpanTutup(req, res, sesi) {
   const k = req.form.kolom;

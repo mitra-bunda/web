@@ -46,7 +46,7 @@ function jalurHalus(t) {
  * @param {{ label: string, nilai: number }[]} data
  * @param {{ id: string }} opsi id unik untuk gradasi dan jalur
  */
-function grafikGaris(data, { id = 'grafik' } = {}) {
+function grafikGaris(data, { id = 'grafik', judul = 'Grafik garis' } = {}) {
   const L = 52, R = 344, A = 30, B = 164, LEBAR = 360, TINGGI = 196;
   const nilai = data.map(d => d.nilai);
   const atas = rapi(Math.max(0, ...nilai)) || 100000;
@@ -61,7 +61,9 @@ function grafikGaris(data, { id = 'grafik' } = {}) {
   const rata = nilai.reduce((a, b) => a + b, 0) / (nilai.length || 1);
   const adaRata = rata > 0;
   const akhir = titik[titik.length - 1];
-  return `<svg class="gr" viewBox="0 0 ${LEBAR} ${TINGGI}" role="img" aria-label="Grafik garis, rincian angka harian tersedia di bawah grafik">
+  const iMaks = nilai.indexOf(Math.max(...nilai));
+  const ringkasan = nilai.some(v => v) ? `${judul}. Total ${ringkas(nilai.reduce((a, b) => a + b, 0))}, rata-rata ${ringkas(rata)}, tertinggi ${ringkas(nilai[iMaks])} pada ${data[iMaks].label}. Rincian harian tersedia di bawah grafik.` : `${judul}. Belum ada nilai pada periode ini.`;
+  return `<svg class="gr" viewBox="0 0 ${LEBAR} ${TINGGI}" role="img" aria-labelledby="${id}-judul"><title id="${id}-judul">${esc(ringkasan)}</title>
   <defs>
     <linearGradient id="${id}-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mb-biru)" stop-opacity=".32"/><stop offset="1" stop-color="var(--mb-biru)" stop-opacity="0"/></linearGradient>
     <linearGradient id="${id}-garis" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--mb-navy)"/><stop offset=".6" stop-color="var(--mb-biru)"/><stop offset="1" stop-color="var(--mb-pink-tua)"/></linearGradient>

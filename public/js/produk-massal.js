@@ -12,6 +12,7 @@
     semua.indeterminate = n > 0 && n < kotak.length;
     label.textContent = n + ' dipilih';
     for (var i = 0; i < tombol.length; i++) tombol[i].disabled = n === 0;
+    form.dataset.konfirmasi = 'Ubah status tampil di situs untuk ' + n + ' produk yang dicentang? Produk wajib resep tetap tidak tampil.';
   }
   semua.addEventListener('change', function () {
     kotak.forEach(function (k) { k.checked = semua.checked; });

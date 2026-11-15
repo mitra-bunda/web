@@ -2,7 +2,7 @@
 // Stok opname (penyesuaian fisik vs sistem per batch) dan pemusnahan obat kedaluwarsa.
 // Opname: selisih kurang = 5-206 vs 1-104; selisih lebih = 1-104 vs 5-206 (dinilai harga beli batch).
 // Pemusnahan: 5-204 Beban kedaluwarsa dan rusak vs 1-104. Barang titipan (konsinyasi) tidak termasuk.
-const { db, transaksi, catatJurnal, log } = require('../db');
+const { db, transaksi, catatJurnal, log, awalanUji } = require('../db');
 const { halaman, halamanPolos } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
@@ -14,7 +14,7 @@ const CARA = { dibakar: 'Dibakar', ditimbun: 'Ditimbun', dihancurkan: 'Dihancurk
 const LABEL = { opname: 'Stok Opname', musnah: 'Pemusnahan' };
 
 function nomorBaru(jenis, tanggal) {
-  const awal = `${jenis === 'musnah' ? 'BAP' : 'SO'}/${tanggal.slice(0, 4)}${tanggal.slice(5, 7)}/`;
+  const awal = awalanUji(`${jenis === 'musnah' ? 'BAP' : 'SO'}/${tanggal.slice(0, 4)}${tanggal.slice(5, 7)}/`);
   const n = db.prepare('SELECT COUNT(*) n FROM opname WHERE nomor LIKE ?').get(awal + '%').n + 1;
   return awal + String(n).padStart(3, '0');
 }

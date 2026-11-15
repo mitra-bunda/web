@@ -18,7 +18,9 @@
     var total=Math.max(0,sub-angka(diskon.value));
     document.getElementById('total').textContent=rupiah(total);
     var tunai=cara.value==='tunai';document.getElementById('medan-dibayar').hidden=!tunai;
-    document.getElementById('kembali').textContent=tunai?rupiah(angka(dibayar.value)-total):'Rp0';
+    var selisih=tunai?angka(dibayar.value)-total:0,kurang=tunai&&n>0&&selisih<0;
+    document.getElementById('label-kembali').textContent=kurang?'Kurang':'Kembalian';
+    var kb=document.getElementById('kembali');kb.textContent=rupiah(Math.abs(selisih));kb.classList.toggle('kurang',kurang);
     document.getElementById('jumlah-item').textContent=n+' item';
     document.getElementById('keranjang-kosong').hidden=n>0;
     var r=document.getElementById('isian-resep');r.hidden=!resep;
@@ -27,6 +29,8 @@
     document.getElementById('tombol-bayar').textContent=n?'Bayar '+rupiah(total):'Bayar';
     var kk=document.getElementById('ke-keranjang');kk.hidden=n===0;
     document.getElementById('ke-keranjang-teks').textContent=n+' item · Lihat Keranjang';document.getElementById('ke-keranjang-total').textContent=rupiah(total);
+    form.dataset.konfirmasi='Simpan penjualan '+n+' item dengan total '+rupiah(total)+(tunai?', uang diterima '+rupiah(angka(dibayar.value)):'')+'? Stok dan jurnal akan diperbarui.';
+    var bb=document.getElementById('bilah-bayar');bb.disabled=document.getElementById('tombol-bayar').disabled;bb.textContent=kurang?'Uang Kurang':'Bayar';
   }
   function tambah(id){
     var li=keranjang.querySelector('[data-id="'+id+'"]'),d=data[id];

@@ -1,6 +1,6 @@
 'use strict';
 const { randomBytes } = require('node:crypto');
-const { db, transaksi, catatJurnal, log } = require('../db');
+const { db, transaksi, catatJurnal, log, awalanUji } = require('../db');
 const { halaman } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
@@ -61,7 +61,7 @@ function daftar(req, res, sesi) {
             <span class="produk__tanda"><span class="tanda tanda--${k}">${esc(t)}</span><span class="tanda tanda--titip">${LABEL_BAYAR[b.cara_bayar]}</span></span></span>
           <span class="produk__angka"><strong>${rupiah(b.total)}</strong>${b.terbayar < b.total ? `<small>Sisa ${rupiah(b.total - b.terbayar)}</small>` : ''}</span>
         </li>`; }).join('')}</ul>`
-        : `<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${saring ? 'Tidak ada utang' : 'Belum ada pembelian'}</h3><p>${saring ? 'Semua faktur pemasok sudah lunas.' : 'Catat faktur dari pemasok; stok, harga beli, dan jurnal diperbarui otomatis.'}</p>${saring ? '' : '<a class="tombol tombol--primer" href="/admin/pembelian/baru">Catat Pembelian</a>'}</div>`}
+        : `<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${saring ? 'Tidak ada utang' : 'Belum ada pembelian'}</h3><p>${saring ? 'Semua faktur Supplier sudah lunas.' : 'Catat faktur dari Supplier; stok, harga beli, dan jurnal diperbarui otomatis.'}</p>${saring ? '' : '<a class="tombol tombol--primer" href="/admin/pembelian/baru">Catat Pembelian</a>'}</div>`}
     </section>`;
   res.html(halaman({ judul: 'Pembelian', kini: '/admin/pembelian', sesi, isi }));
 }
@@ -124,13 +124,13 @@ function formulir(res, sesi, d = {}, galat = '') {
       <p class="petunjuk" id="status-pindai">Arahkan kamera ke barcode produk.</p>
       <form method="dialog" class="dialog__aksi"><button class="tombol tombol--sekunder" value="batal">Tutup</button></form>
     </dialog>`;
-  res.html(halaman({ judul: 'Catat pembelian', kini: '/admin/pembelian', sesi, isi, kepala: '<script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
+  res.html(halaman({ judul: 'Catat Pembelian', kini: '/admin/pembelian', sesi, isi, kepala: '<script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
 }
 
 function simpan(req, res, sesi) {
   const k = req.form.kolom;
   try {
-    const noFaktur = String(k.no_faktur || '').trim().slice(0, 40) || `INT-${randomBytes(12).toString('hex')}`;
+    const noFaktur = String(k.no_faktur || '').trim().slice(0, 40) || awalanUji(`INT-${randomBytes(12).toString('hex')}`);
     const tanggal = tanggalSah(k.tanggal);
     const cara = AKUN_BAYAR[k.cara_bayar] ? k.cara_bayar : null;
     if (!tanggal || tanggal > hariIni()) throw new Error('Tanggal faktur tidak valid atau melebihi hari ini.');
@@ -255,7 +255,7 @@ function rincian(req, res, sesi, id) {
     </section>
     ${bayar.length ? `<section class="adm-panel"><h2 class="sub-judul">Riwayat Pembayaran</h2><ul class="daftar-batch">${bayar.map(p => `<li><span>${tgl(p.tanggal)}</span><span>${LABEL_BAYAR[p.cara]}</span><strong>${rupiah(p.jumlah)}</strong></li>`).join('')}</ul></section>` : ''}
     ${sisa > 0 ? `
-    <form class="adm-panel formulir" method="post" action="/admin/pembelian/${b.id}/bayar" data-konfirmasi="Catat pembayaran utang ke ${esc(b.pemasok)}?">
+    <form class="adm-panel formulir" method="post" action="/admin/pembelian/${b.id}/bayar" data-konfirmasi="Catat pembayaran utang ke ${esc(b.pemasok)} sebesar {jumlah}?">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       <h2 class="sub-judul">Bayar Utang</h2>
       <div class="formulir__grid">
@@ -322,7 +322,7 @@ function saran(req, res, sesi) {
     </section>`).join('')}
     <div class="baris-aksi"><a class="tombol tombol--primer" href="/admin/pembelian/sp/baru?dari=saran">Buat SP dari Saran</a><a class="tombol tombol--sekunder" href="/admin/pembelian/baru">Catat Pembelian</a></div>`
     : `<section class="adm-panel"><div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Stok Aman</h3><p>Belum ada produk yang perlu dipesan ulang.</p></div></section>`}`;
-  res.html(halaman({ judul: 'Saran pesanan ulang', kini: '/admin/pembelian', sesi, isi }));
+  res.html(halaman({ judul: 'Saran Pesanan Ulang', kini: '/admin/pembelian', sesi, isi }));
 }
 
 module.exports = { daftar, formulir, simpan, rincian, bayar, saran };
