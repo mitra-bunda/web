@@ -1,0 +1,32 @@
+/* Jurnal manual, koreksi jurnal, saldo awal, dan tutup bulan (src/rute/jurnal.js). */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.pemberitahuan--sukses{border-color:var(--warna-sukses);color:var(--warna-sukses);background:#ECF8F1}
+.baris-jurnal-wadah{display:grid;gap:12px}
+.baris-jurnal{border:1px solid var(--warna-garis);border-radius:14px;padding:12px;margin:0;min-width:0;
+  display:grid;gap:10px;grid-template-columns:1fr 1fr;align-items:end}
+.baris-jurnal__akun{grid-column:1/-1}
+.baris-jurnal__hapus{grid-column:1/-1;justify-self:end}
+@media (min-width:768px){
+  .baris-jurnal{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,1fr) auto}
+  .baris-jurnal__akun{grid-column:auto}
+  .baris-jurnal__hapus{grid-column:auto}
+}
+.ringkas-jurnal{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--mb-biru-muda);color:var(--mb-navy);font-weight:600}
+.ringkas-jurnal[data-status="selisih"]{background:var(--mb-pink-muda);color:var(--warna-penanda-teks)}
+.ringkas-jurnal:empty{display:none}
+.rincian-jurnal{display:grid;gap:8px;margin:0 0 12px;grid-template-columns:1fr}
+.rincian-jurnal div{display:grid;gap:2px;min-width:0}
+.rincian-jurnal dt{font-size:var(--fs-kecil);color:var(--warna-teks-2)}
+.rincian-jurnal dd{margin:0;overflow-wrap:anywhere}
+@media (min-width:768px){.rincian-jurnal{grid-template-columns:auto auto 1fr;gap:24px}}
+.saldo-awal-grid{display:grid;gap:10px;grid-template-columns:1fr}
+@media (min-width:768px){.saldo-awal-grid{grid-template-columns:1fr 1fr}}
+@media (min-width:1280px){.saldo-awal-grid{grid-template-columns:1fr 1fr 1fr}}
+.saring-bulan{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.saring-bulan .medan{flex:1 1 200px}
+.daftar-bulan{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.daftar-bulan li{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:12px;border:1px solid var(--warna-garis);border-radius:14px}
+.daftar-bulan li>div{display:grid;gap:2px;min-width:0}
+.daftar-bulan li>form,.daftar-bulan li>span.petunjuk{grid-column:1/-1}
+@media (min-width:640px){.daftar-bulan li{grid-template-columns:1fr auto auto}.daftar-bulan li>form,.daftar-bulan li>span.petunjuk{grid-column:auto}}
+.pintasan-akuntansi{display:flex;flex-wrap:wrap;gap:10px}

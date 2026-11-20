@@ -17,7 +17,12 @@ const NAMA = {
 const NILAI = [['Pos'], ['Jumlah (Rp)', 'rp']];
 const DATA_JURNAL = `FROM jurnal j JOIN jurnal_baris b ON b.jurnal_id = j.id JOIN akun a ON a.kode = b.akun_kode`;
 
+const SUMBER_JURNAL = ['manual', 'pembalik', 'saldo_awal', 'koreksi_modal_awal'];
+// Saldo awal: jurnal sebelum tanggal awal ditambah koreksi saldo awal yang dicatat tepat pada tanggal awal.
+const PEMBUKA = `(j.sumber = 'saldo_awal' OR (b.akun_kode = '3-101' AND j.sumber = 'koreksi_modal_awal'))`;
+
 function tautanSumber(j) {
+  if (SUMBER_JURNAL.includes(j.sumber)) return '/admin/akuntansi/jurnal/' + j.id;
   const id = j.sumber === 'bayar_utang' ? j.pembelian_id : j.sumber_id;
   if (!Number.isSafeInteger(id) || id <= 0) return null;
   const jalur = {
@@ -30,15 +35,18 @@ function tautanSumber(j) {
   return jalur + id + (j.sumber === 'setor_konsinyasi' ? '/dokumen' : j.sumber === 'stok_awal' ? '/kartu-stok' : '');
 }
 
-function jurnalUmum({ awal, akhir }) {
+function jurnalUmum({ awal, akhir, riwayat }) {
   const kolom = [['Tanggal', 'tgl'], ['No. Jurnal'], ['Keterangan'], ['Akun'], ['Debit (Rp)', 'rp'], ['Kredit (Rp)', 'rp']];
   const data = db.prepare(`SELECT ${TANGGAL} tanggal, j.id, j.keterangan, j.sumber, j.sumber_id,
     CASE WHEN j.sumber = 'bayar_utang' THEN (SELECT pembelian_id FROM pembayaran_utang WHERE id = j.sumber_id) END pembelian_id, a.kode, a.nama, b.debit, b.kredit
-    ${DATA_JURNAL} WHERE ${TANGGAL} BETWEEN ? AND ? ORDER BY ${TANGGAL}, j.id, b.id`).all(awal, akhir);
+    ${DATA_JURNAL} WHERE ${TANGGAL} BETWEEN ? AND ?
+    ${riwayat ? '' : `AND j.sumber <> 'pembalik' AND NOT EXISTS (SELECT 1 FROM jurnal_revisi r WHERE r.jurnal_lama = j.id)`}
+    ORDER BY ${TANGGAL}, j.id, b.id`).all(awal, akhir);
   return {
     sumber: new Map(data.map(j => [j.id, tautanSumber(j)])),
     kolom, baris: data.map(j => [j.tanggal, j.id, j.keterangan, `${j.kode} · ${j.nama}`, j.debit, j.kredit]),
     total: ['Total', '', '', '', data.reduce((n, j) => n + j.debit, 0), data.reduce((n, j) => n + j.kredit, 0)],
+    catatan: riwayat ? 'Menampilkan juga jurnal yang sudah dikoreksi beserta jurnal pembaliknya.' : null,
   };
 }
 
@@ -46,13 +54,13 @@ function bukuBesar({ awal, akhir }, akun) {
   const kolom = [['Tanggal', 'tgl'], ['No. Jurnal'], ['Keterangan'], ['Debit (Rp)', 'rp'], ['Kredit (Rp)', 'rp'], ['Saldo (Rp)', 'rp']];
   const arah = akun.saldo_normal === 'debit' ? 1 : -1;
   const pembuka = db.prepare(`SELECT COALESCE(SUM(b.debit - b.kredit), 0) nilai ${DATA_JURNAL}
-    WHERE b.akun_kode = ? AND (${TANGGAL} < ? OR (b.akun_kode = '3-101' AND j.sumber = 'koreksi_modal_awal' AND ${TANGGAL} = ?))`).get(akun.kode, awal, awal).nilai * arah;
+    WHERE b.akun_kode = ? AND (${TANGGAL} < ? OR (${PEMBUKA} AND ${TANGGAL} = ?))`).get(akun.kode, awal, awal).nilai * arah;
   let saldo = pembuka;
   let debit = 0;
   let kredit = 0;
   const baris = [['', '', 'Saldo awal', 0, 0, pembuka]];
   for (const j of db.prepare(`SELECT ${TANGGAL} tanggal, j.id, j.keterangan, b.debit, b.kredit ${DATA_JURNAL}
-    WHERE b.akun_kode = ? AND ${TANGGAL} BETWEEN ? AND ? AND NOT (b.akun_kode = '3-101' AND j.sumber = 'koreksi_modal_awal' AND ${TANGGAL} = ?)
+    WHERE b.akun_kode = ? AND ${TANGGAL} BETWEEN ? AND ? AND NOT (${PEMBUKA} AND ${TANGGAL} = ?)
     ORDER BY ${TANGGAL}, j.id, b.id`).iterate(akun.kode, awal, akhir, awal)) {
     debit += j.debit;
     kredit += j.kredit;
@@ -107,13 +115,13 @@ function neraca({ awal, akhir }) {
 
 function arusKas({ awal, akhir }) {
   const pembuka = db.prepare(`SELECT COALESCE(SUM(b.debit - b.kredit), 0) nilai ${DATA_JURNAL}
-    WHERE b.akun_kode IN ('1-101', '1-102') AND ${TANGGAL} < ?`).get(awal).nilai;
+    WHERE b.akun_kode IN ('1-101', '1-102') AND (${TANGGAL} < ? OR (j.sumber = 'saldo_awal' AND ${TANGGAL} = ?))`).get(awal, awal).nilai;
   const arus = db.prepare(`
     SELECT SUM(CASE WHEN a.kode IN ('1-101', '1-102') THEN b.debit - b.kredit ELSE 0 END) kas,
       SUM(CASE WHEN a.jenis = 'ekuitas' THEN b.kredit - b.debit ELSE 0 END) pendanaan,
       SUM(CASE WHEN a.kode = '1-201' THEN b.kredit - b.debit ELSE 0 END) investasi
-    ${DATA_JURNAL} WHERE ${TANGGAL} BETWEEN ? AND ?
-    GROUP BY j.id HAVING kas <> 0`).all(awal, akhir);
+    ${DATA_JURNAL} WHERE ${TANGGAL} BETWEEN ? AND ? AND NOT (j.sumber = 'saldo_awal' AND ${TANGGAL} = ?)
+    GROUP BY j.id HAVING kas <> 0`).all(awal, akhir, awal);
   const kelompok = { operasi: [0, 0], investasi: [0, 0], pendanaan: [0, 0] };
   const catat = (nilai, data) => { data[0] += Math.max(nilai, 0); data[1] += Math.max(-nilai, 0); };
   for (const j of arus) {
@@ -275,6 +283,7 @@ function tampil(req, res, sesi, nama = 'jurnal-umum', ekspor = false) {
       '<p class="pemberitahuan pemberitahuan--galat" role="alert">Akun tidak ditemukan.</p><a class="tombol tombol--sekunder tombol--kembali" href="/admin/akuntansi/buku-besar">Kembali ke Buku Besar</a>' }), 400);
   }
   const kelompok = req.query.get('kelompok') === 'kategori' ? 'kategori' : 'produk';
+  if (nama === 'jurnal-umum' && req.query.get('riwayat') === '1') p.riwayat = '1';
   const data = LAPORAN[nama](p, nama === 'margin' ? kelompok : pilihan);
   const modal = nama === 'jurnal-umum' || (nama === 'buku-besar' && pilihan?.kode === '3-101')
     ? Array.from(new Set([p.awal.slice(0, 8) + '01', ...db.prepare(`WITH RECURSIVE bulan(tanggal) AS (
@@ -298,11 +307,15 @@ function tampil(req, res, sesi, nama = 'jurnal-umum', ekspor = false) {
   const isi = `
     ${laporan.judulLaporan(judul, cakupan, jalur + '/ekspor.csv?' + query,
       `<a class="tombol tombol--sekunder" href="/admin/keuangan">Keuangan</a>`)}
+    <div class="baris-aksi tanpa-cetak"><a class="tombol tombol--primer" href="${DASAR}/jurnal/baru">Tambah Jurnal</a>
+      <a class="tombol tombol--sekunder" href="${DASAR}/saldo-awal">Saldo Awal Bulan</a>
+      <a class="tombol tombol--sekunder" href="${DASAR}/tutup-bulan">Tutup Bulan</a>
+      ${nama === 'jurnal-umum' ? `<a class="tombol tombol--sekunder" href="${jalur}?${esc(new URLSearchParams({ awal: p.awal, akhir: p.akhir, ...(p.riwayat ? {} : { riwayat: '1' }) }).toString())}">${p.riwayat ? 'Sembunyikan Riwayat Koreksi' : 'Tampilkan Riwayat Koreksi'}</a>` : ''}</div>
     <nav class="tab tanpa-cetak" aria-label="Laporan akuntansi">${Object.entries(NAMA).map(([key, label]) =>
       `<a href="${DASAR}/${key}"${key === nama ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
     ${laporan.saring(jalur, medan + medanAkun + (nama === 'margin' ? `<label class="medan"><span>Kelompokkan Menurut</span><select name="kelompok"><option value="produk">Produk</option><option value="kategori"${kelompok === 'kategori' ? ' selected' : ''}>Kategori</option></select></label>` : ''))}
     ${saldoAwal.length ? `<section class="adm-panel laporan-panel"><p>Saldo modal dibawa otomatis dari jurnal. Catat koreksi jika saldo awal perlu disesuaikan.</p>
-      <ul class="daftar-batch">${saldoAwal.map(([tglAwal, saldo]) => `<li><span>${tgl(tglAwal)}</span><strong>${rupiah(saldo)}</strong>${tglAwal <= hariIni() ? `<a class="tautan-kecil" href="${DASAR}/modal-awal?bulan=${tglAwal}">Koreksi Saldo Awal</a>` : ''}</li>`).join('')}</ul>
+      <ul class="daftar-batch">${saldoAwal.map(([tglAwal, saldo]) => `<li><span>${tgl(tglAwal)}</span><strong>${rupiah(saldo)}</strong>${tglAwal <= hariIni() ? `<a class="tautan-kecil" href="${DASAR}/saldo-awal?bulan=${tglAwal.slice(0, 7)}">Ubah Saldo Awal</a>` : ''}</li>`).join('')}</ul>
       <div class="baris-aksi tanpa-cetak"><a class="tombol tombol--sekunder" href="${jalur}/ekspor.csv?${esc(query.toString())}&amp;bagian=saldo-awal">Unduh CSV Saldo Awal Modal</a></div></section>` : ''}
     ${data.catatan ? `<section class="adm-panel laporan-panel"><p class="petunjuk">${esc(data.catatan)}</p>
       ${pajak ? '<a href="https://jdih.kemenkeu.go.id/dok/pp-20-tahun-2026/summary">Ketentuan PPh final di JDIH Kementerian Keuangan</a>' : ''}</section>` : ''}
@@ -310,4 +323,4 @@ function tampil(req, res, sesi, nama = 'jurnal-umum', ekspor = false) {
   res.html(halaman({ judul, kini: DASAR, sesi, isi, kepala: laporan.KEPALA }));
 }
 
-module.exports = { tampil, peredaranBruto };
+module.exports = { tampil, peredaranBruto, tautanSumber };

@@ -57,10 +57,11 @@ function halaman({ judul, kini, sesi, isi, kepala = '' }) {
 <link rel="stylesheet" href="/aset/css/app.css">
 <link rel="stylesheet" href="/aset/css/admin.css">
 <link rel="stylesheet" href="/aset/css/halaman.css">
+<link rel="stylesheet" href="/aset/css/pilih-cari.css">
 <script src="/aset/js/tema.js"></script>
 <script src="/aset/js/admin.js" defer></script>
 <script src="/aset/js/ekspor.js" defer></script>
-<script src="/aset/js/ke-atas.js" defer></script><script src="/aset/js/validasi.js" defer></script>
+<script src="/aset/js/ke-atas.js" defer></script><script src="/aset/js/validasi.js" defer></script><script src="/aset/js/pilih-cari.js" defer></script>
 ${kepala}
 </head>
 <body class="adm-body">

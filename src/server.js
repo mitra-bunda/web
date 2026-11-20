@@ -201,6 +201,16 @@ r.post('/admin/keuangan/baru', (req, res, sesi) => keuangan.simpan(req, res, ses
 r.get('/admin/keuangan/bukti/:id', (req, res, sesi, p) => keuangan.bukti(req, res, sesi, Number(p.id)));
 r.get('/admin/akuntansi', (req, res, sesi) => akuntansi.tampil(req, res, sesi));
 const modalAwal = require('./rute/modal-awal');
+const jurnal = require('./rute/jurnal');
+r.get('/admin/akuntansi/jurnal/baru', (req, res, sesi) => jurnal.formulirBaru(req, res, sesi));
+r.post('/admin/akuntansi/jurnal/baru', jurnal.simpanBaru);
+r.get('/admin/akuntansi/jurnal/:id', (req, res, sesi, p) => jurnal.detail(req, res, sesi, p));
+r.post('/admin/akuntansi/jurnal/:id', jurnal.simpanEdit);
+r.post('/admin/akuntansi/jurnal/:id/batal', jurnal.batal);
+r.get('/admin/akuntansi/saldo-awal', (req, res, sesi) => jurnal.formulirSaldo(req, res, sesi));
+r.post('/admin/akuntansi/saldo-awal', jurnal.simpanSaldo);
+r.get('/admin/akuntansi/tutup-bulan', (req, res, sesi) => jurnal.tutupBulan(req, res, sesi));
+r.post('/admin/akuntansi/tutup-bulan', jurnal.simpanTutup);
 r.get('/admin/akuntansi/modal-awal', modalAwal.formulir);
 r.post('/admin/akuntansi/modal-awal', modalAwal.simpan);
 r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan));
