@@ -220,3 +220,8 @@ body:has(.ke-keranjang:not([hidden])) .ke-atas{bottom:calc(160px + env(safe-area
 .medan--barcode .medan__gabung input{flex:1;min-width:0}
 .medan--barcode .medan__gabung .tombol{flex:none;padding-inline:14px}
 .medan--barcode label{font-weight:600}
+/* Bagian Rincian Lain: isian opsional yang disembunyikan agar formulir ringkas. */
+.rincian-lain{border:1px solid var(--warna-garis);border-radius:14px;padding:4px 14px;min-width:0}
+.rincian-lain>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--mb-navy)}
+.rincian-lain[open]>summary{margin-bottom:10px}
+.rincian-lain>.formulir__grid,.rincian-lain>.medan{margin-bottom:12px}

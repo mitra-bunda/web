@@ -160,4 +160,53 @@ function riwayatHtml(id) {
     `<li><span>${esc(tgl(r.waktu))} · ${esc(r.nama || 'Admin')}</span><span>${esc(r.rincian.alasan || '')}</span><strong>${rupiah(r.rincian.sebelum?.total)} menjadi ${rupiah(r.rincian.sesudah?.total)}</strong></li>`).join('')}</ul></section>`;
 }
 
-module.exports = { formulir, simpan, hambatan, riwayatHtml };
+// ---------- Koreksi Tutup Kasir ----------
+const tunaiHari = (t) => db.prepare("SELECT COALESCE(SUM(total),0) n FROM penjualan WHERE tanggal = ? AND cara = 'tunai' AND batal = 0").get(t).n;
+
+function formTutup(req, res, sesi, id, k = null, galat = '') {
+  const t = db.prepare('SELECT * FROM tutup_kasir WHERE id = ?').get(id);
+  if (!t) return res.alih('/admin/penjualan/tutup');
+  const tunai = tunaiHari(t.tanggal);
+  const v = k || { modal_awal: String(t.modal_awal), kas_fisik: String(t.kas_fisik), catatan: t.catatan || '' };
+  const isi = `
+    <div class="adm-judul"><h1>Koreksi Tutup Kasir</h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/penjualan/tutup">Kembali</a></div>
+    ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
+    <form class="adm-panel formulir" method="post" action="/admin/penjualan/tutup/${id}/edit" data-konfirmasi="Simpan koreksi tutup kasir ${esc(tgl(t.tanggal))}? Jurnal selisih dihitung ulang.">
+      <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
+      <p class="petunjuk">Tanggal ${esc(tgl(t.tanggal))}. Penjualan tunai tercatat saat ini: <b>${rupiah(tunai)}</b>${tunai !== t.tunai_sistem ? ` (saat ditutup ${rupiah(t.tunai_sistem)}; ada penjualan yang diedit atau dibatalkan sesudahnya)` : ''}.</p>
+      <div class="formulir__grid">
+        <label class="medan"><span>Modal Awal Laci (Rp)</span><input name="modal_awal" inputmode="numeric" required value="${esc(v.modal_awal)}"></label>
+        <label class="medan"><span>Uang Fisik di Laci (Rp)</span><input name="kas_fisik" inputmode="numeric" required value="${esc(v.kas_fisik)}"></label>
+        <label class="medan medan--lebar"><span>Catatan (Wajib bila Ada Selisih)</span><input name="catatan" maxlength="200" value="${esc(v.catatan)}"></label>
+        <label class="medan medan--lebar"><span>Alasan Perubahan</span><input name="alasan" required maxlength="200" value="${esc(k?.alasan || '')}"></label>
+      </div>
+      <div class="formulir__aksi"><button class="tombol tombol--primer">Simpan Koreksi</button></div>
+    </form>`;
+  res.html(halaman({ judul: 'Koreksi Tutup Kasir', kini: '/admin/penjualan', sesi, isi }), galat ? 422 : 200);
+}
+
+function simpanTutup(req, res, sesi, id) {
+  const k = req.form.kolom;
+  try {
+    const alasan = koreksi.bacaAlasan(k);
+    transaksi(() => {
+      const t = db.prepare('SELECT * FROM tutup_kasir WHERE id = ?').get(id);
+      if (!t) throw new Error('Data tutup kasir tidak ditemukan.');
+      if (String(k.kas_fisik || '').trim() === '') throw new Error('Isi jumlah uang fisik di laci.');
+      const modal = angka(k.modal_awal), fisik = angka(k.kas_fisik), tunai = tunaiHari(t.tanggal);
+      const selisih = fisik - (modal + tunai);
+      const catatan = String(k.catatan || '').trim().slice(0, 200);
+      if (selisih && !catatan) throw new Error(`Ada selisih ${rupiah(Math.abs(selisih))}. Tulis penjelasannya di catatan.`);
+      const lama = koreksi.balikSumber({ sumber: 'tutup_kasir', sumberId: id, oleh: sesi.pengguna.id, alasan });
+      let baru = null;
+      if (selisih < 0) baru = catatJurnal({ tanggal: t.tanggal, keterangan: `Selisih kurang kas ${t.tanggal}`, sumber: 'tutup_kasir', sumberId: id, oleh: sesi.pengguna.id, baris: [{ akun: '5-299', debit: -selisih }, { akun: '1-101', kredit: -selisih }] });
+      if (selisih > 0) baru = catatJurnal({ tanggal: t.tanggal, keterangan: `Selisih lebih kas ${t.tanggal}`, sumber: 'tutup_kasir', sumberId: id, oleh: sesi.pengguna.id, baris: [{ akun: '1-101', debit: selisih }, { akun: '4-109', kredit: selisih }] });
+      koreksi.tautkanPengganti(lama, baru);
+      db.prepare('UPDATE tutup_kasir SET modal_awal = ?, tunai_sistem = ?, kas_fisik = ?, selisih = ?, catatan = ? WHERE id = ?').run(modal, tunai, fisik, selisih, catatan || null, id);
+      log(sesi.pengguna.id, 'kasir.tutup_edit', { id, alasan, sebelum: { selisih: t.selisih }, sesudah: { selisih } });
+    });
+    res.alih('/admin/penjualan/tutup');
+  } catch (e) { formTutup(req, res, sesi, id, k, e.message); }
+}
+
+module.exports = { formulir, simpan, hambatan, riwayatHtml, formTutup, simpanTutup };

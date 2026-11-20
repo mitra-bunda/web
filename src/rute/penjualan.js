@@ -457,7 +457,7 @@ function tutup(req, res, sesi, galat = '') {
       <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Tutup Kasir</button></div>
     </form>`}
     <section class="adm-panel"><h2 class="sub-judul">Riwayat Tutup Kasir</h2>
-      ${riwayatTutup.length ? `<ul class="daftar-batch">${riwayatTutup.map(r => `<li><b>${tgl(r.tanggal)}</b><span>Seharusnya ${rupiah(r.modal_awal + r.tunai_sistem)}</span><span>Fisik ${rupiah(r.kas_fisik)}</span><strong class="${r.selisih ? 'teks-bahaya' : ''}">${r.selisih ? (r.selisih > 0 ? '+' : '−') + rupiah(Math.abs(r.selisih)) : 'Pas'}</strong></li>`).join('')}</ul>` : '<p class="petunjuk">Belum ada riwayat.</p>'}
+      ${riwayatTutup.length ? `<ul class="daftar-batch">${riwayatTutup.map(r => `<li><b>${tgl(r.tanggal)}</b><span>Seharusnya ${rupiah(r.modal_awal + r.tunai_sistem)}</span><span>Fisik ${rupiah(r.kas_fisik)}</span><strong class="${r.selisih ? 'teks-bahaya' : ''}">${r.selisih ? (r.selisih > 0 ? '+' : '−') + rupiah(Math.abs(r.selisih)) : 'Pas'}</strong><a class="tautan-kecil" href="/admin/penjualan/tutup/${r.id}/edit">Koreksi</a></li>`).join('')}</ul>` : '<p class="petunjuk">Belum ada riwayat.</p>'}
     </section>`;
   res.html(halaman({ judul: 'Tutup Kasir', kini: '/admin/penjualan', sesi, isi }), galat ? 422 : 200);
 }
