@@ -229,7 +229,8 @@ function rincian(req, res, sesi, id) {
     <label class="medan"><span>Nomor WhatsApp Terdaftar</span><input type="tel" name="whatsapp" maxlength="24" required></label>
     <button class="tombol tombol--sekunder">Tautkan Transaksi</button></form>`;
   const isi = `
-    <div class="adm-judul"><h1>Penjualan <span>${esc(p.nomor)}</span></h1><a class="tombol tombol--primer" href="/admin/penjualan">${ikon('plus')}Transaksi Baru</a></div>
+    <div class="adm-judul"><h1>Penjualan <span>${esc(p.nomor)}</span></h1><div class="baris-aksi">${require('./penjualan-edit').hambatan(p) ? '' : `<a class="tombol tombol--sekunder" href="/admin/penjualan/${id}/edit">Edit Penjualan</a>`}<a class="tombol tombol--primer" href="/admin/penjualan">${ikon('plus')}Transaksi Baru</a></div></div>
+    ${require('./penjualan-edit').riwayatHtml(id)}
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     ${p.batal ? `<p class="pemberitahuan pemberitahuan--galat">Transaksi dibatalkan: ${esc(p.alasan_batal)}</p>` : ''}
     <div class="stat3">

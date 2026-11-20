@@ -24,10 +24,10 @@ function ringkasAgen(agenId, dari = '0000-01-01', sampai = '9999-12-31') {
       WHERE pb.konsinyasi = 1 AND p.batal = 0 AND pr.agen_id = ? AND p.tanggal BETWEEN ? AND ? GROUP BY pr.id ORDER BY pr.nama`).all(agenId, dari, sampai);
   const totalKewajiban = db.prepare(`SELECT COALESCE(SUM(pb.jumlah * pb.hpp_satuan),0) n FROM penjualan_baris pb JOIN penjualan p ON p.id = pb.penjualan_id JOIN produk pr ON pr.id = pb.produk_id
       WHERE pb.konsinyasi = 1 AND p.batal = 0 AND pr.agen_id = ?`).get(agenId).n;
-  const disetor = db.prepare('SELECT COALESCE(SUM(jumlah),0) n FROM titipan_setoran WHERE agen_id = ?').get(agenId).n;
+  const disetor = db.prepare('SELECT COALESCE(SUM(jumlah),0) n FROM titipan_setoran WHERE agen_id = ? AND batal = 0').get(agenId).n;
   const stok = db.prepare(`SELECT pr.id, pr.nama, pr.satuan, pr.harga_jual, b.id batch_id, b.no_batch, b.kedaluwarsa, b.jumlah, b.harga_beli harga_agen
       FROM batch b JOIN produk pr ON pr.id = b.produk_id WHERE pr.agen_id = ? AND pr.konsinyasi = 1 AND b.jumlah > 0 ORDER BY pr.nama, b.kedaluwarsa`).all(agenId);
-  const setorTerakhir = db.prepare('SELECT MAX(tanggal) t FROM titipan_setoran WHERE agen_id = ?').get(agenId).t;
+  const setorTerakhir = db.prepare('SELECT MAX(tanggal) t FROM titipan_setoran WHERE agen_id = ? AND batal = 0').get(agenId).t;
   const terimaPertama = db.prepare('SELECT MIN(tanggal) t FROM titipan_terima WHERE agen_id = ?').get(agenId).t;
   return { laku, sisa: totalKewajiban - disetor, totalKewajiban, disetor, stok, setorTerakhir, terimaPertama };
 }
@@ -188,8 +188,8 @@ function agenRinci(req, res, sesi, id) {
           <button class="tombol tombol--sekunder" type="submit">Retur</button></form></li>`).join('')}</ul>` : '<p class="petunjuk">Tidak ada stok titipan.</p>'}
     </section>
     <section class="adm-panel"><h2 class="sub-judul">Riwayat</h2><ul class="daftar-batch">
-      ${terima.map(t => `<li><span>${tgl(t.tanggal)}</span><b>Terima ${esc(t.nomor)}</b><span>${t.n} barang</span><a class="tautan-kecil" href="/admin/konsinyasi/terima/${t.id}/dokumen">Tanda Terima</a></li>`).join('')}
-      ${setoran.map(s => `<li><span>${tgl(s.tanggal)}</span><b>Setoran ${esc(s.nomor)}</b><strong>${rupiah(s.jumlah)}</strong><a class="tautan-kecil" href="/admin/konsinyasi/setoran/${s.id}/dokumen">Bukti Setor</a></li>`).join('')}
+      ${terima.map(t => `<li><span>${tgl(t.tanggal)}</span><b>Terima ${esc(t.nomor)}</b><span>${t.n} barang</span><a class="tautan-kecil" href="/admin/konsinyasi/terima/${t.id}/dokumen">Tanda Terima</a>${require('./konsinyasi-edit').hambatanTerima(t.id) ? '' : `<a class="tautan-kecil" href="/admin/konsinyasi/terima/${t.id}/edit">Edit</a>`}</li>`).join('')}
+      ${setoran.map(s => `<li><span>${tgl(s.tanggal)}</span><b>Setoran ${esc(s.nomor)}${s.batal ? ' (Dibatalkan)' : ''}</b><strong>${rupiah(s.jumlah)}</strong><a class="tautan-kecil" href="/admin/konsinyasi/setoran/${s.id}/dokumen">Bukti Setor</a><a class="tautan-kecil" href="/admin/konsinyasi/setoran/${s.id}/edit">${s.batal ? 'Rincian' : 'Edit'}</a></li>`).join('')}
       ${!terima.length && !setoran.length ? '<li>Belum ada riwayat.</li>' : ''}</ul></section>`;
   res.html(halaman({ judul: a.nama, kini: '/admin/konsinyasi', sesi, isi }));
 }

@@ -109,6 +109,17 @@ const galatHtml = (g) => g ? `<p class="pemberitahuan pemberitahuan--galat" role
 const judulHtml = (judul, kembali = DASAR + '/jurnal-umum', label = 'Kembali ke Jurnal Umum') =>
   `<div class="adm-judul"><h1>${esc(judul)}</h1><a class="tombol tombol--sekunder tombol--kembali" href="${kembali}">${label}</a></div>`;
 
+// Formulir edit transaksi asal untuk jurnal otomatis (Tahap 2).
+function tautanEdit(j) {
+  const id = j.sumber_id;
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+  if (j.sumber === 'kas_manual') return `/admin/keuangan/${id}/edit`;
+  if (j.sumber === 'pembelian') return `/admin/pembelian/${id}/edit`;
+  if (j.sumber === 'penjualan') return `/admin/penjualan/${id}/edit`;
+  if (j.sumber === 'setor_konsinyasi') return `/admin/konsinyasi/setoran/${id}/edit`;
+  return null;
+}
+
 // ---------- Jurnal manual baru ----------
 function formulirBaru(req, res, sesi, k = {}, galat = '') {
   const akun = semuaAkun();
@@ -167,8 +178,9 @@ function detail(req, res, sesi, p, k = null, galat = '') {
     if (j.sumber === 'saldo_awal' || j.sumber === 'koreksi_modal_awal') {
       info.push(`<p class="pemberitahuan">Jurnal ini dibuat dari halaman Saldo Awal. Ubah saldo lewat <a href="${DASAR}/saldo-awal?bulan=${j.tanggal.slice(0, 7)}">Saldo Awal ${esc(namaBulan(j.tanggal.slice(0, 7)))}</a>.</p>`);
     } else {
-      info.push(`<p class="pemberitahuan">Jurnal ini dibuat otomatis dari ${esc((NAMA_SUMBER[j.sumber] || j.sumber).toLowerCase())}. Ubah lewat dokumen asalnya agar stok, dokumen, dan jurnal tetap cocok.
-        ${asal ? `<a href="${esc(asal)}">Buka Dokumen Asal</a>` : ''}</p>`);
+      const edit = tautanEdit(j);
+      info.push(`<p class="pemberitahuan">Jurnal ini dibuat otomatis dari ${esc((NAMA_SUMBER[j.sumber] || j.sumber).toLowerCase())}. ${edit ? 'Edit transaksinya; stok, dokumen, dan jurnal ikut disesuaikan.' : 'Ubah lewat dokumen asalnya agar stok, dokumen, dan jurnal tetap cocok.'}</p>
+        <div class="baris-aksi">${edit ? `<a class="tombol tombol--primer" href="${esc(edit)}">Edit Transaksi</a>` : ''}${asal ? `<a class="tombol tombol--sekunder" href="${esc(asal)}">Buka Dokumen Asal</a>` : ''}</div>`);
     }
   }
   if (kunci) info.push(`<p class="pemberitahuan">Bulan ${esc(namaBulan(j.tanggal.slice(0, 7)))} sudah ditutup. <a href="${DASAR}/tutup-bulan">Buka kembali bulan</a> bila perlu mengubah jurnal ini.</p>`);

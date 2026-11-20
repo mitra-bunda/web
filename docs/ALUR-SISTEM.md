@@ -66,11 +66,21 @@ Tahunan : Rekap Peredaran Bruto dan Bahan SPT Tahunan
 - Akuntansi > Saldo Awal Bulan: semua akun neraca bisa diedit per bulan.
 - Akuntansi > Tutup Bulan: tutup dan buka kembali bulan yang sudah lewat.
 
-**Tahap 2 (rencana, belum dikerjakan).** Edit lintas fitur dari halaman yang sedang dibuka, dengan dokumen, stok, dan jurnal disinkronkan otomatis.
+**Tahap 2 (branch `claude/edit-lintas-fitur`).** Edit dari halaman yang sedang dibuka; dokumen, stok, dan jurnal disinkronkan dalam satu transaksi database. Helper bersama: `src/koreksi.js` (`balikSumber`, `tautkanPengganti`, `riwayat`).
 
-1. Keuangan: edit transaksi `kas_manual` (nominal, akun, tanggal) langsung dari Buku Kas atau dari Jurnal #id.
-2. Pembelian: edit faktur (jumlah, harga, batch/ED, cara bayar) selama stok batch belum terjual. Bila sudah terjual, edit harga tetap dibolehkan dan HPP penjualan terkait ikut dikoreksi lewat jurnal penyesuaian.
-3. Kasir: edit penjualan (cara bayar, diskon, tambah/kurang barang) di luar hari yang sama, dengan stok dikembalikan atau dikurangi mengikuti FEFO.
-4. Konsinyasi: edit penerimaan titipan dan setoran.
-5. Satu pola tombol Edit di setiap daftar dan halaman rincian. Edit selalu membuka formulir asal yang terisi, lalu sistem membalik dan mencatat ulang semua efeknya dalam satu transaksi database.
-6. Penyederhanaan alur: urutan isian disamakan di semua formulir (tanggal, lawan transaksi, barang, pembayaran) dan isian opsional disembunyikan di bagian Rincian Lain.
+| Transaksi | Tempat edit | Yang ikut berubah | Batasan |
+|---|---|---|---|
+| Keuangan (biaya, modal, prive, mutasi) | Bukti KM-id > Edit Transaksi, Batalkan Transaksi | jurnal kas/bank dan beban | jenis transaksi tetap |
+| Pembelian | Rincian faktur > Edit Pembelian | barang, stok batch, harga pokok, harga jual otomatis, utang/kas, jurnal | hanya bila stok faktur belum terpakai dan belum ada retur; bila sudah ada pembayaran utang, cara bayar tetap utang dan total tidak boleh di bawah yang sudah dibayar |
+| Penjualan Kasir | Rincian penjualan > Edit Penjualan | barang (stok dikembalikan lalu FEFO ulang), diskon, cara bayar, Customer, HPP, jurnal | nomor dan tanggal tetap; harga barang lama tetap; bukan penjualan Pesanan Customer; obat keras baru hanya bila nota sudah punya resep |
+| Setoran Agent | Riwayat Agent > Edit | jumlah, tanggal, cara bayar, jurnal; bisa dibatalkan | tidak boleh melebihi kewajiban |
+| Penerimaan titipan | Riwayat Agent > Edit | jumlah, harga Agent, batch, ED, stok titipan (tanpa jurnal) | hanya bila titipan belum terjual atau diretur |
+| Jurnal otomatis | Akuntansi > Jurnal #id > Edit Transaksi | membuka formulir asal di atas | |
+
+Semua edit wajib alasan, tercatat di `log_aktivitas` dan tampil sebagai Riwayat Perubahan. Bulan yang ditutup menolak edit.
+
+**Berikutnya (belum dikerjakan).**
+
+1. Edit pembelian yang stoknya sudah sebagian terjual (koreksi harga dengan penyesuaian HPP).
+2. Edit Invoice Manual, Tutup Kasir, Stok Opname, dan Pemusnahan.
+3. Penyederhanaan alur: urutan isian disamakan di semua formulir (tanggal, lawan transaksi, barang, pembayaran) dan isian opsional disembunyikan di bagian Rincian Lain.
