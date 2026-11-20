@@ -525,6 +525,9 @@ if (!kolomAda('retur_pemasok', 'kunci_permintaan')) db.exec('ALTER TABLE retur_p
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_retur_pemasok_permintaan ON retur_pemasok(pembelian_id, kunci_permintaan)');
 
 if (!kolomAda('penjualan_member', 'alasan_tolak')) db.exec('ALTER TABLE penjualan_member ADD COLUMN alasan_tolak TEXT');
+if (!kolomAda('opname', 'batal_oleh')) db.exec('ALTER TABLE opname ADD COLUMN batal_oleh INTEGER REFERENCES opname(id)');
+if (!kolomAda('opname', 'membatalkan')) db.exec('ALTER TABLE opname ADD COLUMN membatalkan INTEGER REFERENCES opname(id)');
+if (!kolomAda('invoice_manual_bayar', 'batal')) db.exec('ALTER TABLE invoice_manual_bayar ADD COLUMN batal INTEGER NOT NULL DEFAULT 0');
 if (!kolomAda('titipan_setoran', 'batal')) db.exec('ALTER TABLE titipan_setoran ADD COLUMN batal INTEGER NOT NULL DEFAULT 0');
 if (!kolomAda('kas_manual', 'batal')) db.exec('ALTER TABLE kas_manual ADD COLUMN batal INTEGER NOT NULL DEFAULT 0');
 if (!kolomAda('produk', 'agen_id')) db.exec('ALTER TABLE produk ADD COLUMN agen_id INTEGER REFERENCES agen(id)');

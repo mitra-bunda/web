@@ -75,12 +75,15 @@ Tahunan : Rekap Peredaran Bruto dan Bahan SPT Tahunan
 | Penjualan Kasir | Rincian penjualan > Edit Penjualan | barang (stok dikembalikan lalu FEFO ulang), diskon, cara bayar, Customer, HPP, jurnal | nomor dan tanggal tetap; harga barang lama tetap; bukan penjualan Pesanan Customer; obat keras baru hanya bila nota sudah punya resep |
 | Setoran Agent | Riwayat Agent > Edit | jumlah, tanggal, cara bayar, jurnal; bisa dibatalkan | tidak boleh melebihi kewajiban |
 | Penerimaan titipan | Riwayat Agent > Edit | jumlah, harga Agent, batch, ED, stok titipan (tanpa jurnal) | hanya bila titipan belum terjual atau diretur |
+| Koreksi harga pembelian (stok sudah terpakai) | Rincian faktur > Koreksi Harga | nilai stok sisa (1-104), HPP terjual (5-101, termasuk `penjualan_baris.hpp_satuan`), pemakaian lain (5-206), utang/kas/bank; jurnal `koreksi_harga_beli` | jumlah barang tetap; hanya faktur tanpa diskon, ongkir, atau PPN terpisah, dan tanpa retur |
+| Invoice Manual | Rincian invoice > Edit Invoice; Batalkan Pembayaran | rincian, tanggal, jatuh tempo, alamat, piutang, jurnal; pembayaran batal mengembalikan sisa tagihan | nama lawan transaksi terkunci; total tidak boleh di bawah yang sudah dibayar |
+| Tutup Kasir | Riwayat Tutup Kasir > Koreksi | modal awal, uang fisik, catatan, jurnal selisih (penjualan tunai dihitung ulang) | |
+| Stok Opname dan Pemusnahan | Daftar Stok Opname > Batalkan | dokumen SO pembatalan baru yang membalik selisih tiap batch, jurnal dibalik | ditolak bila stok sudah terpakai sehingga hasilnya minus; koreksi hitungan = batalkan lalu opname ulang |
 | Jurnal otomatis | Akuntansi > Jurnal #id > Edit Transaksi | membuka formulir asal di atas | |
 
 Semua edit wajib alasan, tercatat di `log_aktivitas` dan tampil sebagai Riwayat Perubahan. Bulan yang ditutup menolak edit.
 
 **Berikutnya (belum dikerjakan).**
 
-1. Edit pembelian yang stoknya sudah sebagian terjual (koreksi harga dengan penyesuaian HPP).
-2. Edit Invoice Manual, Tutup Kasir, Stok Opname, dan Pemusnahan.
-3. Penyederhanaan alur: urutan isian disamakan di semua formulir (tanggal, lawan transaksi, barang, pembayaran) dan isian opsional disembunyikan di bagian Rincian Lain.
+1. Koreksi harga untuk faktur yang memakai diskon, ongkir, atau PPN terpisah.
+2. Penyederhanaan alur: urutan isian disamakan di semua formulir (tanggal, lawan transaksi, barang, pembayaran) dan isian opsional disembunyikan di bagian Rincian Lain.

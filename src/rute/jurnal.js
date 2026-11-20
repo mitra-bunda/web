@@ -16,7 +16,7 @@ const KEPALA = '<link rel="stylesheet" href="/aset/css/jurnal.css"><script src="
 const NAMA_SUMBER = {
   manual: 'Jurnal manual', pembalik: 'Pembalik koreksi', saldo_awal: 'Koreksi saldo awal', koreksi_modal_awal: 'Koreksi saldo awal modal',
   penjualan: 'Penjualan', batal_penjualan: 'Pembatalan penjualan', pembelian: 'Pembelian', bayar_utang: 'Pelunasan utang Supplier',
-  kas_manual: 'Keuangan', setor_konsinyasi: 'Setoran konsinyasi', stok_awal: 'Stok awal produk',
+  kas_manual: 'Keuangan', koreksi_harga_beli: 'Koreksi harga pembelian', setor_konsinyasi: 'Setoran konsinyasi', stok_awal: 'Stok awal produk',
 };
 const bulanIni = () => hariIni().slice(0, 7);
 const bulanSah = (b) => /^\d{4}-(0[1-9]|1[0-2])$/.test(b || '') && b <= bulanIni();

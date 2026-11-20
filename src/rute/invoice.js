@@ -3,6 +3,7 @@
 // Terbit: Piutang usaha 1-103 vs Pendapatan lain-lain 4-109. Pelunasan: Kas/Bank vs Piutang.
 // Pembatalan (hanya bila belum ada pembayaran): jurnal balik. Tanpa PPN (non-PKP).
 const { db, transaksi, catatJurnal, log, awalanUji } = require('../db');
+const koreksi = require('../koreksi');
 const { halaman, halamanPolos } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
@@ -48,17 +49,17 @@ function daftar(req, res, sesi) {
   res.html(halaman({ judul: 'Invoice Manual', kini: '/admin/invoice', sesi, isi }));
 }
 
-function formBaru(req, res, sesi, galat = '', nilai = {}) {
+function formBaru(req, res, sesi, galat = '', nilai = {}, editId = null) {
   const pelanggan = db.prepare('SELECT id, nama FROM pelanggan WHERE aktif = 1 ORDER BY nama').all();
   const ket = arr(nilai.keterangan), jml = arr(nilai.jumlah), hrg = arr(nilai.harga);
   const isi = `
-    <div class="adm-judul"><h1>Buat Invoice Manual</h1></div>
+    <div class="adm-judul"><h1>${editId ? 'Edit Invoice Manual' : 'Buat Invoice Manual'}</h1>${editId ? `<a class="tombol tombol--sekunder tombol--kembali" href="/admin/invoice/${editId}">Kembali</a>` : ''}</div>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
-    <form method="post" action="/admin/invoice" class="adm-panel formulir" data-konfirmasi="Terbitkan invoice ini? Nama lawan transaksi dan rincian tidak dapat diubah setelah terbit.">
+    <form method="post" action="/admin/invoice${editId ? '/' + editId + '/edit' : ''}" class="adm-panel formulir" data-konfirmasi="${editId ? 'Simpan perubahan invoice? Piutang dan jurnal disesuaikan.' : 'Terbitkan invoice ini? Nama lawan transaksi tidak dapat diubah setelah terbit.'}">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       <p class="petunjuk">Untuk jasa atau biaya non-stok. Penjualan barang tetap lewat Kasir agar stok dan HPP tercatat.</p>
-      <label class="medan"><span>Customer Tetap</span><select name="pelanggan_id"><option value="">Isi Manual di Bawah…</option>${pelanggan.map(c => `<option value="${c.id}"${String(nilai.pelanggan_id) === String(c.id) ? ' selected' : ''}>${esc(c.nama)}</option>`).join('')}</select></label>
-      <label class="medan"><span>Nama Lawan Transaksi</span><input name="pihak" maxlength="80" value="${esc(nilai.pihak || '')}" autocomplete="organization"></label>
+      ${editId ? `<p><b>${esc(nilai.pihak)}</b><br><span class="petunjuk">Nama lawan transaksi terkunci setelah invoice terbit.</span></p>` : `<label class="medan"><span>Customer Tetap</span><select name="pelanggan_id"><option value="">Isi Manual di Bawah…</option>${pelanggan.map(c => `<option value="${c.id}"${String(nilai.pelanggan_id) === String(c.id) ? ' selected' : ''}>${esc(c.nama)}</option>`).join('')}</select></label>
+      <label class="medan"><span>Nama Lawan Transaksi</span><input name="pihak" maxlength="80" value="${esc(nilai.pihak || '')}" autocomplete="organization"></label>`}
       <label class="medan"><span>Alamat (Opsional)</span><input name="alamat" maxlength="160" value="${esc(nilai.alamat || '')}"></label>
       <div class="baris-2">
         <label class="medan"><span>Tanggal</span><input type="date" name="tanggal" value="${esc(nilai.tanggal || hariIni())}" required></label>
@@ -71,9 +72,79 @@ function formBaru(req, res, sesi, galat = '', nilai = {}) {
           <label class="medan"><span>Harga Satuan</span><input name="harga[]" inputmode="numeric" maxlength="14" value="${esc(hrg[i] || '')}"></label></div>`).join('')}
       </fieldset>
       <label class="medan"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(nilai.catatan || '')}"></label>
-      <div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/invoice">Batal</a><button class="tombol tombol--primer" type="submit">Terbitkan Invoice</button></div>
+      ${editId ? `<label class="medan"><span>Alasan Perubahan</span><input name="alasan" required maxlength="200" value="${esc(nilai.alasan || '')}"></label>` : ''}
+      <div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/invoice${editId ? '/' + editId : ''}">Batal</a><button class="tombol tombol--primer" type="submit">${editId ? 'Simpan Perubahan' : 'Terbitkan Invoice'}</button></div>
     </form>`;
-  res.html(halaman({ judul: 'Buat Invoice Manual', kini: '/admin/invoice', sesi, isi }), galat ? 422 : 200);
+  res.html(halaman({ judul: editId ? 'Edit Invoice Manual' : 'Buat Invoice Manual', kini: '/admin/invoice', sesi, isi }), galat ? 422 : 200);
+}
+
+function uraiRincian(k) {
+  const tanggal = tanggalSah(k.tanggal);
+  if (!tanggal) throw new Error('Tanggal tidak valid.');
+  const tempo = k.jatuh_tempo ? tanggalSah(k.jatuh_tempo) : null;
+  if (k.jatuh_tempo && (!tempo || tempo < tanggal)) throw new Error('Jatuh tempo tidak boleh sebelum tanggal invoice.');
+  const ket = arr(k.keterangan), jml = arr(k.jumlah), hrg = arr(k.harga);
+  const rincian = [];
+  for (let i = 0; i < BARIS_FORM; i++) {
+    const t = String(ket[i] || '').trim().slice(0, 120); const j = angka(jml[i]); const h = angka(hrg[i]);
+    if (!t && !j && !h) continue;
+    if (!t || j < 1 || h < 1) throw new Error(`Baris ${i + 1}: isi keterangan, jumlah, dan harga satuan.`);
+    rincian.push({ t, j, h });
+  }
+  if (!rincian.length) throw new Error('Isi minimal satu baris rincian.');
+  const total = rincian.reduce((s, r) => s + r.j * r.h, 0);
+  if (total > 1e12) throw new Error('Total terlalu besar.');
+  return { tanggal, tempo, rincian, total };
+}
+
+function formEdit(req, res, sesi, id) {
+  const v = ambil(id);
+  if (!v || v.batal) return res.alih(`/admin/invoice/${id}`);
+  formBaru(req, res, sesi, '', { pihak: v.pihak, alamat: v.alamat, tanggal: v.tanggal, jatuh_tempo: v.jatuh_tempo, catatan: v.catatan,
+    keterangan: v.baris.map(b => b.keterangan), jumlah: v.baris.map(b => String(b.jumlah)), harga: v.baris.map(b => String(b.harga)) }, id);
+}
+
+function simpanEdit(req, res, sesi, id) {
+  const k = req.form.kolom;
+  const v0 = ambil(id);
+  if (!v0) return res.alih('/admin/invoice');
+  try {
+    const alasan = koreksi.bacaAlasan(k);
+    const { tanggal, tempo, rincian, total } = uraiRincian(k);
+    transaksi(() => {
+      const v = db.prepare('SELECT * FROM invoice_manual WHERE id = ?').get(id);
+      if (v.batal) throw new Error('Invoice yang dibatalkan tidak bisa diedit.');
+      if (total < v.terbayar) throw new Error(`Total baru tidak boleh lebih kecil dari yang sudah dibayar (${rupiah(v.terbayar)}).`);
+      const awalBayar = db.prepare('SELECT MIN(tanggal) t FROM invoice_manual_bayar WHERE invoice_id = ? AND batal = 0').get(id).t;
+      if (awalBayar && tanggal > awalBayar) throw new Error('Tanggal invoice tidak boleh setelah tanggal pembayaran pertama.');
+      const lama = koreksi.balikSumber({ sumber: 'invoice_manual', sumberId: id, oleh: sesi.pengguna.id, alasan });
+      db.prepare('DELETE FROM invoice_manual_baris WHERE invoice_id = ?').run(id);
+      const ins = db.prepare('INSERT INTO invoice_manual_baris (invoice_id, keterangan, jumlah, harga) VALUES (?, ?, ?, ?)');
+      for (const x of rincian) ins.run(id, x.t, x.j, x.h);
+      const jid = catatJurnal({ tanggal, keterangan: `Invoice manual ${v.nomor} ${v.pihak}`, sumber: 'invoice_manual', sumberId: id, oleh: sesi.pengguna.id,
+        baris: [{ akun: '1-103', debit: total }, { akun: '4-109', kredit: total }] });
+      koreksi.tautkanPengganti(lama, jid);
+      db.prepare('UPDATE invoice_manual SET tanggal = ?, jatuh_tempo = ?, alamat = ?, total = ?, catatan = ?, jurnal_id = ? WHERE id = ?')
+        .run(tanggal, tempo, String(k.alamat || '').trim().slice(0, 160) || null, total, String(k.catatan || '').trim().slice(0, 200) || null, jid, id);
+      log(sesi.pengguna.id, 'invoice_manual.edit', { id, alasan, sebelum: { total: v.total }, sesudah: { total } });
+    });
+    res.alih(`/admin/invoice/${id}?pesan=${encodeURIComponent('Perubahan tersimpan. Piutang dan jurnal sudah disesuaikan.')}`);
+  } catch (e) { formBaru(req, res, sesi, e.message, { ...k, pihak: v0.pihak }, id); }
+}
+
+function batalBayar(req, res, sesi, id, bid) {
+  try {
+    const alasan = koreksi.bacaAlasan(req.form.kolom);
+    transaksi(() => {
+      const b = db.prepare('SELECT * FROM invoice_manual_bayar WHERE id = ? AND invoice_id = ?').get(bid, id);
+      if (!b || b.batal) throw new Error('Pembayaran tidak ditemukan atau sudah dibatalkan.');
+      koreksi.balikSumber({ sumber: 'invoice_manual_bayar', sumberId: bid, oleh: sesi.pengguna.id, alasan });
+      db.prepare('UPDATE invoice_manual_bayar SET batal = 1 WHERE id = ?').run(bid);
+      db.prepare('UPDATE invoice_manual SET terbayar = terbayar - ? WHERE id = ?').run(b.jumlah, id);
+      log(sesi.pengguna.id, 'invoice_manual.batal_bayar', { id, bayar: bid, jumlah: b.jumlah, alasan });
+    });
+    res.alih(`/admin/invoice/${id}?pesan=${encodeURIComponent('Pembayaran dibatalkan dan jurnalnya dibalik.')}`);
+  } catch (e) { res.alih(`/admin/invoice/${id}?galat=${encodeURIComponent(e.message)}`); }
 }
 
 function simpan(req, res, sesi) {
@@ -124,13 +195,18 @@ function rincian(req, res, sesi, id) {
   const isi = `
     <div class="adm-judul"><h1>${esc(v.nomor)}</h1><div class="baris-aksi">
       <a class="tombol tombol--sekunder tombol--kembali" href="/admin/invoice">Kembali</a>
+      ${v.batal ? '' : `<a class="tombol tombol--sekunder" href="/admin/invoice/${v.id}/edit">Edit Invoice</a>`}
       <a class="tombol tombol--primer" href="/admin/invoice/${v.id}/cetak">Cetak / PDF</a></div></div>
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <section class="adm-panel"><p><b>${esc(v.pihak)}</b> <span class="tanda tanda--${kls}">${t}</span></p>
       <p class="petunjuk">${tgl(v.tanggal)}${v.jatuh_tempo ? ' · Jatuh tempo ' + tgl(v.jatuh_tempo) : ''}</p>
       <ul class="daftar-produk">${v.baris.map(b => `<li class="produk produk--tanpa-foto"><span class="produk__teks"><b>${esc(b.keterangan)}</b><small>${b.jumlah} × ${rupiah(b.harga)}</small></span><span class="produk__angka"><strong>${rupiah(b.jumlah * b.harga)}</strong></span></li>`).join('')}</ul>
       <p><b>Total ${rupiah(v.total)}</b> · Terbayar ${rupiah(v.terbayar)}</p>
-      ${bayar.length ? `<ul class="daftar-produk">${bayar.map((b, i) => `<li class="produk produk--tanpa-foto"><span class="produk__teks"><b>Pembayaran ${i + 1}</b><small>${tgl(b.tanggal)} · ${esc(b.cara)}</small></span><span class="produk__angka"><strong>${rupiah(b.jumlah)}</strong><a class="tautan-kecil" href="/admin/invoice/${v.id}/kuitansi/${b.id}">Kuitansi</a></span></li>`).join('')}</ul>` : ''}</section>
+      ${bayar.length ? `<ul class="daftar-produk">${bayar.map((b, i) => `<li class="produk produk--tanpa-foto"><span class="produk__teks"><b>Pembayaran ${i + 1}${b.batal ? ' (Dibatalkan)' : ''}</b><small>${tgl(b.tanggal)} · ${esc(b.cara)}</small></span><span class="produk__angka"><strong>${rupiah(b.jumlah)}</strong>${b.batal ? '' : `<a class="tautan-kecil" href="/admin/invoice/${v.id}/kuitansi/${b.id}">Kuitansi</a>`}</span>
+        ${b.batal ? '' : `<details class="batal-bayar"><summary>Batalkan Pembayaran</summary><form method="post" action="/admin/invoice/${v.id}/bayar/${b.id}/batal" data-konfirmasi="Batalkan pembayaran ${rupiah(b.jumlah)}? Sisa tagihan kembali bertambah.">
+          <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><label class="medan"><span>Alasan</span><input name="alasan" required maxlength="200"></label>
+          <button class="tombol tombol--sekunder">Batalkan Pembayaran</button></form></details>`}</li>`).join('')}</ul>` : ''}</section>
+    ${(() => { const rw = koreksi.riwayat(['invoice_manual.edit', 'invoice_manual.batal_bayar'], v.id); return rw.length ? `<section class="adm-panel"><h2 class="sub-judul">Riwayat Perubahan</h2><ul class="daftar-batch">${rw.map(x => `<li><span>${esc(tgl(x.waktu))} · ${esc(x.nama || 'Admin')}</span><span>${esc(x.rincian.alasan || '')}</span><strong>${x.rincian.bayar ? 'Pembayaran dibatalkan' : `${rupiah(x.rincian.sebelum?.total)} menjadi ${rupiah(x.rincian.sesudah?.total)}`}</strong></li>`).join('')}</ul></section>` : ''; })()}
     ${!v.batal && sisa > 0 ? `<form method="post" action="/admin/invoice/${v.id}/bayar" class="adm-panel formulir" data-konfirmasi="Catat pembayaran invoice ini sebesar {jumlah}?">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><h2>Catat Pembayaran</h2>
       <div class="baris-2"><label class="medan"><span>Tanggal</span><input type="date" name="tanggal" value="${hariIni()}" required></label>
@@ -207,7 +283,7 @@ function cetak(req, res, sesi, id) {
 function kuitansi(req, res, sesi, id, bid) {
   const v = ambil(id);
   const bayar = v && db.prepare('SELECT * FROM invoice_manual_bayar WHERE id = ? AND invoice_id = ?').get(bid, id);
-  if (!bayar) return res.alih(`/admin/invoice/${id}`);
+  if (!bayar || bayar.batal) return res.alih(`/admin/invoice/${id}`);
   const ke = db.prepare('SELECT COUNT(*) n FROM invoice_manual_bayar WHERE invoice_id = ? AND id <= ?').get(id, bid).n;
   const sampai = db.prepare('SELECT COALESCE(SUM(jumlah),0) n FROM invoice_manual_bayar WHERE invoice_id = ? AND id <= ?').get(id, bid).n;
   const P = profil();
@@ -228,4 +304,4 @@ function kuitansi(req, res, sesi, id, bid) {
     <article class="dok dok--kuitansi">${tubuh}</article><script src="/aset/js/cetak.js"></script>`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css">' }));
 }
 
-module.exports = { kuitansi, daftar, formBaru, simpan, rincian, bayar, batal, cetak };
+module.exports = { kuitansi, daftar, formBaru, simpan, rincian, bayar, batal, cetak, formEdit, simpanEdit, batalBayar };
