@@ -525,6 +525,11 @@ if (!kolomAda('retur_pemasok', 'kunci_permintaan')) db.exec('ALTER TABLE retur_p
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_retur_pemasok_permintaan ON retur_pemasok(pembelian_id, kunci_permintaan)');
 
 if (!kolomAda('penjualan_member', 'alasan_tolak')) db.exec('ALTER TABLE penjualan_member ADD COLUMN alasan_tolak TEXT');
+if (!kolomAda('opname', 'batal_oleh')) db.exec('ALTER TABLE opname ADD COLUMN batal_oleh INTEGER REFERENCES opname(id)');
+if (!kolomAda('opname', 'membatalkan')) db.exec('ALTER TABLE opname ADD COLUMN membatalkan INTEGER REFERENCES opname(id)');
+if (!kolomAda('invoice_manual_bayar', 'batal')) db.exec('ALTER TABLE invoice_manual_bayar ADD COLUMN batal INTEGER NOT NULL DEFAULT 0');
+if (!kolomAda('titipan_setoran', 'batal')) db.exec('ALTER TABLE titipan_setoran ADD COLUMN batal INTEGER NOT NULL DEFAULT 0');
+if (!kolomAda('kas_manual', 'batal')) db.exec('ALTER TABLE kas_manual ADD COLUMN batal INTEGER NOT NULL DEFAULT 0');
 if (!kolomAda('produk', 'agen_id')) db.exec('ALTER TABLE produk ADD COLUMN agen_id INTEGER REFERENCES agen(id)');
 if (!kolomAda('penjualan', 'pelanggan_alamat')) db.exec('ALTER TABLE penjualan ADD COLUMN pelanggan_alamat TEXT');
 if (!kolomAda('sesi', 'uji')) db.exec('ALTER TABLE sesi ADD COLUMN uji INTEGER NOT NULL DEFAULT 0');
@@ -622,7 +627,9 @@ function catatJurnal({ tanggal, keterangan, sumber, sumberId = null, oleh = null
   // Pemeriksaan ini harus berlangsung di dalam transaksi BEGIN IMMEDIATE milik pemanggil.
   if (sumberId !== null) {
     if (!Number.isSafeInteger(sumberId) || sumberId <= 0) throw new Error('ID sumber jurnal tidak valid.');
-    if (db.prepare('SELECT 1 FROM jurnal WHERE sumber = ? AND sumber_id = ? LIMIT 1').get(sumber, sumberId)) {
+    // Jurnal yang sudah dikoreksi (dibalik) tidak menghalangi jurnal pengganti untuk sumber yang sama.
+    if (db.prepare(`SELECT 1 FROM jurnal j WHERE sumber = ? AND sumber_id = ?
+      AND NOT EXISTS (SELECT 1 FROM jurnal_revisi r WHERE r.jurnal_lama = j.id) LIMIT 1`).get(sumber, sumberId)) {
       throw new Error('Jurnal untuk sumber transaksi ini sudah tercatat.');
     }
   }

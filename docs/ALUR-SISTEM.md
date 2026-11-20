@@ -66,11 +66,25 @@ Tahunan : Rekap Peredaran Bruto dan Bahan SPT Tahunan
 - Akuntansi > Saldo Awal Bulan: semua akun neraca bisa diedit per bulan.
 - Akuntansi > Tutup Bulan: tutup dan buka kembali bulan yang sudah lewat.
 
-**Tahap 2 (rencana, belum dikerjakan).** Edit lintas fitur dari halaman yang sedang dibuka, dengan dokumen, stok, dan jurnal disinkronkan otomatis.
+**Tahap 2 (branch `claude/edit-lintas-fitur`).** Edit dari halaman yang sedang dibuka; dokumen, stok, dan jurnal disinkronkan dalam satu transaksi database. Helper bersama: `src/koreksi.js` (`balikSumber`, `tautkanPengganti`, `riwayat`).
 
-1. Keuangan: edit transaksi `kas_manual` (nominal, akun, tanggal) langsung dari Buku Kas atau dari Jurnal #id.
-2. Pembelian: edit faktur (jumlah, harga, batch/ED, cara bayar) selama stok batch belum terjual. Bila sudah terjual, edit harga tetap dibolehkan dan HPP penjualan terkait ikut dikoreksi lewat jurnal penyesuaian.
-3. Kasir: edit penjualan (cara bayar, diskon, tambah/kurang barang) di luar hari yang sama, dengan stok dikembalikan atau dikurangi mengikuti FEFO.
-4. Konsinyasi: edit penerimaan titipan dan setoran.
-5. Satu pola tombol Edit di setiap daftar dan halaman rincian. Edit selalu membuka formulir asal yang terisi, lalu sistem membalik dan mencatat ulang semua efeknya dalam satu transaksi database.
-6. Penyederhanaan alur: urutan isian disamakan di semua formulir (tanggal, lawan transaksi, barang, pembayaran) dan isian opsional disembunyikan di bagian Rincian Lain.
+| Transaksi | Tempat edit | Yang ikut berubah | Batasan |
+|---|---|---|---|
+| Keuangan (biaya, modal, prive, mutasi) | Bukti KM-id > Edit Transaksi, Batalkan Transaksi | jurnal kas/bank dan beban | jenis transaksi tetap |
+| Pembelian | Rincian faktur > Edit Pembelian | barang, stok batch, harga pokok, harga jual otomatis, utang/kas, jurnal | hanya bila stok faktur belum terpakai dan belum ada retur; bila sudah ada pembayaran utang, cara bayar tetap utang dan total tidak boleh di bawah yang sudah dibayar |
+| Penjualan Kasir | Rincian penjualan > Edit Penjualan | barang (stok dikembalikan lalu FEFO ulang), diskon, cara bayar, Customer, HPP, jurnal | nomor dan tanggal tetap; harga barang lama tetap; bukan penjualan Pesanan Customer; obat keras baru hanya bila nota sudah punya resep |
+| Setoran Agent | Riwayat Agent > Edit | jumlah, tanggal, cara bayar, jurnal; bisa dibatalkan | tidak boleh melebihi kewajiban |
+| Penerimaan titipan | Riwayat Agent > Edit | jumlah, harga Agent, batch, ED, stok titipan (tanpa jurnal) | hanya bila titipan belum terjual atau diretur |
+| Koreksi harga pembelian (stok sudah terpakai) | Rincian faktur > Koreksi Harga | nilai stok sisa (1-104), HPP terjual (5-101, termasuk `penjualan_baris.hpp_satuan`), pemakaian lain (5-206), utang/kas/bank; jurnal `koreksi_harga_beli` | jumlah barang tetap; diskon, ongkir, dan PPN faktur dibagi ulang sesuai harga baru; selisih pembulatan beberapa rupiah masuk HPP; tidak untuk faktur yang punya retur |
+| Invoice Manual | Rincian invoice > Edit Invoice; Batalkan Pembayaran | rincian, tanggal, jatuh tempo, alamat, piutang, jurnal; pembayaran batal mengembalikan sisa tagihan | nama lawan transaksi terkunci; total tidak boleh di bawah yang sudah dibayar |
+| Tutup Kasir | Riwayat Tutup Kasir > Koreksi | modal awal, uang fisik, catatan, jurnal selisih (penjualan tunai dihitung ulang) | |
+| Stok Opname dan Pemusnahan | Daftar Stok Opname > Batalkan | dokumen SO pembatalan baru yang membalik selisih tiap batch, jurnal dibalik | ditolak bila stok sudah terpakai sehingga hasilnya minus; koreksi hitungan = batalkan lalu opname ulang |
+| Jurnal otomatis | Akuntansi > Jurnal #id > Edit Transaksi | membuka formulir asal di atas | |
+
+Semua edit wajib alasan, tercatat di `log_aktivitas` dan tampil sebagai Riwayat Perubahan. Bulan yang ditutup menolak edit.
+
+**Berikutnya (belum dikerjakan).**
+
+1. Kasir memakai tata letak khusus layar kasir dan belum diubah urutannya.
+
+**Pola formulir (20 Nov 2026).** Pembelian, Terima Titipan, dan Invoice Manual memakai urutan yang sama: 1. Tanggal dan lawan transaksi, 2. Barang atau rincian, 3. Pembayaran (bila ada), lalu bagian Rincian Lain yang bisa dibuka untuk isian opsional (No. Faktur, PPN, diskon, ongkir, telepon, alamat, jatuh tempo, catatan). Bagian ini terbuka otomatis bila sudah berisi. Formulir baru sebaiknya mengikuti pola yang sama.

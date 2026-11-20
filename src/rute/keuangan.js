@@ -5,6 +5,7 @@ const { halaman } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { hariIni } = require('./produk');
 const laporan = require('./laporan-keuangan');
+const koreksi = require('../koreksi');
 
 const DASAR = '/admin/keuangan';
 const DANA = { '1-101': 'Kas', '1-102': 'Bank' };
@@ -41,6 +42,7 @@ function daftar(req, res, sesi, ekspor = false) {
     FROM jurnal j JOIN jurnal_baris b ON b.jurnal_id = j.id
     LEFT JOIN kas_manual m ON j.sumber = 'kas_manual' AND m.id = j.sumber_id
     WHERE substr(j.tanggal, 1, 10) BETWEEN ? AND ? AND b.akun_kode IN ('1-101', '1-102')
+      AND j.sumber <> 'pembalik' AND NOT EXISTS (SELECT 1 FROM jurnal_revisi r WHERE r.jurnal_lama = j.id)
     GROUP BY j.id ORDER BY j.tanggal DESC, j.id DESC`).iterate(p.awal, p.akhir)) {
     const label = JENIS[j.jenis] || SUMBER.get(j.sumber) || 'Lain-lain';
     if (kategori && label !== kategori) continue;
@@ -92,17 +94,18 @@ function opsi(data, nilai) {
     `<option value="${esc(k)}"${nilai === k ? ' selected' : ''}>${esc(label)}</option>`).join('');
 }
 
-function formulir(req, res, sesi, k = {}, galat) {
+function formulir(req, res, sesi, k = {}, galat, editId = null) {
   const jenis = Object.hasOwn(JENIS, k.jenis) ? k.jenis : 'biaya';
+  const aksi = editId ? `${DASAR}/${editId}/edit` : `${DASAR}/baru`;
   const judul = JENIS[jenis];
   const akun = (nama, label, data, nilai) =>
     `<label class="medan"><span>${label}</span><select name="${nama}" required>${opsi(data, k[nama] ?? nilai)}</select></label>`;
   const isi = `
-    <div class="adm-judul"><h1>Catat Transaksi</h1><a class="tombol tombol--sekunder tombol--kembali" href="${DASAR}">Kembali</a></div>
-    <nav class="tab" aria-label="Jenis transaksi">${Object.entries(JENIS).map(([key, label]) =>
-      `<a href="${DASAR}/baru?jenis=${key}"${key === jenis ? ' aria-current="page"' : ''}>${judulTab(label)}</a>`).join('')}</nav>
+    <div class="adm-judul"><h1>${editId ? `Edit Transaksi KM-${editId}` : 'Catat Transaksi'}</h1><a class="tombol tombol--sekunder tombol--kembali" href="${editId ? `${DASAR}/bukti/${editId}` : DASAR}">Kembali</a></div>
+    ${editId ? '' : `<nav class="tab" aria-label="Jenis transaksi">${Object.entries(JENIS).map(([key, label]) =>
+      `<a href="${DASAR}/baru?jenis=${key}"${key === jenis ? ' aria-current="page"' : ''}>${judulTab(label)}</a>`).join('')}</nav>`}
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
-    <form class="adm-panel formulir" method="post" action="${DASAR}/baru" data-konfirmasi="Simpan transaksi dan catat jurnal otomatis?">
+    <form class="adm-panel formulir" method="post" action="${aksi}" data-konfirmasi="${editId ? 'Simpan perubahan? Jurnal lama dibalik otomatis dan jurnal baru dicatat.' : 'Simpan transaksi dan catat jurnal otomatis?'}">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       <input type="hidden" name="kunci" value="${esc(k.kunci || randomUUID())}">
       <input type="hidden" name="jenis" value="${jenis}">
@@ -114,10 +117,85 @@ function formulir(req, res, sesi, k = {}, galat) {
         ${jenis === 'mutasi' ? akun('tujuan', 'Tujuan dana', DANA, '1-102') : ''}
         <label class="medan"><span>Jumlah (Rp)</span><input name="jumlah" inputmode="numeric" pattern="[0-9]+" maxlength="16" required value="${esc(k.jumlah)}"></label>
         <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(k.catatan)}"></label>
+        ${editId ? `<label class="medan medan--lebar"><span>Alasan Perubahan</span><input name="alasan" required maxlength="200" value="${esc(k.alasan)}"></label>` : ''}
       </div>
-      <div class="formulir__aksi"><button class="tombol tombol--primer">Simpan Transaksi</button></div>
+      <div class="formulir__aksi"><button class="tombol tombol--primer">${editId ? 'Simpan Perubahan' : 'Simpan Transaksi'}</button></div>
     </form>`;
-  res.html(halaman({ judul: 'Catat Transaksi', kini: DASAR, sesi, isi, kepala: laporan.GERAK }), galat ? 400 : 200);
+  res.html(halaman({ judul: editId ? `Edit Transaksi KM-${editId}` : 'Catat Transaksi', kini: DASAR, sesi, isi, kepala: laporan.GERAK }), galat ? 400 : 200);
+}
+
+// Validasi isian dan pemetaan akun, dipakai Catat Transaksi dan Edit Transaksi.
+function urai(k) {
+  const jumlah = Number(k.jumlah);
+  const salah = (pesan) => ({ galat: pesan });
+  if (!Object.hasOwn(JENIS, k.jenis) || !Object.hasOwn(DANA, k.dana)) return salah('Jenis transaksi atau sumber dana tidak valid.');
+  if (!laporan.tanggalSah(k.tanggal) || k.tanggal > hariIni()) return salah('Tanggal transaksi harus valid dan tidak boleh melewati hari ini.');
+  if (!/^\d+$/.test(k.jumlah || '') || !Number.isSafeInteger(jumlah) || jumlah <= 0) return salah('Jumlah harus berupa bilangan bulat rupiah lebih dari nol.');
+  if (k.jenis === 'biaya' && !Object.hasOwn(BEBAN, k.beban)) return salah('Pilih kategori biaya yang tersedia.');
+  if (k.jenis === 'mutasi' && (!Object.hasOwn(DANA, k.tujuan) || k.dana === k.tujuan)) return salah('Sumber dan tujuan dana harus berbeda.');
+  const catatan = String(k.catatan ?? '').trim();
+  if (catatan.length > 200) return salah('Catatan maksimal 200 karakter.');
+  const [debit, kredit] = {
+    biaya: [k.beban, k.dana], modal: [k.dana, '3-101'], prive: ['3-102', k.dana], mutasi: [k.tujuan, k.dana],
+  }[k.jenis];
+  const label = k.jenis === 'biaya' ? `Biaya operasional – ${BEBAN[k.beban]}`
+    : k.jenis === 'mutasi' ? `Mutasi ${DANA[k.dana]} ke ${DANA[k.tujuan]}` : JENIS[k.jenis];
+  return { jumlah, catatan, debit, kredit, keterangan: catatan ? `${label} · ${catatan}` : label };
+}
+
+// Isian formulir dari data tersimpan.
+function isianDari(m) {
+  const k = { jenis: m.jenis, tanggal: m.tanggal, jumlah: String(m.jumlah), catatan: m.catatan };
+  if (m.jenis === 'biaya') Object.assign(k, { beban: m.akun_debit, dana: m.akun_kredit });
+  if (m.jenis === 'modal') k.dana = m.akun_debit;
+  if (m.jenis === 'prive') k.dana = m.akun_kredit;
+  if (m.jenis === 'mutasi') Object.assign(k, { tujuan: m.akun_debit, dana: m.akun_kredit });
+  return k;
+}
+
+function formulirEdit(req, res, sesi, id) {
+  const m = db.prepare('SELECT * FROM kas_manual WHERE id = ?').get(id);
+  if (!m) return res.alih(DASAR);
+  if (m.batal) return res.alih(`${DASAR}/bukti/${id}`);
+  formulir(req, res, sesi, isianDari(m), null, id);
+}
+
+function simpanEdit(req, res, sesi, id) {
+  const m = db.prepare('SELECT * FROM kas_manual WHERE id = ?').get(id);
+  if (!m) return res.alih(DASAR);
+  const k = { ...req.form.kolom, jenis: m.jenis };
+  const u = urai(k);
+  if (u.galat) return formulir(req, res, sesi, k, u.galat, id);
+  try {
+    const alasan = koreksi.bacaAlasan(k);
+    transaksi(() => {
+      const kini = db.prepare('SELECT * FROM kas_manual WHERE id = ?').get(id);
+      if (kini.batal) throw new Error('Transaksi ini sudah dibatalkan.');
+      const lama = koreksi.balikSumber({ sumber: 'kas_manual', sumberId: id, oleh: sesi.pengguna.id, alasan });
+      db.prepare('UPDATE kas_manual SET tanggal = ?, akun_debit = ?, akun_kredit = ?, jumlah = ?, catatan = ? WHERE id = ?')
+        .run(k.tanggal, u.debit, u.kredit, u.jumlah, u.catatan, id);
+      const baru = catatJurnal({ tanggal: k.tanggal, keterangan: u.keterangan, sumber: 'kas_manual', sumberId: id, oleh: sesi.pengguna.id,
+        baris: [{ akun: u.debit, debit: u.jumlah }, { akun: u.kredit, kredit: u.jumlah }] });
+      koreksi.tautkanPengganti(lama, baru);
+      log(sesi.pengguna.id, 'keuangan.edit', { id, alasan, sebelum: { tanggal: kini.tanggal, jumlah: kini.jumlah, debit: kini.akun_debit, kredit: kini.akun_kredit },
+        sesudah: { tanggal: k.tanggal, jumlah: u.jumlah, debit: u.debit, kredit: u.kredit } });
+    });
+    res.alih(`${DASAR}/bukti/${id}?pesan=diubah`);
+  } catch (e) { formulir(req, res, sesi, k, e.message, id); }
+}
+
+function batal(req, res, sesi, id) {
+  try {
+    const alasan = koreksi.bacaAlasan(req.form.kolom);
+    transaksi(() => {
+      const m = db.prepare('SELECT * FROM kas_manual WHERE id = ?').get(id);
+      if (!m || m.batal) throw new Error('Transaksi tidak ditemukan atau sudah dibatalkan.');
+      koreksi.balikSumber({ sumber: 'kas_manual', sumberId: id, oleh: sesi.pengguna.id, alasan });
+      db.prepare('UPDATE kas_manual SET batal = 1 WHERE id = ?').run(id);
+      log(sesi.pengguna.id, 'keuangan.batal', { id, alasan, jumlah: m.jumlah });
+    });
+    res.alih(`${DASAR}/bukti/${id}?pesan=batal`);
+  } catch (e) { res.alih(`${DASAR}/bukti/${id}?galat=${encodeURIComponent(e.message)}`); }
 }
 
 function simpan(req, res, sesi) {
@@ -169,11 +247,28 @@ function bukti(req, res, sesi, id) {
     ${laporan.judulLaporan(judul, `Nomor KM-${m.id} · ${tgl(m.tanggal)}`, null,
       `<a class="tombol tombol--sekunder tombol--kembali" href="${DASAR}">Kembali</a>`)}
     ${req.query.get('pesan') === 'tersimpan' ? '<p class="pemberitahuan tanpa-cetak" role="status">Transaksi tersimpan dan jurnal telah dicatat.</p>' : ''}
+    ${req.query.get('pesan') === 'diubah' ? '<p class="pemberitahuan tanpa-cetak" role="status">Perubahan tersimpan. Jurnal lama dibalik dan jurnal baru dicatat.</p>' : ''}
+    ${req.query.get('pesan') === 'batal' ? '<p class="pemberitahuan tanpa-cetak" role="status">Transaksi dibatalkan. Jurnalnya sudah dibalik.</p>' : ''}
+    ${req.query.get('galat') ? `<p class="pemberitahuan pemberitahuan--galat tanpa-cetak" role="alert">${esc(req.query.get('galat'))}</p>` : ''}
+    ${m.batal ? '<p class="pemberitahuan" role="status">Transaksi ini sudah dibatalkan dan tidak dihitung di laporan.</p>' : `<div class="baris-aksi tanpa-cetak">
+      <a class="tombol tombol--primer" href="${DASAR}/${m.id}/edit">Edit Transaksi</a></div>`}
     <section class="adm-panel laporan-panel"><h2 class="sub-judul">${JENIS[m.jenis]}</h2>
       <dl><dt>Jumlah</dt><dd>${rupiah(m.jumlah)}</dd><dt>Akun debit</dt><dd>${esc(m.debit)}</dd>
-        <dt>Akun kredit</dt><dd>${esc(m.kredit)}</dd><dt>Catatan</dt><dd>${esc(m.catatan || '-')}</dd></dl></section>`;
+        <dt>Akun kredit</dt><dd>${esc(m.kredit)}</dd><dt>Catatan</dt><dd>${esc(m.catatan || '-')}</dd></dl></section>
+    ${riwayatHtml(koreksi.riwayat(['keuangan.edit', 'keuangan.batal'], m.id))}
+    ${m.batal ? '' : `<form class="adm-panel formulir tanpa-cetak" method="post" action="${DASAR}/${m.id}/batal" data-konfirmasi="Batalkan transaksi KM-${m.id} sebesar ${rupiah(m.jumlah)}? Jurnalnya akan dibalik.">
+      <h2 class="sub-judul">Batalkan Transaksi</h2>
+      <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
+      <label class="medan"><span>Alasan Pembatalan</span><input name="alasan" required maxlength="200"></label>
+      <div class="formulir__aksi"><button class="tombol tombol--sekunder">Batalkan Transaksi</button></div></form>`}`;
   res.html(halaman({ judul, kini: DASAR, sesi, isi, kepala: laporan.KEPALA }));
 }
 
-module.exports = { daftar, formulir, simpan, bukti };
+function riwayatHtml(data) {
+  if (!data.length) return '';
+  return `<section class="adm-panel laporan-panel"><h2 class="sub-judul">Riwayat Perubahan</h2><ul class="daftar-batch">${data.map(r =>
+    `<li><span>${esc(tgl(r.waktu))} · ${esc(r.nama || 'Admin')}</span><strong>${r.rincian.sesudah ? 'Diubah' : 'Dibatalkan'}</strong><span>${esc(r.rincian.alasan || '')}</span></li>`).join('')}</ul></section>`;
+}
+
+module.exports = { daftar, formulir, simpan, bukti, formulirEdit, simpanEdit, batal, riwayatHtml };
 

@@ -30,3 +30,7 @@
 .daftar-bulan li>form,.daftar-bulan li>span.petunjuk{grid-column:1/-1}
 @media (min-width:640px){.daftar-bulan li{grid-template-columns:1fr auto auto}.daftar-bulan li>form,.daftar-bulan li>span.petunjuk{grid-column:auto}}
 .pintasan-akuntansi{display:flex;flex-wrap:wrap;gap:10px}
+/* Tabel rincian jurnal di halaman yang tidak memuat cetak.css. */
+.adm-panel .laporan-tabel{width:100%;border-collapse:collapse}
+.adm-panel .laporan-tabel :is(th,td){padding:10px 8px;border-bottom:1px solid var(--warna-garis);text-align:start;vertical-align:top}
+.adm-panel .laporan-tabel .laporan-angka{text-align:end;white-space:nowrap}

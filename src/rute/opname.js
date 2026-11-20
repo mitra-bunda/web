@@ -8,6 +8,7 @@ const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
 const { hariIni } = require('./produk');
 const { profil } = require('./pengaturan');
+const koreksi = require('../koreksi');
 
 const arr = (v) => (Array.isArray(v) ? v : v === undefined ? [] : [v]);
 const CARA = { dibakar: 'Dibakar', ditimbun: 'Ditimbun', dihancurkan: 'Dihancurkan dan dilarutkan', pihak_ketiga: 'Diserahkan ke pihak ketiga berizin' };
@@ -34,7 +35,8 @@ function daftar(req, res, sesi) {
     <section class="adm-panel">
       ${baris.length ? `<ul class="daftar-produk">${baris.map(o => `
         <li class="produk produk--tanpa-foto"><span class="produk__teks"><a class="tautan-judul" href="/admin/opname/${o.id}/cetak"><b>${LABEL[o.jenis]} ${esc(o.nomor)}</b></a>
-          <small>${tgl(o.tanggal)}${o.lokasi ? ' · ' + esc(o.lokasi) : ''} · ${o.item} batch${o.jenis === 'opname' ? `, ${o.beda} berselisih` : ''}</small></span>
+          <small>${tgl(o.tanggal)}${o.lokasi ? ' · ' + esc(o.lokasi) : ''} · ${o.item} batch${o.jenis === 'opname' ? `, ${o.beda} berselisih` : ''}</small>
+          ${o.batal_oleh ? '<span class="produk__tanda"><span class="tanda tanda--habis">Dibatalkan</span></span>' : o.membatalkan ? '<span class="produk__tanda"><span class="tanda tanda--titip">Dokumen Pembatalan</span></span>' : `<a class="tautan-kecil" href="/admin/opname/${o.id}/batal">Batalkan</a>`}</span>
           <span class="produk__angka"><strong>${rupiah(o.nilai)}</strong><small>${o.jenis === 'musnah' ? 'Beban kedaluwarsa' : 'Selisih bersih'}</small></span></li>`).join('')}</ul>`
         : `<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>Belum Ada Stok Opname</h3><p>Hitung stok fisik per rak atau kategori, lalu sistem menyesuaikan stok dan mencatat jurnalnya.</p><a class="tombol tombol--primer" href="/admin/opname/baru">Mulai Stok Opname</a></div>`}
     </section>`;
@@ -156,6 +158,53 @@ function simpan(jenis) {
   };
 }
 
+// Pembatalan: dokumen SO baru yang membalik selisih tiap batch, dan jurnal dokumen asal dibalik.
+function formBatal(req, res, sesi, id, galat = '') {
+  const o = db.prepare('SELECT * FROM opname WHERE id = ?').get(id);
+  if (!o) return res.alih('/admin/opname');
+  const baris = db.prepare(`SELECT x.*, p.nama, p.satuan, b.jumlah kini FROM opname_baris x JOIN produk p ON p.id = x.produk_id JOIN batch b ON b.id = x.batch_id
+    WHERE x.opname_id = ? AND x.selisih <> 0 ORDER BY p.nama`).all(id);
+  const bisa = !o.batal_oleh && !o.membatalkan;
+  const isi = `
+    <div class="adm-judul"><h1>Batalkan ${LABEL[o.jenis]} <span>${esc(o.nomor)}</span></h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/opname">Kembali</a></div>
+    ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
+    ${bisa ? '' : '<p class="pemberitahuan">Dokumen ini sudah dibatalkan atau merupakan dokumen pembatalan.</p>'}
+    <section class="adm-panel"><p class="petunjuk">Stok tiap batch dikembalikan ke jumlah sebelum ${esc(o.nomor)} (${esc(tgl(o.tanggal))}) dengan dokumen pembatalan baru, dan jurnalnya dibalik. Untuk mengoreksi hasil hitung, batalkan lalu lakukan stok opname ulang.</p>
+      <ul class="daftar-batch">${baris.map(x => `<li><b>${esc(x.nama)}</b><span>Selisih ${x.selisih > 0 ? '+' : ''}${x.selisih} ${esc(x.satuan)}</span><span>Stok kini ${x.kini} menjadi ${x.kini - x.selisih}</span></li>`).join('') || '<li>Tidak ada selisih yang perlu dibalik.</li>'}</ul></section>
+    ${bisa ? `<form class="adm-panel formulir" method="post" action="/admin/opname/${id}/batal" data-konfirmasi="Batalkan ${esc(o.nomor)}? Stok dan jurnal dikembalikan.">
+      <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
+      <label class="medan"><span>Alasan Pembatalan</span><input name="alasan" required maxlength="200"></label>
+      <div class="formulir__aksi"><button class="tombol tombol--primer">Batalkan ${LABEL[o.jenis]}</button></div></form>` : ''}`;
+  res.html(halaman({ judul: `Batalkan ${o.nomor}`, kini: '/admin/opname', sesi, isi }), galat ? 422 : 200);
+}
+
+function simpanBatal(req, res, sesi, id) {
+  try {
+    const alasan = koreksi.bacaAlasan(req.form.kolom);
+    let baru;
+    transaksi(() => {
+      const o = db.prepare('SELECT * FROM opname WHERE id = ?').get(id);
+      if (!o || o.batal_oleh || o.membatalkan) throw new Error('Dokumen ini tidak bisa dibatalkan.');
+      const baris = db.prepare('SELECT x.*, b.jumlah kini, p.nama FROM opname_baris x JOIN batch b ON b.id = x.batch_id JOIN produk p ON p.id = x.produk_id WHERE x.opname_id = ? AND x.selisih <> 0').all(id);
+      const t = hariIni();
+      const nomor = nomorBaru('opname', t);
+      baru = Number(db.prepare('INSERT INTO opname (nomor, jenis, tanggal, lokasi, saksi, catatan, membatalkan, dibuat_oleh) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(nomor, 'opname', t, o.lokasi, sesi.pengguna.nama || 'Admin', `Pembatalan ${o.nomor}: ${alasan}`, id, sesi.pengguna.id).lastInsertRowid);
+      const ins = db.prepare('INSERT INTO opname_baris (opname_id, produk_id, batch_id, sistem, fisik, selisih, harga_beli) VALUES (?, ?, ?, ?, ?, ?, ?)');
+      for (const x of baris) {
+        const jadi = x.kini - x.selisih;
+        if (jadi < 0) throw new Error(`Stok ${x.nama} sudah terpakai sehingga pembatalan akan membuat stok minus. Lakukan stok opname ulang.`);
+        ins.run(baru, x.produk_id, x.batch_id, x.kini, jadi, -x.selisih, x.harga_beli);
+        db.prepare('UPDATE batch SET jumlah = ? WHERE id = ?').run(jadi, x.batch_id);
+      }
+      koreksi.balikSumber({ sumber: o.jenis === 'musnah' ? 'pemusnahan' : 'stok_opname', sumberId: id, oleh: sesi.pengguna.id, alasan });
+      db.prepare('UPDATE opname SET batal_oleh = ? WHERE id = ?').run(baru, id);
+      log(sesi.pengguna.id, o.jenis === 'musnah' ? 'pemusnahan.batal' : 'opname.batal', { id, dokumen: baru, alasan });
+    });
+    res.alih(`/admin/opname?pesan=${encodeURIComponent('Dokumen dibatalkan. Stok dan jurnal sudah dikembalikan.')}`);
+  } catch (e) { formBatal(req, res, sesi, id, e.message); }
+}
+
 function cetak(req, res, sesi, id) {
   const o = db.prepare('SELECT * FROM opname WHERE id = ?').get(id);
   if (!o) return res.alih('/admin/opname');
@@ -186,4 +235,4 @@ function cetak(req, res, sesi, id) {
     </article><script src="/aset/js/cetak.js"></script>` }));
 }
 
-module.exports = { daftar, formOpname, formMusnah, simpanOpname: simpan('opname'), simpanMusnah: simpan('musnah'), cetak };
+module.exports = { formBatal, simpanBatal, daftar, formOpname, formMusnah, simpanOpname: simpan('opname'), simpanMusnah: simpan('musnah'), cetak };
