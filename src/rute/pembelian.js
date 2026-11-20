@@ -90,22 +90,29 @@ function formulir(res, sesi, d = {}, galat = '', editId = null) {
     ${produk.length ? '' : '<p class="pemberitahuan">Belum ada produk milik apotek. <a href="/admin/produk/baru">Tambah Produk</a> terlebih dahulu.</p>'}
     <form class="adm-panel formulir" method="post" action="/admin/pembelian/${editId ? editId + '/edit' : 'baru'}" data-konfirmasi="${editId ? 'Simpan perubahan pembelian? Stok, harga pokok, dan jurnal akan disesuaikan.' : 'Simpan pembelian ini? Stok dan jurnal akan diperbarui.'}" id="form-beli">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
+      <h2 class="sub-judul">1. Tanggal dan Supplier</h2>
       <div class="formulir__grid">
+        <label class="medan"><span>Tanggal Faktur</span><input type="date" name="tanggal" required value="${esc(d.tanggal || hariIni())}"></label>
         <label class="medan"><span>Supplier</span><select name="pemasok_id"><option value="">Supplier Baru…</option>${pemasok.map(s => `<option value="${s.id}" data-tempo="${s.tempo_hari}"${Number(d.pemasok_id) === s.id ? ' selected' : ''}>${esc(s.nama)}</option>`).join('')}</select></label>
         <label class="medan" id="medan-pemasok-baru"><span>Nama Supplier Baru</span><input name="pemasok_baru" maxlength="80" value="${esc(d.pemasok_baru || '')}" placeholder="Contoh: PT Sehat Farma"></label>
-        <label class="medan"><span>No. Faktur Supplier (Opsional)</span><input name="no_faktur" maxlength="40" value="${esc(d.no_faktur || '')}"></label>
-        <label class="medan"><span>Tanggal Faktur</span><input type="date" name="tanggal" required value="${esc(d.tanggal || hariIni())}"></label>
-        <label class="medan"><span>Cara Bayar</span><select name="cara_bayar" id="cara-bayar">${Object.entries(LABEL_BAYAR).map(([k, t]) => `<option value="${k}"${(d.cara_bayar || 'utang') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label class="medan" id="medan-tempo"><span>Jatuh Tempo</span><input type="date" name="jatuh_tempo" value="${esc(d.jatuh_tempo || tambahHari(hariIni(), 30))}"></label>
       </div>
       <div class="medan--lebar">
-        <div class="kartu__kepala"><h2 class="sub-judul">Barang</h2>
+        <div class="kartu__kepala"><h2 class="sub-judul">2. Barang</h2>
           <div class="baris-aksi"><button class="tombol tombol--sekunder" type="button" id="pindai-barcode" hidden>${ikon('scan')}Pindai Barcode</button><button class="tombol tombol--sekunder" type="button" id="tambah-baris">${ikon('plus')}Tambah Barang</button></div></div>
         <div id="daftar-baris">${(lama.length ? lama : [{}]).map((v, i) => baris(i, v)).join('')}</div>
         <template id="templat-baris">${baris(0)}</template>
       </div>
-      <details class="medan--lebar" ${d.ppn || d.diskon_faktur || d.ongkir || galat ? 'open' : ''}>
-        <summary>Rincian Tagihan dan Target Margin</summary>
+      <h2 class="sub-judul">3. Pembayaran</h2>
+      <div class="formulir__grid">
+        <label class="medan"><span>Cara Bayar</span><select name="cara_bayar" id="cara-bayar">${Object.entries(LABEL_BAYAR).map(([k, t]) => `<option value="${k}"${(d.cara_bayar || 'utang') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="medan" id="medan-tempo"><span>Jatuh Tempo</span><input type="date" name="jatuh_tempo" value="${esc(d.jatuh_tempo || tambahHari(hariIni(), 30))}"></label>
+      </div>
+      <div class="ringkas-total"><span>Perkiraan Total</span><strong id="perkiraan-total">Rp0</strong><small>Total final dihitung ulang oleh sistem saat disimpan.</small></div>
+      <details class="medan--lebar rincian-lain" ${d.no_faktur || d.ppn || d.diskon_faktur || d.ongkir || d.catatan || d.margin ? 'open' : ''}>
+        <summary>Rincian Lain (Opsional): No. Faktur, PPN, Diskon, Ongkir, Catatan</summary>
+        <div class="formulir__grid">
+          <label class="medan"><span>No. Faktur Supplier (Opsional)</span><input name="no_faktur" maxlength="40" value="${esc(d.no_faktur || '')}"></label>
+        </div>
         <div class="formulir__grid">
           <label class="medan"><span>Harga Barang pada Faktur</span><select name="mode_ppn">
             <option value="termasuk"${d.mode_ppn === 'terpisah' ? '' : ' selected'}>Harga Final atau Sudah Termasuk PPN</option>
@@ -115,10 +122,9 @@ function formulir(res, sesi, d = {}, galat = '', editId = null) {
             `<label class="medan"><span>${label}</span><input name="${nama}" inputmode="${nama === 'margin' ? 'decimal' : 'numeric'}" value="${esc(d[nama] || '')}"></label>`).join('')}
         </div>
         <p class="petunjuk">Isi PPN sesuai faktur. PPN yang sudah termasuk harga hanya dicatat sebagai rincian. Untuk faktur campuran, isi PPN per barang agar hanya dialokasikan ke barang yang dikenai.</p>
+        <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
       </details>
-      <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
       ${editId ? `<label class="medan medan--lebar"><span>Alasan Perubahan</span><input name="alasan" required maxlength="200" value="${esc(d.alasan || '')}"></label>` : ''}
-      <div class="ringkas-total"><span>Perkiraan Total</span><strong id="perkiraan-total">Rp0</strong><small>Total final dihitung ulang oleh sistem saat disimpan.</small></div>
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/pembelian${editId ? '/' + editId : ''}">Batal</a><button class="tombol tombol--primer" type="submit">${editId ? 'Simpan Perubahan' : 'Simpan Pembelian'}</button></div>
     </form>`;
   res.html(halaman({ judul: editId ? 'Edit Pembelian' : 'Catat Pembelian', kini: '/admin/pembelian', sesi, isi, kepala: '<script src="/aset/js/barcode.js" defer></script><script src="/aset/js/pembelian.js" defer></script>' }), galat ? 422 : 200);
@@ -425,14 +431,16 @@ function saran(req, res, sesi) {
 // ---------- Koreksi harga faktur yang stoknya sudah terpakai ----------
 function hambatanHarga(id) {
   if (db.prepare('SELECT 1 FROM retur_pemasok WHERE pembelian_id = ?').get(id)) return 'Faktur ini sudah punya retur ke Supplier.';
-  const b = db.prepare('SELECT * FROM pembelian_biaya WHERE pembelian_id = ?').get(id);
-  if (b && (b.diskon || b.ongkir || (b.mode_ppn === 'terpisah' && b.ppn))) return 'Koreksi harga hanya untuk faktur tanpa diskon, ongkir, atau PPN terpisah.';
   return null;
 }
 
+// Barang faktur per produk dengan harga satuan faktur (sebelum alokasi diskon, ongkir, dan PPN).
 function itemHarga(id) {
-  return db.prepare(`SELECT pb.produk_id, p.nama, p.satuan, SUM(pb.jumlah) jumlah, MAX(pb.harga) harga FROM pembelian_baris pb JOIN produk p ON p.id = pb.produk_id
-    WHERE pb.pembelian_id = ? GROUP BY pb.produk_id ORDER BY MIN(pb.id)`).all(id);
+  const isian = isianPembelian(id);
+  const hargaFaktur = new Map(isian.produk_id.map((pid, i) => [Number(pid), Number(isian.harga[i])]));
+  return db.prepare(`SELECT pb.produk_id, p.nama, p.satuan, SUM(pb.jumlah) jumlah, COALESCE(SUM(bb.ppn), 0) ppn FROM pembelian_baris pb
+    JOIN produk p ON p.id = pb.produk_id LEFT JOIN pembelian_baris_biaya bb ON bb.baris_id = pb.id
+    WHERE pb.pembelian_id = ? GROUP BY pb.produk_id ORDER BY MIN(pb.id)`).all(id).map(x => ({ ...x, harga: hargaFaktur.get(x.produk_id) ?? 0 }));
 }
 
 function formHarga(req, res, sesi, id, k = null, galat = '') {
@@ -441,14 +449,16 @@ function formHarga(req, res, sesi, id, k = null, galat = '') {
   const h = hambatanHarga(id);
   if (h) return res.alih(`/admin/pembelian/${id}?galat=${encodeURIComponent(h)}`);
   const item = itemHarga(id);
+  const biaya = db.prepare('SELECT * FROM pembelian_biaya WHERE pembelian_id = ?').get(id);
   const isi = `
     <div class="adm-judul"><h1>Koreksi Harga <span>${esc(b.no_faktur)}</span></h1><a class="tombol tombol--sekunder tombol--kembali" href="/admin/pembelian/${id}">Kembali</a></div>
     ${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     <p class="pemberitahuan">Sebagian stok faktur ini sudah terpakai, jadi jumlah barang tidak bisa diubah. Harga satuan bisa dikoreksi: stok yang masih ada dinilai ulang, HPP barang yang sudah terjual disesuaikan lewat jurnal, dan ${b.cara_bayar === 'utang' ? 'utang Supplier' : 'kas atau bank'} ikut menyesuaikan.</p>
+    ${biaya && (biaya.diskon || biaya.ongkir || biaya.ppn) ? `<p class="petunjuk">Diskon ${rupiah(biaya.diskon)}, ongkir ${rupiah(biaya.ongkir)}, dan PPN ${rupiah(biaya.ppn)} (${biaya.mode_ppn === 'terpisah' ? 'ditagih terpisah' : 'termasuk harga'}) tetap, lalu dibagi ulang ke tiap barang sesuai harga baru.</p>` : ''}
     <form class="adm-panel formulir" method="post" action="/admin/pembelian/${id}/koreksi-harga" data-konfirmasi="Simpan koreksi harga faktur ${esc(b.no_faktur)}? Nilai stok, HPP, dan jurnal disesuaikan.">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       ${item.map((x, i) => `<input type="hidden" name="produk_id[]" value="${x.produk_id}">
-        <label class="medan"><span>${esc(x.nama)} · ${x.jumlah} ${esc(x.satuan)} · Harga Satuan (Rp)</span><input name="harga[]" inputmode="numeric" required value="${esc(k ? [].concat(k.harga || [])[i] ?? '' : x.harga)}"></label>`).join('')}
+        <label class="medan"><span>${esc(x.nama)} · ${x.jumlah} ${esc(x.satuan)} · Harga Satuan di Faktur (Rp)</span><input name="harga[]" inputmode="numeric" required value="${esc(k ? [].concat(k.harga || [])[i] ?? '' : x.harga)}"></label>`).join('')}
       <label class="medan"><span>Alasan Perubahan</span><input name="alasan" required maxlength="200" value="${esc(k?.alasan || '')}"></label>
       <div class="formulir__aksi"><button class="tombol tombol--primer">Simpan Koreksi Harga</button></div>
     </form>`;
@@ -465,38 +475,56 @@ function simpanHarga(req, res, sesi, id) {
       if (!b) throw new Error('Pembelian tidak ditemukan.');
       const h = hambatanHarga(id);
       if (h) throw new Error(h);
-      const baru = new Map(ids.map((pid, i) => [pid, bilangan(hrg[i], 'Harga satuan')]));
-      let persediaan = 0, hpp = 0, lain = 0, total = 0;
-      const sebelum = [];
-      for (const row of db.prepare('SELECT pb.*, bt.jumlah sisa FROM pembelian_baris pb JOIN batch bt ON bt.id = pb.batch_id WHERE pb.pembelian_id = ?').all(id)) {
-        if (!baru.has(row.produk_id)) throw new Error('Isi harga untuk semua barang.');
-        const c = baru.get(row.produk_id), d = c - row.harga;
-        total += row.jumlah * c;
+      const hargaBaru = new Map(ids.map((pid, i) => [pid, bilangan(hrg[i], 'Harga satuan')]));
+      const item = itemHarga(id);
+      if (item.some(x => !hargaBaru.has(x.produk_id))) throw new Error('Isi harga untuk semua barang.');
+      // Biaya faktur dibagi ulang dengan aturan yang sama seperti saat Catat Pembelian.
+      const bh = db.prepare('SELECT * FROM pembelian_biaya WHERE pembelian_id = ?').get(id) || { mode_ppn: 'termasuk', diskon: 0, ongkir: 0, ppn: 0 };
+      const terpisah = bh.mode_ppn === 'terpisah';
+      const bobot = item.map(x => x.jumlah * hargaBaru.get(x.produk_id));
+      const bruto = bobot.reduce((a, n) => a + n, 0);
+      if (bh.diskon > bruto) throw new Error('Diskon faktur melebihi nilai barang setelah koreksi.');
+      const potongan = alokasi(bh.diskon, bobot);
+      const neto = bobot.map((n, i) => n - potongan[i]);
+      if (!terpisah && item.some((x, i) => x.ppn > neto[i])) throw new Error('PPN yang sudah termasuk harga melebihi nilai barang setelah koreksi.');
+      const kirim = alokasi(bh.ongkir, neto);
+      const biayaItem = new Map(item.map((x, i) => [x.produk_id, { biaya: neto[i] + kirim[i] + (terpisah ? x.ppn : 0), diskon: potongan[i], ongkir: kirim[i], ppn: x.ppn, jumlah: x.jumlah }]));
+      const total = bruto - bh.diskon + bh.ongkir + (terpisah ? bh.ppn : 0);
+      const selisih = total - b.total;
+      if (!selisih && item.every(x => x.harga === hargaBaru.get(x.produk_id))) throw new Error('Tidak ada harga yang berubah.');
+      if (b.cara_bayar === 'utang' && total < b.terbayar) throw new Error(`Total baru tidak boleh lebih kecil dari pembayaran yang sudah tercatat (${rupiah(b.terbayar)}).`);
+
+      let persediaan = 0, hpp = 0, lain = 0;
+      for (const row of db.prepare('SELECT pb.*, bt.jumlah sisa FROM pembelian_baris pb JOIN batch bt ON bt.id = pb.batch_id WHERE pb.pembelian_id = ? ORDER BY pb.id').all(id)) {
+        const bi = biayaItem.get(row.produk_id);
+        const c = Math.round(bi.biaya / bi.jumlah), d = c - row.harga;
         if (!d) continue;
-        sebelum.push([row.produk_id, row.harga]);
-        // Penjualan aktif dari batch ini; batch pembelian bisa ikut terjual lewat Kasir.
         const terjual = db.prepare(`SELECT COALESCE(SUM(x.jumlah), 0) n FROM penjualan_baris x JOIN penjualan p ON p.id = x.penjualan_id
           WHERE x.batch_id = ? AND p.batal = 0`).get(row.batch_id).n;
-        const dipakaiLain = row.jumlah - row.sisa - terjual;
         persediaan += row.sisa * d;
         hpp += terjual * d;
-        lain += dipakaiLain * d; // opname, pemusnahan, atau selisih lain; bertanda agar jurnal seimbang
+        lain += (row.jumlah - row.sisa - terjual) * d; // opname, pemusnahan, atau selisih lain; bertanda agar jurnal seimbang
         db.prepare('UPDATE batch SET harga_beli = ? WHERE id = ?').run(c, row.batch_id);
         db.prepare('UPDATE pembelian_baris SET harga = ? WHERE id = ?').run(c, row.id);
-        db.prepare(`UPDATE penjualan_baris SET hpp_satuan = ? WHERE batch_id = ? AND penjualan_id IN (SELECT id FROM penjualan WHERE batal = 0)`).run(c, row.batch_id);
+        db.prepare('UPDATE penjualan_baris SET hpp_satuan = ? WHERE batch_id = ? AND penjualan_id IN (SELECT id FROM penjualan WHERE batal = 0)').run(c, row.batch_id);
+        db.prepare('UPDATE produk SET harga_beli = ? WHERE id = ?').run(c, row.produk_id);
       }
-      const selisih = total - b.total;
-      if (!selisih) throw new Error('Tidak ada harga yang berubah.');
-      if (b.cara_bayar === 'utang' && total < b.terbayar) throw new Error(`Total baru tidak boleh lebih kecil dari pembayaran yang sudah tercatat (${rupiah(b.terbayar)}).`);
-      // HPP penjualan diringkas ulang dari baris terbaru.
+      // Rincian alokasi pada baris utama tiap barang.
+      for (const [pid, bi] of biayaItem) {
+        const utama = db.prepare(`SELECT pb.id FROM pembelian_baris pb JOIN pembelian_baris_biaya bb ON bb.baris_id = pb.id
+          WHERE pb.pembelian_id = ? AND pb.produk_id = ? ORDER BY pb.id LIMIT 1`).get(id, pid);
+        if (utama) db.prepare('UPDATE pembelian_baris_biaya SET diskon = ?, ppn = ?, ongkir = ?, biaya = ? WHERE baris_id = ?').run(bi.diskon, bi.ppn, bi.ongkir, bi.biaya, utama.id);
+      }
       db.prepare(`UPDATE penjualan SET hpp = (SELECT COALESCE(SUM(jumlah * hpp_satuan), 0) FROM penjualan_baris WHERE penjualan_id = penjualan.id)
         WHERE batal = 0 AND id IN (SELECT penjualan_id FROM penjualan_baris WHERE batch_id IN (SELECT batch_id FROM pembelian_baris WHERE pembelian_id = ?))`).run(id);
       db.prepare('UPDATE pembelian SET total = ?, terbayar = ? WHERE id = ?').run(total, b.cara_bayar === 'utang' ? b.terbayar : total, id);
-      for (const [pid] of sebelum) db.prepare('UPDATE produk SET harga_beli = ? WHERE id = ?').run(baru.get(pid), pid);
+      // Pembulatan harga pokok per satuan (selisih beberapa rupiah) masuk HPP agar jurnal tetap seimbang.
+      const bulat = selisih - persediaan - hpp - lain;
+      hpp += bulat;
       const sisi = (akun, n) => (n > 0 ? { akun, debit: n } : { akun, kredit: -n });
       const AKUN = { tunai: '1-101', transfer: '1-102', utang: '2-101' };
       const baris = [sisi('1-104', persediaan), sisi('5-101', hpp), sisi('5-206', lain), sisi(AKUN[b.cara_bayar], -selisih)].filter(x => x.debit || x.kredit);
-      catatJurnal({ tanggal: hariIni(), keterangan: `Koreksi harga pembelian ${b.pemasok} faktur ${b.no_faktur} · ${alasan}`, sumber: 'koreksi_harga_beli', oleh: sesi.pengguna.id, baris });
+      if (baris.length >= 2) catatJurnal({ tanggal: hariIni(), keterangan: `Koreksi harga pembelian ${b.pemasok} faktur ${b.no_faktur} · ${alasan}`, sumber: 'koreksi_harga_beli', oleh: sesi.pengguna.id, baris });
       log(sesi.pengguna.id, 'pembelian.edit', { id, alasan, sebelum: { total: b.total }, sesudah: { total }, koreksiHarga: true });
     });
     res.alih(`/admin/pembelian/${id}?pesan=${encodeURIComponent('Harga dikoreksi. Nilai stok, HPP, dan jurnal sudah disesuaikan.')}`);

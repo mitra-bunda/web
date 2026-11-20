@@ -75,7 +75,7 @@ Tahunan : Rekap Peredaran Bruto dan Bahan SPT Tahunan
 | Penjualan Kasir | Rincian penjualan > Edit Penjualan | barang (stok dikembalikan lalu FEFO ulang), diskon, cara bayar, Customer, HPP, jurnal | nomor dan tanggal tetap; harga barang lama tetap; bukan penjualan Pesanan Customer; obat keras baru hanya bila nota sudah punya resep |
 | Setoran Agent | Riwayat Agent > Edit | jumlah, tanggal, cara bayar, jurnal; bisa dibatalkan | tidak boleh melebihi kewajiban |
 | Penerimaan titipan | Riwayat Agent > Edit | jumlah, harga Agent, batch, ED, stok titipan (tanpa jurnal) | hanya bila titipan belum terjual atau diretur |
-| Koreksi harga pembelian (stok sudah terpakai) | Rincian faktur > Koreksi Harga | nilai stok sisa (1-104), HPP terjual (5-101, termasuk `penjualan_baris.hpp_satuan`), pemakaian lain (5-206), utang/kas/bank; jurnal `koreksi_harga_beli` | jumlah barang tetap; hanya faktur tanpa diskon, ongkir, atau PPN terpisah, dan tanpa retur |
+| Koreksi harga pembelian (stok sudah terpakai) | Rincian faktur > Koreksi Harga | nilai stok sisa (1-104), HPP terjual (5-101, termasuk `penjualan_baris.hpp_satuan`), pemakaian lain (5-206), utang/kas/bank; jurnal `koreksi_harga_beli` | jumlah barang tetap; diskon, ongkir, dan PPN faktur dibagi ulang sesuai harga baru; selisih pembulatan beberapa rupiah masuk HPP; tidak untuk faktur yang punya retur |
 | Invoice Manual | Rincian invoice > Edit Invoice; Batalkan Pembayaran | rincian, tanggal, jatuh tempo, alamat, piutang, jurnal; pembayaran batal mengembalikan sisa tagihan | nama lawan transaksi terkunci; total tidak boleh di bawah yang sudah dibayar |
 | Tutup Kasir | Riwayat Tutup Kasir > Koreksi | modal awal, uang fisik, catatan, jurnal selisih (penjualan tunai dihitung ulang) | |
 | Stok Opname dan Pemusnahan | Daftar Stok Opname > Batalkan | dokumen SO pembatalan baru yang membalik selisih tiap batch, jurnal dibalik | ditolak bila stok sudah terpakai sehingga hasilnya minus; koreksi hitungan = batalkan lalu opname ulang |
@@ -85,5 +85,6 @@ Semua edit wajib alasan, tercatat di `log_aktivitas` dan tampil sebagai Riwayat 
 
 **Berikutnya (belum dikerjakan).**
 
-1. Koreksi harga untuk faktur yang memakai diskon, ongkir, atau PPN terpisah.
-2. Penyederhanaan alur: urutan isian disamakan di semua formulir (tanggal, lawan transaksi, barang, pembayaran) dan isian opsional disembunyikan di bagian Rincian Lain.
+1. Kasir memakai tata letak khusus layar kasir dan belum diubah urutannya.
+
+**Pola formulir (20 Nov 2026).** Pembelian, Terima Titipan, dan Invoice Manual memakai urutan yang sama: 1. Tanggal dan lawan transaksi, 2. Barang atau rincian, 3. Pembayaran (bila ada), lalu bagian Rincian Lain yang bisa dibuka untuk isian opsional (No. Faktur, PPN, diskon, ongkir, telepon, alamat, jatuh tempo, catatan). Bagian ini terbuka otomatis bila sudah berisi. Formulir baru sebaiknya mengikuti pola yang sama.

@@ -83,20 +83,26 @@ function formTerima(res, sesi, d = {}, galat = '') {
     ${produk.length ? '' : '<p class="pemberitahuan">Belum ada produk titipan. <a href="/admin/produk/baru">Tambah Produk</a> dan centang "Barang titipan agent" terlebih dahulu.</p>'}
     <form class="adm-panel formulir" method="post" action="/admin/konsinyasi/terima" id="form-beli" data-konfirmasi="Simpan penerimaan titipan? Stok titipan akan bertambah.">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
+      <h2 class="sub-judul">1. Tanggal dan Agent</h2>
       <div class="formulir__grid">
+        <label class="medan"><span>Tanggal Terima</span><input type="date" name="tanggal" required value="${esc(d.tanggal || hariIni())}"></label>
         <label class="medan"><span>Agent</span><select name="pemasok_id"><option value="">Agent Baru…</option>${agen.map(a => `<option value="${a.id}"${Number(d.pemasok_id) === a.id ? ' selected' : ''}>${esc(a.nama)}</option>`).join('')}</select></label>
         <label class="medan" id="medan-pemasok-baru"><span>Nama Agent Baru</span><input name="pemasok_baru" maxlength="80" value="${esc(d.pemasok_baru || '')}"></label>
-        <label class="medan"><span>Telepon Agent (Opsional)</span><input name="telepon" inputmode="tel" maxlength="30" value="${esc(d.telepon || '')}"></label>
         <label class="medan"><span>Jadwal Setor (Hari)</span><input name="jadwal" inputmode="numeric" value="${esc(d.jadwal || '30')}"></label>
-        <label class="medan"><span>Tanggal Terima</span><input type="date" name="tanggal" required value="${esc(d.tanggal || hariIni())}"></label>
         <input type="hidden" name="cara_bayar" value="titip" id="cara-bayar"><span id="medan-tempo" hidden></span>
       </div>
       <div class="medan--lebar">
-        <div class="kartu__kepala"><h2 class="sub-judul">Barang</h2><div class="baris-aksi"><button class="tombol tombol--sekunder" type="button" id="pindai-barcode" hidden>Pindai</button><button class="tombol tombol--sekunder" type="button" id="tambah-baris">${ikon('plus')}Tambah Barang</button></div></div>
+        <div class="kartu__kepala"><h2 class="sub-judul">2. Barang</h2><div class="baris-aksi"><button class="tombol tombol--sekunder" type="button" id="pindai-barcode" hidden>Pindai</button><button class="tombol tombol--sekunder" type="button" id="tambah-baris">${ikon('plus')}Tambah Barang</button></div></div>
         <div id="daftar-baris">${(lama.length ? lama : [{}]).map(v => baris(v)).join('')}</div>
         <template id="templat-baris">${baris()}</template>
       </div>
-      <label class="medan medan--lebar"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
+      <details class="medan--lebar rincian-lain"${d.telepon || d.catatan ? ' open' : ''}>
+        <summary>Rincian Lain (Opsional): Telepon Agent, Catatan</summary>
+        <div class="formulir__grid">
+          <label class="medan"><span>Telepon Agent (Opsional)</span><input name="telepon" inputmode="tel" maxlength="30" value="${esc(d.telepon || '')}"></label>
+        <label class="medan"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(d.catatan || '')}"></label>
+        </div>
+      </details>
       <div class="ringkas-total"><span>Nilai Titipan (Harga Agent)</span><strong id="perkiraan-total">Rp0</strong><small>Apotek mencatat kewajiban ke agent saat barang titipan terjual.</small></div>
       <div class="formulir__aksi"><a class="tombol tombol--sekunder" href="/admin/konsinyasi">Batal</a><button class="tombol tombol--primer" type="submit">Simpan Penerimaan</button></div>
     </form>`;

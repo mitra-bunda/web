@@ -110,3 +110,26 @@ test('Koreksi harga pembelian yang sebagian stoknya sudah terjual', async () => 
   assert.equal(db.prepare('SELECT hpp_satuan FROM penjualan_baris WHERE produk_id = ?').get(pid).hpp_satuan, 1200);
   seimbang();
 });
+
+test('Koreksi harga faktur berdiskon dan berongkir: biaya dibagi ulang, nilai stok sesuai batch, jurnal seimbang', async () => {
+  const a = Number(db.prepare("INSERT INTO produk (nama, harga_beli, harga_jual, satuan) VALUES ('Sirup Diskon Fiktif', 1000, 5000, 'botol')").run().lastInsertRowid);
+  const b = Number(db.prepare("INSERT INTO produk (nama, harga_beli, harga_jual, satuan) VALUES ('Kapsul Ongkir Fiktif', 1000, 5000, 'strip')").run().lastInsertRowid);
+  const r = await kirim('/admin/pembelian/baru', { pemasok_baru: 'PT Diskon Fiktif', no_faktur: 'D-1', tanggal: hariIni(), cara_bayar: 'utang', jatuh_tempo: '2099-01-01',
+    mode_ppn: 'terpisah', ppn: '1.100', diskon_faktur: '1.000', ongkir: '600',
+    'produk_id[]': [a, b], 'jumlah[]': ['10', '5'], 'harga[]': ['1.000', '1.000'], 'no_batch[]': ['S1', 'K1'], 'kedaluwarsa[]': ['2030-01-01', '2030-01-01'] });
+  assert.equal(r.status, 303, await r.text());
+  const id = Number(/pembelian\/(\d+)/.exec(r.headers.get('location'))[1]);
+  assert.equal(db.prepare('SELECT total FROM pembelian WHERE id = ?').get(id).total, 15000 - 1000 + 600 + 1100);
+  assert.equal((await jual(a, 3)).status, 303);
+  const nilaiBatch = () => db.prepare('SELECT SUM(bt.jumlah * bt.harga_beli) n FROM pembelian_baris pb JOIN batch bt ON bt.id = pb.batch_id WHERE pb.pembelian_id = ?').get(id).n;
+  const persediaan = saldo('1-104'), stokAwal = nilaiBatch(), utang = saldo('2-101');
+  const form1 = await (await ambil(`/admin/pembelian/${id}/koreksi-harga`)).text();
+  assert.match(form1, /name="harga\[\]" inputmode="numeric" required value="1000"/);
+  const e = await kirim(`/admin/pembelian/${id}/koreksi-harga`, { 'produk_id[]': [a, b], 'harga[]': ['1.300', '1.000'], alasan: 'Harga sirup salah' });
+  assert.equal(e.status, 303, await e.text());
+  const totalBaru = 13000 + 5000 - 1000 + 600 + 1100;
+  assert.equal(db.prepare('SELECT total FROM pembelian WHERE id = ?').get(id).total, totalBaru);
+  assert.equal(saldo('2-101'), utang - (totalBaru - 15700));
+  assert.equal(saldo('1-104') - persediaan, nilaiBatch() - stokAwal, 'perubahan persediaan sama dengan perubahan nilai batch');
+  seimbang();
+});

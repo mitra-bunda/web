@@ -58,20 +58,22 @@ function formBaru(req, res, sesi, galat = '', nilai = {}, editId = null) {
     <form method="post" action="/admin/invoice${editId ? '/' + editId + '/edit' : ''}" class="adm-panel formulir" data-konfirmasi="${editId ? 'Simpan perubahan invoice? Piutang dan jurnal disesuaikan.' : 'Terbitkan invoice ini? Nama lawan transaksi tidak dapat diubah setelah terbit.'}">
       <input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
       <p class="petunjuk">Untuk jasa atau biaya non-stok. Penjualan barang tetap lewat Kasir agar stok dan HPP tercatat.</p>
+      <h2 class="sub-judul">1. Tanggal dan Lawan Transaksi</h2>
+      <label class="medan"><span>Tanggal</span><input type="date" name="tanggal" value="${esc(nilai.tanggal || hariIni())}" required></label>
       ${editId ? `<p><b>${esc(nilai.pihak)}</b><br><span class="petunjuk">Nama lawan transaksi terkunci setelah invoice terbit.</span></p>` : `<label class="medan"><span>Customer Tetap</span><select name="pelanggan_id"><option value="">Isi Manual di Bawah…</option>${pelanggan.map(c => `<option value="${c.id}"${String(nilai.pelanggan_id) === String(c.id) ? ' selected' : ''}>${esc(c.nama)}</option>`).join('')}</select></label>
       <label class="medan"><span>Nama Lawan Transaksi</span><input name="pihak" maxlength="80" value="${esc(nilai.pihak || '')}" autocomplete="organization"></label>`}
-      <label class="medan"><span>Alamat (Opsional)</span><input name="alamat" maxlength="160" value="${esc(nilai.alamat || '')}"></label>
-      <div class="baris-2">
-        <label class="medan"><span>Tanggal</span><input type="date" name="tanggal" value="${esc(nilai.tanggal || hariIni())}" required></label>
-        <label class="medan"><span>Jatuh Tempo (Opsional)</span><input type="date" name="jatuh_tempo" value="${esc(nilai.jatuh_tempo || '')}"></label>
-      </div>
-      <fieldset class="medan-grup"><legend>Rincian (Baris Kosong Diabaikan)</legend>
+      <fieldset class="medan-grup"><legend>2. Rincian (Baris Kosong Diabaikan)</legend>
         ${Array.from({ length: BARIS_FORM }, (_, i) => `<div class="baris-invoice">
           <label class="medan"><span>Keterangan ${i + 1}</span><input name="keterangan[]" maxlength="120" value="${esc(ket[i] || '')}"></label>
           <label class="medan"><span>Jumlah</span><input name="jumlah[]" inputmode="numeric" maxlength="6" value="${esc(jml[i] || '')}"></label>
           <label class="medan"><span>Harga Satuan</span><input name="harga[]" inputmode="numeric" maxlength="14" value="${esc(hrg[i] || '')}"></label></div>`).join('')}
       </fieldset>
-      <label class="medan"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(nilai.catatan || '')}"></label>
+      <details class="rincian-lain"${nilai.alamat || nilai.jatuh_tempo || nilai.catatan ? ' open' : ''}>
+        <summary>Rincian Lain (Opsional): Alamat, Jatuh Tempo, Catatan</summary>
+        <label class="medan"><span>Alamat (Opsional)</span><input name="alamat" maxlength="160" value="${esc(nilai.alamat || '')}"></label>
+        <label class="medan"><span>Jatuh Tempo (Opsional)</span><input type="date" name="jatuh_tempo" value="${esc(nilai.jatuh_tempo || '')}"></label>
+        <label class="medan"><span>Catatan (Opsional)</span><input name="catatan" maxlength="200" value="${esc(nilai.catatan || '')}"></label>
+      </details>
       ${editId ? `<label class="medan"><span>Alasan Perubahan</span><input name="alasan" required maxlength="200" value="${esc(nilai.alasan || '')}"></label>` : ''}
       <div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/invoice${editId ? '/' + editId : ''}">Batal</a><button class="tombol tombol--primer" type="submit">${editId ? 'Simpan Perubahan' : 'Terbitkan Invoice'}</button></div>
     </form>`;
