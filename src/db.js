@@ -482,6 +482,25 @@ CREATE TABLE IF NOT EXISTS cadangan_foto (
   waktu TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Akuntansi: koreksi jurnal dan penutupan bulan
+CREATE TABLE IF NOT EXISTS jurnal_revisi (
+  id INTEGER PRIMARY KEY,
+  jurnal_lama INTEGER NOT NULL UNIQUE REFERENCES jurnal(id),
+  jurnal_pembalik INTEGER NOT NULL REFERENCES jurnal(id),
+  jurnal_baru INTEGER REFERENCES jurnal(id),
+  alasan TEXT NOT NULL,
+  oleh INTEGER REFERENCES pengguna(id),
+  waktu TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS jurnal_manual_kunci (
+  kunci TEXT PRIMARY KEY,
+  jurnal_id INTEGER NOT NULL REFERENCES jurnal(id)
+);
+CREATE TABLE IF NOT EXISTS periode_kunci (
+  bulan TEXT PRIMARY KEY CHECK (bulan GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]'),
+  dikunci_oleh INTEGER REFERENCES pengguna(id),
+  dikunci TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,
@@ -506,6 +525,11 @@ if (!kolomAda('retur_pemasok', 'kunci_permintaan')) db.exec('ALTER TABLE retur_p
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_retur_pemasok_permintaan ON retur_pemasok(pembelian_id, kunci_permintaan)');
 
 if (!kolomAda('penjualan_member', 'alasan_tolak')) db.exec('ALTER TABLE penjualan_member ADD COLUMN alasan_tolak TEXT');
+if (!kolomAda('opname', 'batal_oleh')) db.exec('ALTER TABLE opname ADD COLUMN batal_oleh INTEGER REFERENCES opname(id)');
+if (!kolomAda('opname', 'membatalkan')) db.exec('ALTER TABLE opname ADD COLUMN membatalkan INTEGER REFERENCES opname(id)');
+if (!kolomAda('invoice_manual_bayar', 'batal')) db.exec('ALTER TABLE invoice_manual_bayar ADD COLUMN batal INTEGER NOT NULL DEFAULT 0');
+if (!kolomAda('titipan_setoran', 'batal')) db.exec('ALTER TABLE titipan_setoran ADD COLUMN batal INTEGER NOT NULL DEFAULT 0');
+if (!kolomAda('kas_manual', 'batal')) db.exec('ALTER TABLE kas_manual ADD COLUMN batal INTEGER NOT NULL DEFAULT 0');
 if (!kolomAda('produk', 'agen_id')) db.exec('ALTER TABLE produk ADD COLUMN agen_id INTEGER REFERENCES agen(id)');
 if (!kolomAda('penjualan', 'pelanggan_alamat')) db.exec('ALTER TABLE penjualan ADD COLUMN pelanggan_alamat TEXT');
 if (!kolomAda('sesi', 'uji')) db.exec('ALTER TABLE sesi ADD COLUMN uji INTEGER NOT NULL DEFAULT 0');
@@ -595,11 +619,17 @@ function catatJurnal({ tanggal, keterangan, sumber, sumberId = null, oleh = null
     !Number.isSafeInteger(d) || !Number.isSafeInteger(k) || d !== k || d === 0) {
     throw new Error(`Jurnal tidak seimbang atau nominal tidak valid (debit ${d}, kredit ${k}).`);
   }
+  if (typeof tanggal !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(tanggal)) throw new Error('Tanggal jurnal tidak valid.');
+  if (bulanTerkunci(tanggal)) {
+    throw new Error(`Bulan ${tanggal.slice(0, 7)} sudah ditutup. Buka kembali bulan tersebut di Akuntansi > Tutup Bulan sebelum mencatat atau mengubah transaksi.`);
+  }
   // Kunci sumber yang sama tidak boleh menghasilkan dua jurnal.
   // Pemeriksaan ini harus berlangsung di dalam transaksi BEGIN IMMEDIATE milik pemanggil.
   if (sumberId !== null) {
     if (!Number.isSafeInteger(sumberId) || sumberId <= 0) throw new Error('ID sumber jurnal tidak valid.');
-    if (db.prepare('SELECT 1 FROM jurnal WHERE sumber = ? AND sumber_id = ? LIMIT 1').get(sumber, sumberId)) {
+    // Jurnal yang sudah dikoreksi (dibalik) tidak menghalangi jurnal pengganti untuk sumber yang sama.
+    if (db.prepare(`SELECT 1 FROM jurnal j WHERE sumber = ? AND sumber_id = ?
+      AND NOT EXISTS (SELECT 1 FROM jurnal_revisi r WHERE r.jurnal_lama = j.id) LIMIT 1`).get(sumber, sumberId)) {
       throw new Error('Jurnal untuk sumber transaksi ini sudah tercatat.');
     }
   }
@@ -608,6 +638,11 @@ function catatJurnal({ tanggal, keterangan, sumber, sumberId = null, oleh = null
   const ins = db.prepare('INSERT INTO jurnal_baris (jurnal_id, akun_kode, debit, kredit) VALUES (?, ?, ?, ?)');
   for (const b of baris) ins.run(j.lastInsertRowid, b.akun, b.debit || 0, b.kredit || 0);
   return Number(j.lastInsertRowid);
+}
+
+// Bulan yang sudah ditutup tidak menerima jurnal baru, termasuk koreksi.
+function bulanTerkunci(tanggal) {
+  return !!db.prepare('SELECT 1 FROM periode_kunci WHERE bulan = ?').get(String(tanggal).slice(0, 7));
 }
 
 function log(penggunaId, aksi, rincian) {
@@ -662,7 +697,7 @@ function jalankanUji(fn) { return konteksUji.run({ db: databaseUji() }, fn); }
 hapusBerkasUji();
 dbAsli.exec('UPDATE sesi SET uji = 0 WHERE uji = 1');
 
-module.exports = { awalanUji, sedangUji, jalankanUji, buatDataUji, DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan, jumlahTindakanPesanan, db, transaksi, catatJurnal, log, pengaturan, setelPengaturan };
+module.exports = { awalanUji, sedangUji, jalankanUji, buatDataUji, DURASI_BAYAR_PESANAN, kedaluwarsakanPesanan, jumlahTindakanPesanan, db, transaksi, catatJurnal, bulanTerkunci, log, pengaturan, setelPengaturan };
 
 
 

@@ -229,7 +229,8 @@ function rincian(req, res, sesi, id) {
     <label class="medan"><span>Nomor WhatsApp Terdaftar</span><input type="tel" name="whatsapp" maxlength="24" required></label>
     <button class="tombol tombol--sekunder">Tautkan Transaksi</button></form>`;
   const isi = `
-    <div class="adm-judul"><h1>Penjualan <span>${esc(p.nomor)}</span></h1><a class="tombol tombol--primer" href="/admin/penjualan">${ikon('plus')}Transaksi Baru</a></div>
+    <div class="adm-judul"><h1>Penjualan <span>${esc(p.nomor)}</span></h1><div class="baris-aksi">${require('./penjualan-edit').hambatan(p) ? '' : `<a class="tombol tombol--sekunder" href="/admin/penjualan/${id}/edit">Edit Penjualan</a>`}<a class="tombol tombol--primer" href="/admin/penjualan">${ikon('plus')}Transaksi Baru</a></div></div>
+    ${require('./penjualan-edit').riwayatHtml(id)}
     ${pesan ? `<p class="pemberitahuan" role="status">${esc(pesan)}</p>` : ''}${galat ? `<p class="pemberitahuan pemberitahuan--galat" role="alert">${esc(galat)}</p>` : ''}
     ${p.batal ? `<p class="pemberitahuan pemberitahuan--galat">Transaksi dibatalkan: ${esc(p.alasan_batal)}</p>` : ''}
     <div class="stat3">
@@ -456,7 +457,7 @@ function tutup(req, res, sesi, galat = '') {
       <div class="formulir__aksi"><button class="tombol tombol--primer" type="submit">Tutup Kasir</button></div>
     </form>`}
     <section class="adm-panel"><h2 class="sub-judul">Riwayat Tutup Kasir</h2>
-      ${riwayatTutup.length ? `<ul class="daftar-batch">${riwayatTutup.map(r => `<li><b>${tgl(r.tanggal)}</b><span>Seharusnya ${rupiah(r.modal_awal + r.tunai_sistem)}</span><span>Fisik ${rupiah(r.kas_fisik)}</span><strong class="${r.selisih ? 'teks-bahaya' : ''}">${r.selisih ? (r.selisih > 0 ? '+' : '−') + rupiah(Math.abs(r.selisih)) : 'Pas'}</strong></li>`).join('')}</ul>` : '<p class="petunjuk">Belum ada riwayat.</p>'}
+      ${riwayatTutup.length ? `<ul class="daftar-batch">${riwayatTutup.map(r => `<li><b>${tgl(r.tanggal)}</b><span>Seharusnya ${rupiah(r.modal_awal + r.tunai_sistem)}</span><span>Fisik ${rupiah(r.kas_fisik)}</span><strong class="${r.selisih ? 'teks-bahaya' : ''}">${r.selisih ? (r.selisih > 0 ? '+' : '−') + rupiah(Math.abs(r.selisih)) : 'Pas'}</strong><a class="tautan-kecil" href="/admin/penjualan/tutup/${r.id}/edit">Koreksi</a></li>`).join('')}</ul>` : '<p class="petunjuk">Belum ada riwayat.</p>'}
     </section>`;
   res.html(halaman({ judul: 'Tutup Kasir', kini: '/admin/penjualan', sesi, isi }), galat ? 422 : 200);
 }

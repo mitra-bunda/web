@@ -136,6 +136,10 @@ r.get('/admin/pembelian/:id/retur', (req, res, sesi, p) => retur.form(req, res, 
 r.post('/admin/pembelian/:id/retur', (req, res, sesi, p) => retur.simpan(req, res, sesi, Number(p.id)));
 r.get('/admin/retur/:id/cetak', (req, res, sesi, p) => retur.cetak(req, res, sesi, Number(p.id)));
 r.get('/admin/pembelian/:id', (req, res, sesi, p) => pembelian.rincian(req, res, sesi, Number(p.id)));
+r.get('/admin/pembelian/:id/edit', (req, res, sesi, p) => pembelian.formulirEdit(req, res, sesi, Number(p.id)));
+r.post('/admin/pembelian/:id/edit', (req, res, sesi, p) => pembelian.simpanEdit(req, res, sesi, Number(p.id)));
+r.get('/admin/pembelian/:id/koreksi-harga', (req, res, sesi, p) => pembelian.formHarga(req, res, sesi, Number(p.id)));
+r.post('/admin/pembelian/:id/koreksi-harga', (req, res, sesi, p) => pembelian.simpanHarga(req, res, sesi, Number(p.id)));
 r.post('/admin/pembelian/:id/bayar', (req, res, sesi, p) => pembelian.bayar(req, res, sesi, Number(p.id)));
 
 r.get('/admin/karantina', karantina.daftar);
@@ -148,6 +152,8 @@ r.get('/admin/opname/baru', (req, res, sesi) => opname.formOpname(req, res, sesi
 r.post('/admin/opname', (req, res, sesi) => opname.simpanOpname(req, res, sesi));
 r.get('/admin/opname/musnah', (req, res, sesi) => opname.formMusnah(req, res, sesi));
 r.post('/admin/opname/musnah', (req, res, sesi) => opname.simpanMusnah(req, res, sesi));
+r.get('/admin/opname/:id/batal', (req, res, sesi, p) => opname.formBatal(req, res, sesi, Number(p.id)));
+r.post('/admin/opname/:id/batal', (req, res, sesi, p) => opname.simpanBatal(req, res, sesi, Number(p.id)));
 r.get('/admin/opname/:id/cetak', (req, res, sesi, p) => opname.cetak(req, res, sesi, Number(p.id)));
 r.get('/admin/invoice', (req, res, sesi) => invoice.daftar(req, res, sesi));
 r.get('/admin/invoice/baru', (req, res, sesi) => invoice.formBaru(req, res, sesi));
@@ -156,6 +162,9 @@ r.get('/admin/invoice/:id', (req, res, sesi, p) => invoice.rincian(req, res, ses
 r.get('/admin/invoice/:id/kuitansi/:bid', (req, res, sesi, p) => invoice.kuitansi(req, res, sesi, Number(p.id), Number(p.bid)));
 r.get('/admin/invoice/:id/cetak', (req, res, sesi, p) => invoice.cetak(req, res, sesi, Number(p.id)));
 r.post('/admin/invoice/:id/bayar', (req, res, sesi, p) => invoice.bayar(req, res, sesi, Number(p.id)));
+r.get('/admin/invoice/:id/edit', (req, res, sesi, p) => invoice.formEdit(req, res, sesi, Number(p.id)));
+r.post('/admin/invoice/:id/edit', (req, res, sesi, p) => invoice.simpanEdit(req, res, sesi, Number(p.id)));
+r.post('/admin/invoice/:id/bayar/:bid/batal', (req, res, sesi, p) => invoice.batalBayar(req, res, sesi, Number(p.id), Number(p.bid)));
 r.post('/admin/invoice/:id/batal', (req, res, sesi, p) => invoice.batal(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan', (req, res, sesi) => penjualan.kasir(req, res, sesi));
 r.post('/admin/penjualan', (req, res, sesi) => penjualan.simpan(req, res, sesi));
@@ -166,6 +175,8 @@ r.get('/admin/penjualan/resep', (req, res, sesi) => penjualan.bukuResep(req, res
 r.get('/admin/penjualan/resep.csv', (req, res) => penjualan.resepCsv(req, res));
 r.get('/admin/penjualan/tutup', (req, res, sesi) => penjualan.tutup(req, res, sesi));
 r.post('/admin/penjualan/tutup', (req, res, sesi) => penjualan.simpanTutup(req, res, sesi));
+r.get('/admin/penjualan/tutup/:id/edit', (req, res, sesi, p) => require('./rute/penjualan-edit').formTutup(req, res, sesi, Number(p.id)));
+r.post('/admin/penjualan/tutup/:id/edit', (req, res, sesi, p) => require('./rute/penjualan-edit').simpanTutup(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan/:id/etiket', (req, res, sesi, p) => dokJual.formEtiket(req, res, sesi, Number(p.id)));
 r.post('/admin/penjualan/:id/etiket', (req, res, sesi, p) => dokJual.simpanEtiket(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan/:id/etiket/cetak', (req, res, sesi, p) => dokJual.cetakEtiket(req, res, sesi, Number(p.id)));
@@ -175,12 +186,21 @@ r.get('/admin/penjualan/:id', (req, res, sesi, p) => penjualan.rincian(req, res,
 r.post('/admin/penjualan/:id/member', (req, res, sesi, p) => member.tautkanPenjualan(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan/:id/bukti-transfer', (req, res, sesi, p) => member.lihatBukti(req, res, sesi, Number(p.id)));
 r.post('/admin/penjualan/:id/bukti-transfer', (req, res, sesi, p) => member.tinjauBukti(req, res, sesi, Number(p.id)));
+const penjualanEdit = require('./rute/penjualan-edit');
+r.get('/admin/penjualan/:id/edit', (req, res, sesi, p) => penjualanEdit.formulir(req, res, sesi, Number(p.id)));
+r.post('/admin/penjualan/:id/edit', (req, res, sesi, p) => penjualanEdit.simpan(req, res, sesi, Number(p.id)));
 r.get('/admin/penjualan/:id/:jenis', (req, res, sesi, p) => (['nota', 'invoice', 'kuitansi'].includes(p.jenis) ? penjualan.dokumen(req, res, sesi, Number(p.id), p.jenis) : null));
 r.post('/admin/penjualan/:id/batal', (req, res, sesi, p) => penjualan.batal(req, res, sesi, Number(p.id)));
 
 r.get('/admin/konsinyasi', (req, res, sesi) => konsinyasi.daftar(req, res, sesi));
 r.get('/admin/konsinyasi/terima', (req, res, sesi) => konsinyasi.formTerima(res, sesi));
 r.post('/admin/konsinyasi/terima', (req, res, sesi) => konsinyasi.simpanTerima(req, res, sesi));
+const konsEdit = require('./rute/konsinyasi-edit');
+r.get('/admin/konsinyasi/terima/:id/edit', (req, res, sesi, p) => konsEdit.formTerima(req, res, sesi, Number(p.id)));
+r.post('/admin/konsinyasi/terima/:id/edit', (req, res, sesi, p) => konsEdit.simpanTerima(req, res, sesi, Number(p.id)));
+r.get('/admin/konsinyasi/setoran/:id/edit', (req, res, sesi, p) => konsEdit.formSetoran(req, res, sesi, Number(p.id)));
+r.post('/admin/konsinyasi/setoran/:id/edit', (req, res, sesi, p) => konsEdit.simpanSetoran(req, res, sesi, Number(p.id)));
+r.post('/admin/konsinyasi/setoran/:id/batal', (req, res, sesi, p) => konsEdit.batalSetoran(req, res, sesi, Number(p.id)));
 r.get('/admin/konsinyasi/terima/:id/dokumen', (req, res, sesi, p) => konsinyasi.dokTerima(req, res, sesi, Number(p.id)));
 r.get('/admin/konsinyasi/setoran/:id/dokumen', (req, res, sesi, p) => konsinyasi.dokSetoran(req, res, sesi, Number(p.id)));
 r.get('/admin/konsinyasi/agen/:id', (req, res, sesi, p) => konsinyasi.agenRinci(req, res, sesi, Number(p.id)));
@@ -199,8 +219,21 @@ r.get('/admin/keuangan/ekspor.csv', (req, res, sesi) => keuangan.daftar(req, res
 r.get('/admin/keuangan/baru', (req, res, sesi) => keuangan.formulir(req, res, sesi, { jenis: req.query.get('jenis') }));
 r.post('/admin/keuangan/baru', (req, res, sesi) => keuangan.simpan(req, res, sesi));
 r.get('/admin/keuangan/bukti/:id', (req, res, sesi, p) => keuangan.bukti(req, res, sesi, Number(p.id)));
+r.get('/admin/keuangan/:id/edit', (req, res, sesi, p) => keuangan.formulirEdit(req, res, sesi, Number(p.id)));
+r.post('/admin/keuangan/:id/edit', (req, res, sesi, p) => keuangan.simpanEdit(req, res, sesi, Number(p.id)));
+r.post('/admin/keuangan/:id/batal', (req, res, sesi, p) => keuangan.batal(req, res, sesi, Number(p.id)));
 r.get('/admin/akuntansi', (req, res, sesi) => akuntansi.tampil(req, res, sesi));
 const modalAwal = require('./rute/modal-awal');
+const jurnal = require('./rute/jurnal');
+r.get('/admin/akuntansi/jurnal/baru', (req, res, sesi) => jurnal.formulirBaru(req, res, sesi));
+r.post('/admin/akuntansi/jurnal/baru', jurnal.simpanBaru);
+r.get('/admin/akuntansi/jurnal/:id', (req, res, sesi, p) => jurnal.detail(req, res, sesi, p));
+r.post('/admin/akuntansi/jurnal/:id', jurnal.simpanEdit);
+r.post('/admin/akuntansi/jurnal/:id/batal', jurnal.batal);
+r.get('/admin/akuntansi/saldo-awal', (req, res, sesi) => jurnal.formulirSaldo(req, res, sesi));
+r.post('/admin/akuntansi/saldo-awal', jurnal.simpanSaldo);
+r.get('/admin/akuntansi/tutup-bulan', (req, res, sesi) => jurnal.tutupBulan(req, res, sesi));
+r.post('/admin/akuntansi/tutup-bulan', jurnal.simpanTutup);
 r.get('/admin/akuntansi/modal-awal', modalAwal.formulir);
 r.post('/admin/akuntansi/modal-awal', modalAwal.simpan);
 r.get('/admin/akuntansi/:laporan', (req, res, sesi, p) => akuntansi.tampil(req, res, sesi, p.laporan));

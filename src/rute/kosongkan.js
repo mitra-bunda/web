@@ -18,7 +18,7 @@ const TABEL = [
   'surat_pesanan_baris', 'surat_pesanan',
   'titipan_retur', 'titipan_setoran', 'titipan_terima_baris', 'titipan_terima',
   'invoice_manual_bayar', 'invoice_manual_baris', 'invoice_manual',
-  'opname_baris', 'opname', 'kas_manual', 'koreksi_modal_awal',
+  'opname_baris', 'opname', 'kas_manual', 'koreksi_modal_awal', 'jurnal_revisi', 'jurnal_manual_kunci', 'periode_kunci',
 ];
 const ada = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t);
 const KATA = 'KOSONGKAN';
