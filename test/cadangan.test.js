@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { siap, tutup, minta, masuk } = require('./bantu');
 before(siap); after(tutup);
 
-test('unduh salinan database wajib login dan menghasilkan berkas SQLite', async () => {
+test('unduh salinan database wajib login dan menghasilkan berkas SQLite', { skip: !!process.env.UJI_CF && 'tidak berlaku di Cloudflare: salinan berupa .json.gz, diuji di pulihkan.test.js' }, async () => {
   assert.strictEqual((await minta('/admin/pengaturan/cadangan/unduh')).status, 303);
   const { kuki } = await masuk();
   const r = await minta('/admin/pengaturan/cadangan/unduh', { headers: { cookie: kuki } });
@@ -15,7 +15,7 @@ test('unduh salinan database wajib login dan menghasilkan berkas SQLite', async 
   assert.match(h, /Cadangan otomatis belum aktif/);
 });
 
-test('unggah Drive: token diminta lalu berkas dikirim multipart ke folder; status dicatat', async () => {
+test('unggah Drive: token diminta lalu berkas dikirim multipart ke folder; status dicatat', { skip: !!process.env.UJI_CF && 'tidak berlaku di Cloudflare: salinan berupa .json.gz' }, async () => {
   const cadangan = require('../src/cadangan');
   const asli = global.fetch; const panggil = [];
   Object.assign(process.env, { GDRIVE_CLIENT_ID: 'id', GDRIVE_CLIENT_SECRET: 'rahasia', GDRIVE_REFRESH_TOKEN: 'rt', GDRIVE_FOLDER_ID: 'folder1' });

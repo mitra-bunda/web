@@ -88,6 +88,8 @@ function kosongkan(oleh) {
 }
 
 function salinanLokal() {
+  // Cloudflare tidak punya disk; salinan sebelum penghapusan hanya disimpan di Google Drive (wajib berhasil).
+  if (require('../platform').cloudflare) return null;
   const lokasi = process.env.DB_PATH || path.join(__dirname, '..', '..', 'data', 'mitra-bunda.db');
   const stempel = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
   const f = path.join(path.dirname(lokasi), `sebelum-kosongkan-${stempel}.db`);
@@ -107,13 +109,14 @@ async function kirim(req, res, sesi) {
   try {
     lokal = salinanLokal();
     if (cadangan.aktif()) drive = await cadangan.unggahDrive();
+    if (!lokal && !drive) throw new Error('Google Drive belum diatur, sehingga salinan sebelum penghapusan tidak dapat dibuat.');
   } catch (e) {
     return tampil(req, res, sesi, { galat: `Cadangan gagal dibuat, transaksi tidak dihapus. ${e.message}`, status: 500 });
   }
   try { kosongkan(sesi.pengguna.id); } catch (e) {
     return tampil(req, res, sesi, { galat: `Transaksi gagal dihapus dan data tidak berubah. ${e.message}`, status: 500 });
   }
-  res.alih('/admin/kosongkan?pesan=' + encodeURIComponent(`Semua transaksi sudah dihapus. Salinan sebelum penghapusan: ${lokal} di server${drive ? ` dan ${drive.name} di Google Drive` : ''}.`));
+  res.alih('/admin/kosongkan?pesan=' + encodeURIComponent(`Semua transaksi sudah dihapus. Salinan sebelum penghapusan: ${[lokal && `${lokal} di server`, drive && `${drive.name} di Google Drive`].filter(Boolean).join(' dan ')}.`));
 }
 
 module.exports = { tampil: (req, res, sesi) => tampil(req, res, sesi, { pesan: String(req.query.get('pesan') || '').slice(0, 300) }), kirim, kosongkan };

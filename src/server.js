@@ -268,6 +268,9 @@ r.post('/admin/pengaturan/harga', (req, res, sesi) => pengaturan.simpanHarga(req
 r.get('/admin/pengaturan/cadangan', (req, res, sesi) => cadanganRute.halamanCadangan(req, res, sesi));
 r.get('/admin/pengaturan/cadangan/unduh', (req, res, sesi) => cadanganRute.unduh(req, res, sesi));
 r.post('/admin/pengaturan/cadangan', (req, res, sesi) => cadanganRute.kirim(req, res, sesi));
+r.post('/admin/pengaturan/cadangan/pulihkan', (req, res, sesi) => cadanganRute.pulihkan(req, res, sesi, false));
+r.post('/admin/pengaturan/cadangan/pulihkan-drive', (req, res, sesi) => cadanganRute.pulihkan(req, res, sesi, true));
+r.post('/admin/pengaturan/cadangan/pulihkan-foto', (req, res, sesi) => cadanganRute.pulihkanFoto(req, res, sesi));
 r.get('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.halamanAkun(req, res, sesi));
 r.post('/admin/pengaturan/akun', (req, res, sesi) => pengaturan.gantiSandi(req, res, sesi));
 r.get('/admin/pengaturan/kategori', (req, res, sesi) => pengaturan.halamanKategori(req, res, sesi));
@@ -283,7 +286,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://lokal');
     req.query = url.searchParams;
-    req.ip = (PRODUKSI && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
+    req.ip = String(req.headers['cf-connecting-ip'] || '').trim() || (PRODUKSI && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket?.remoteAddress || 'tanpa-ip';
 
     if (url.pathname.startsWith('/aset/') && (req.method === 'GET' || req.method === 'HEAD')) {
       if (kirimStatis(res, AKAR_ASET, url.pathname.slice(6))) return;
@@ -307,7 +310,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST') {
       const tipe = String(req.headers['content-type'] || '');
-      const buf = await bacaBody(req);
+      const buf = await bacaBody(req, url.pathname === '/admin/pengaturan/cadangan/pulihkan' ? 60 * 1024 * 1024 : undefined);
       req.form = tipe.startsWith('multipart/form-data') ? uraiMultipart(buf, tipe) : { kolom: uraiForm(buf.toString('utf8')), berkas: {} };
       // CSRF: formulir login dilindungi SameSite + pemeriksaan asal; lainnya wajib token sesi
       const asal = req.headers.origin;
@@ -327,8 +330,9 @@ const server = http.createServer(async (req, res) => {
 
 auth.siapkanPemilik();
 pengaturan.siapkanTtd();
-const PORT = Number(process.env.PORT || 3000);
-server.listen(PORT, () => {
+// Cloudflare: server node:http dijembatani dari Durable Object lewat handleAsNodeRequest (port 8080).
+if (require('./platform').cloudflare) server.listen(require('./platform').cf().port || Number(process.env.PORT || 0));
+else server.listen(Number(process.env.PORT || 3000), () => {
   console.log(`Mitra Bunda berjalan di port ${server.address().port}`);
   require('./cadangan').mulaiJadwal();
 });

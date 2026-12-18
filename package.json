@@ -8,6 +8,9 @@
   "scripts": {
     "start": "node --no-warnings src/server.js",
     "dev": "node --no-warnings --watch src/server.js",
-    "test": "node --no-warnings --test"
+    "test": "node --no-warnings --test",
+    "test:cf": "UJI_CF=1 node --no-warnings --test",
+    "cf:dev": "npx wrangler dev",
+    "cf:deploy": "npx wrangler deploy"
   }
 }

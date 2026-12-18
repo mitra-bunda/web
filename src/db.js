@@ -7,10 +7,17 @@ const fs = require('node:fs');
 
 const { AsyncLocalStorage } = require('node:async_hooks');
 
+const platform = require('./platform');
+
+// Node (Railway/lokal): berkas SQLite di DB_PATH. Cloudflare: SQLite milik Durable Object (src/cloudflare).
 const lokasi = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'mitra-bunda.db');
-fs.mkdirSync(path.dirname(lokasi), { recursive: true });
-const dbAsli = new DatabaseSync(lokasi);
-dbAsli.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+let dbAsli;
+if (platform.cloudflare) dbAsli = platform.cf().db;
+else {
+  fs.mkdirSync(path.dirname(lokasi), { recursive: true });
+  dbAsli = new DatabaseSync(lokasi);
+  dbAsli.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+}
 
 // Mode Uji Coba: permintaan admin yang sedang uji coba dijalankan di dalam konteks yang mengarahkan
 // semua akses `db` ke salinan database terpisah (DB_UJI_PATH). Di luar konteks itu (startup, migrasi,
@@ -602,6 +609,8 @@ CREATE TABLE IF NOT EXISTS karantina_riwayat (
 );`);
 
 function transaksi(fn) {
+  // Durable Object melarang BEGIN; transactionSync memberi jaminan atomik yang sama (rollback saat galat).
+  if (platform.cloudflare) return dbAsli.transaksi(fn);
   db.exec('BEGIN IMMEDIATE');
   try { const h = fn(); db.exec('COMMIT'); return h; }
   catch (e) { db.exec('ROLLBACK'); throw e; }
@@ -675,12 +684,14 @@ function jumlahTindakanPesanan(memberId) {
 const lokasiUji = process.env.DB_UJI_PATH || path.join(path.dirname(lokasi), 'mitra-bunda-uji.db');
 let dbUji = null;
 function hapusBerkasUji() {
+  if (platform.cloudflare) return;
   if (dbUji) { try { dbUji.close(); } catch {} dbUji = null; }
   for (const f of [lokasiUji, lokasiUji + '-wal', lokasiUji + '-shm']) fs.rmSync(f, { force: true });
 }
 // Salinan baru dari data asli (produk, stok, kontak), tanpa sesi login. Selalu dibuat ulang saat
 // aplikasi dinyalakan agar skemanya sama dengan versi terbaru.
 function buatDataUji() {
+  if (platform.cloudflare) throw Object.assign(new Error('Mode Uji Coba belum tersedia di server Cloudflare.'), { status: 409 });
   hapusBerkasUji();
   if (path.resolve(lokasiUji) === path.resolve(lokasi)) throw new Error('DB_UJI_PATH tidak boleh sama dengan DB_PATH.');
   dbAsli.prepare('VACUUM INTO ?').run(lokasiUji);

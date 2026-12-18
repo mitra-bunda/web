@@ -7,8 +7,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const { DatabaseSync } = require('node:sqlite');
 const { db, pengaturan, setelPengaturan } = require('./db');
+const platform = require('./platform');
+const simpanBerkas = require('./berkas');
 
 const env = (k) => String(process.env[k] || '').trim();
 const aktif = () => !!(env('GDRIVE_CLIENT_ID') && env('GDRIVE_CLIENT_SECRET') && env('GDRIVE_REFRESH_TOKEN'));
@@ -29,6 +32,29 @@ function buatSalinan() {
   } catch (e) { try { fs.unlinkSync(f); } catch {} throw e; }
 }
 
+// Tabel yang tidak ikut cadangan database: foto disimpan dan dicadangkan terpisah.
+const TABEL_LUAR = /^(sqlite_|_cf_|berkas_foto$)/i;
+
+// Cadangan portabel (JSON, gzip) dari isi semua tabel. Dipakai di Cloudflare yang tidak mendukung VACUUM INTO.
+function salinanJson() {
+  const tabel = [];
+  for (const t of db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name").all()) {
+    if (TABEL_LUAR.test(t.name)) continue;
+    const kolom = db.prepare(`SELECT name FROM pragma_table_info('${t.name.replace(/'/g, "''")}')`).all().map(r => r.name);
+    const baris = db.prepare(`SELECT * FROM "${t.name.replace(/"/g, '""')}" ORDER BY rowid`).all()
+      .map(r => kolom.map(k => (Buffer.isBuffer(r[k]) || r[k] instanceof Uint8Array ? { $b64: Buffer.from(r[k]).toString('base64') } : r[k])));
+    tabel.push({ nama: t.name, sql: t.sql, kolom, baris });
+  }
+  return zlib.gzipSync(Buffer.from(JSON.stringify({ format: 'mitra-bunda-cadangan', versi: 1, dibuat: new Date().toISOString(), tabel })));
+}
+
+// Salinan database untuk diunduh atau diunggah: .db di Node, .json.gz di Cloudflare.
+function salinanDb() {
+  if (platform.cloudflare) return { isi: salinanJson(), ekstensi: 'json.gz', mime: 'application/gzip' };
+  const f = buatSalinan();
+  try { return { isi: fs.readFileSync(f), ekstensi: 'db', mime: 'application/x-sqlite3' }; } finally { try { fs.unlinkSync(f); } catch {} }
+}
+
 async function tokenAkses() {
   const r = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', signal: AbortSignal.timeout(60_000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -41,14 +67,13 @@ async function tokenAkses() {
 
 async function unggahDrive(tanggalWib = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) {
   if (!aktif()) throw new Error('Kredensial Google Drive belum diatur di variabel lingkungan.');
-  let f = null;
   try {
     // Kegagalan membuat salinan juga dicatat, agar halaman Cadangan Data tidak menampilkan "belum ada cadangan".
-    f = buatSalinan();
-    const isi = fs.readFileSync(f);
+    const salinan = salinanDb();
+    const isi = salinan.isi;
     const checksum = crypto.createHash('sha256').update(isi).digest('hex');
-    const nama = `mitra-bunda-${stempel()}.db`;
-    const meta = { name: nama, mimeType: 'application/x-sqlite3', description: `sha256:${checksum}; bytes:${isi.length}`, appProperties: { jenis: 'db', sha256: checksum, bytes: String(isi.length), tanggalWib }, ...(env('GDRIVE_FOLDER_ID') ? { parents: [env('GDRIVE_FOLDER_ID')] } : {}) };
+    const nama = `mitra-bunda-${stempel()}.${salinan.ekstensi}`;
+    const meta = { name: nama, mimeType: salinan.mime, description: `sha256:${checksum}; bytes:${isi.length}`, appProperties: { jenis: 'db', sha256: checksum, bytes: String(isi.length), tanggalWib }, ...(env('GDRIVE_FOLDER_ID') ? { parents: [env('GDRIVE_FOLDER_ID')] } : {}) };
     const batas = 'mb' + Date.now().toString(36);
     const tubuh = Buffer.concat([
       Buffer.from(`--${batas}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${batas}\r\nContent-Type: application/octet-stream\r\n\r\n`),
@@ -65,16 +90,15 @@ async function unggahDrive(tanggalWib = new Date(Date.now() + 7 * 3600e3).toISOS
     setelPengaturan('cadangan.tanda_terima', JSON.stringify(hasil));
     catat('berhasil', `${j.name} (${Math.round(isi.length / 1024)} KB)`);
     return hasil;
-  } catch (e) { try { catat('gagal', e.message); } catch {} throw e; } finally { if (f) try { fs.unlinkSync(f); } catch {} }
+  } catch (e) { try { catat('gagal', e.message); } catch {} throw e; }
 }
 
 // Foto (produk, resep, tanda tangan, bukti transfer, foto apotek) diunggah bertahap ke folder
 // "Mitra Bunda Foto" di Drive. Setiap foto diunggah sekali dan tidak pernah dihapus dari Drive,
 // termasuk bila fotonya dihapus dari aplikasi.
-const DIR_FOTO = () => process.env.FOTO_DIR || path.join(__dirname, '..', 'data', 'foto');
-const POLA_FOTO = /^[a-f0-9]{24}\.(png|jpg|webp)$/;
 const MIME_FOTO = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
-const BATAS_FOTO_PER_JALAN = 300;
+// Cloudflare membatasi jumlah permintaan keluar per pemanggilan, jadi foto diunggah bertahap.
+const BATAS_FOTO_PER_JALAN = platform.cloudflare ? 40 : 300;
 
 async function mintaDrive(token, url, opsi = {}) {
   const r = await fetch(url, { ...opsi, signal: AbortSignal.timeout(60_000), headers: { Authorization: 'Bearer ' + token, ...(opsi.headers || {}) } });
@@ -99,7 +123,7 @@ async function folderFoto(token) {
 async function unggahFoto({ token } = {}) {
   if (!aktif()) throw new Error('Kredensial Google Drive belum diatur di variabel lingkungan.');
   let lokal = [];
-  try { lokal = fs.readdirSync(DIR_FOTO()).filter(n => POLA_FOTO.test(n)).sort(); } catch {}
+  lokal = simpanBerkas.daftar();
   const sudah = new Set(db.prepare('SELECT nama FROM cadangan_foto').all().map(r => r.nama));
   const antre = lokal.filter(n => !sudah.has(n));
   const hasil = { baru: 0, sisa: 0, total: lokal.length };
@@ -109,8 +133,8 @@ async function unggahFoto({ token } = {}) {
       const folder = await folderFoto(token);
       const simpan = db.prepare('INSERT OR IGNORE INTO cadangan_foto (nama, drive_id, bytes, sha256) VALUES (?, ?, ?, ?)');
       for (const nama of antre.slice(0, BATAS_FOTO_PER_JALAN)) {
-        let isi;
-        try { isi = fs.readFileSync(path.join(DIR_FOTO(), nama)); } catch { continue; } // terhapus saat proses berjalan
+        const isi = simpanBerkas.baca(nama);
+        if (!isi) continue; // terhapus saat proses berjalan
         const checksum = crypto.createHash('sha256').update(isi).digest('hex');
         const meta = { name: nama, parents: [folder], appProperties: { jenis: 'foto', sha256: checksum } };
         const batas = 'mbf' + crypto.randomBytes(8).toString('hex');
@@ -193,7 +217,18 @@ function buatPemeriksaJadwal({ sekarang = () => Date.now(), baca = pengaturan, t
   };
 }
 
+// Cloudflare: Cron Trigger memanggil ini tiap 10 menit (pengganti setInterval di proses Node).
+let pemeriksaCf = null;
+function cekJadwalSekali() {
+  if (!aktif()) return Promise.resolve(false);
+  const nilai = Number(env('CADANGAN_JAM') || 2);
+  const jam = Number.isFinite(nilai) ? Math.min(23, Math.max(0, Math.floor(nilai))) : 2;
+  pemeriksaCf ||= buatPemeriksaJadwal({ jam });
+  return pemeriksaCf();
+}
+
 function mulaiJadwal() {
+  if (platform.cloudflare) return;
   if (!aktif() || process.env.NODE_ENV === 'test') return;
   const nilai = Number(env('CADANGAN_JAM') || 2);
   const jam = Number.isFinite(nilai) ? Math.min(23, Math.max(0, Math.floor(nilai))) : 2;
@@ -202,4 +237,4 @@ function mulaiJadwal() {
   setInterval(cek, 10 * 60e3).unref();
 }
 
-module.exports = { jadwalBerikutnya, aktif, buatSalinan, unggahDrive, unggahFoto, cadangkanSemua, terakhir, fotoTerakhir, mulaiJadwal, buatPemeriksaJadwal };
+module.exports = { cekJadwalSekali, salinanDb, salinanJson, tokenAkses, mintaDrive, jadwalBerikutnya, aktif, buatSalinan, unggahDrive, unggahFoto, cadangkanSemua, terakhir, fotoTerakhir, mulaiJadwal, buatPemeriksaJadwal };

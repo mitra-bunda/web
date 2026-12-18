@@ -1,13 +1,10 @@
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
 const { db, transaksi, pengaturan, setelPengaturan, log } = require('../db');
 const { halaman } = require('../views/tata-letak');
 const { esc } = require('../views/util');
 const { simpanFoto, hapusFoto } = require('./produk');
 const harga = require('../harga');
 
-const DIR_FOTO = process.env.FOTO_DIR || path.join(__dirname, '..', '..', 'data', 'foto');
 const MEDAN = [
   ['nama', 'Nama apotek', 'APOTEK_NAMA', 'Apotek Mitra Bunda'],
   ['alamat', 'Alamat apotek', 'APOTEK_ALAMAT', ''],

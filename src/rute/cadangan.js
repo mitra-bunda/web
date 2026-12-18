@@ -1,9 +1,10 @@
 'use strict';
-const fs = require('node:fs');
 const { halaman } = require('../views/tata-letak');
 const { esc } = require('../views/util');
-const { log } = require('../db');
+const { db, log } = require('../db');
 const cadangan = require('../cadangan');
+const platform = require('../platform');
+const KATA_PULIH = 'PULIHKAN';
 
 function halamanCadangan(req, res, sesi) {
   if (sesi.pengguna.peran !== 'pemilik') return res.html('Hanya pemilik dapat mengelola cadangan.', 403);
@@ -25,22 +26,20 @@ function halamanCadangan(req, res, sesi) {
            <p class="petunjuk">Semua cadangan disimpan tanpa dihapus otomatis. Foto disimpan di folder Mitra Bunda Foto dan tetap ada walaupun fotonya dihapus dari aplikasi.</p>
            <form method="post" action="/admin/pengaturan/cadangan" data-konfirmasi="Kirim salinan database dan foto baru ke Google Drive sekarang?"><input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">
            <button class="tombol tombol--primer" type="submit">Cadangkan Sekarang</button></form>`
-        : `<p>Cadangan otomatis belum aktif. Pemilik perlu mengisi variabel lingkungan GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, dan GDRIVE_REFRESH_TOKEN di Railway. GDRIVE_FOLDER_ID opsional.</p>`}
+        : `<p>Cadangan otomatis belum aktif. Pemilik perlu mengisi variabel lingkungan GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, dan GDRIVE_REFRESH_TOKEN di pengaturan server (Railway atau Cloudflare). GDRIVE_FOLDER_ID opsional.</p>`}
     </section>
     <section class="adm-panel formulir"><h2>Unduh Manual</h2>
       <p class="petunjuk">Berkas berisi seluruh data apotek, termasuk data resep dan pasien. Simpan di tempat aman dan jangan dibagikan.</p>
       <a class="tombol tombol--sekunder" href="/admin/pengaturan/cadangan/unduh">Unduh Salinan Database</a>
-    </section>`;
+    </section>${bagianPulihkan(sesi)}`;
   res.html(halaman({ judul: 'Cadangan Data', kini: '/admin/pengaturan', sesi, isi }));
 }
 
 function unduh(req, res, sesi) {
   if (sesi.pengguna.peran !== 'pemilik') return res.html('Hanya pemilik dapat mengelola cadangan.', 403);
-  const f = cadangan.buatSalinan();
-  try {
-    log(sesi.pengguna.id, 'cadangan.unduh', null);
-    res.unduh(fs.readFileSync(f), 'mitra-bunda-' + new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) + '.db', 'application/x-sqlite3');
-  } finally { try { fs.unlinkSync(f); } catch {} }
+  const s = cadangan.salinanDb();
+  log(sesi.pengguna.id, 'cadangan.unduh', null);
+  res.unduh(s.isi, 'mitra-bunda-' + new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) + '.' + s.ekstensi, s.mime);
 }
 
 async function kirim(req, res, sesi) {
@@ -53,4 +52,65 @@ async function kirim(req, res, sesi) {
   } catch (e) { res.alih('/admin/pengaturan/cadangan?galat=' + encodeURIComponent(e.message)); }
 }
 
-module.exports = { halamanCadangan, unduh, kirim };
+// ---------- Pulihkan Data (server Cloudflare) ----------
+function bagianPulihkan(sesi) {
+  if (!platform.cloudflare) return '';
+  const fotoKurang = (() => { try { return require('../pulihkan').hitungFotoKurang(); } catch { return 0; } })();
+  const csrf = `<input type="hidden" name="_csrf" value="${esc(sesi.csrf)}">`;
+  const konfirmasi = `<label class="medan"><span>Ketik ${KATA_PULIH} untuk Melanjutkan</span><input name="kata" autocomplete="off" required maxlength="20"></label>
+      <label class="medan"><span>Kata Sandi Admin</span><input type="password" name="sandi" autocomplete="current-password" required></label>`;
+  return `
+    <section class="adm-panel formulir"><h2>Pulihkan Data</h2>
+      <p class="petunjuk">Seluruh data di server ini diganti dengan isi cadangan, termasuk akun admin. Setelah selesai, semua pengguna perlu masuk lagi dengan nama pengguna dan kata sandi yang tersimpan di cadangan. Bila pemulihan gagal, data saat ini tidak berubah.</p>
+      ${cadangan.aktif() ? `<form method="post" action="/admin/pengaturan/cadangan/pulihkan-drive" data-konfirmasi="Ganti seluruh data dengan cadangan terbaru dari Google Drive?">${csrf}
+        <h3>Dari Cadangan Terbaru di Google Drive</h3>${konfirmasi}
+        <button class="tombol tombol--primer" type="submit">Pulihkan dari Google Drive</button></form>` : ''}
+      <form method="post" action="/admin/pengaturan/cadangan/pulihkan" enctype="multipart/form-data" data-konfirmasi="Ganti seluruh data dengan isi berkas cadangan ini?">${csrf}
+        <h3>Dari Berkas Cadangan</h3>
+        <label class="medan"><span>Berkas Cadangan (.db atau .json.gz)</span><input type="file" name="berkas" accept=".db,.gz,.json" required></label>
+        ${konfirmasi}
+        <button class="tombol tombol--sekunder" type="submit">Pulihkan dari Berkas</button></form>
+    </section>
+    ${cadangan.aktif() ? `<section class="adm-panel formulir"><h2>Pulihkan Foto</h2>
+      <p class="petunjuk">${fotoKurang ? `${fotoKurang} foto tercatat di cadangan tetapi belum ada di server ini.` : 'Semua foto yang tercatat di cadangan sudah ada di server ini.'} Foto diambil dari folder Mitra Bunda Foto di Google Drive, paling banyak 40 foto setiap kali tombol ditekan.</p>
+      ${fotoKurang ? `<form method="post" action="/admin/pengaturan/cadangan/pulihkan-foto">${csrf}<button class="tombol tombol--primer" type="submit">Pulihkan Foto dari Google Drive</button></form>` : ''}
+    </section>` : ''}`;
+}
+
+function periksaPulih(req, sesi) {
+  if (sesi.pengguna.peran !== 'pemilik') return 'Hanya pemilik dapat memulihkan data.';
+  const k = req.form.kolom;
+  if (String(k.kata || '').trim() !== KATA_PULIH) return `Ketik ${KATA_PULIH} dengan huruf kapital untuk melanjutkan.`;
+  const p = db.prepare('SELECT hash FROM pengguna WHERE id = ?').get(sesi.pengguna.id);
+  if (!p || !require('../auth').cocokSandi(String(k.sandi || ''), p.hash)) return 'Kata sandi admin salah.';
+  return '';
+}
+const galatKe = (res, pesan) => res.alih('/admin/pengaturan/cadangan?galat=' + encodeURIComponent(pesan));
+
+async function pulihkan(req, res, sesi, dariDrive) {
+  if (!platform.cloudflare) return galatKe(res, 'Pemulihan dari halaman ini hanya tersedia di server Cloudflare.');
+  const salah = periksaPulih(req, sesi); if (salah) return galatKe(res, salah);
+  const P = require('../pulihkan');
+  let h;
+  try {
+    if (dariDrive) h = await P.pulihkanDariDrive();
+    else {
+      const b = req.form.berkas.berkas;
+      if (!b) return galatKe(res, 'Pilih berkas cadangan lebih dulu.');
+      h = P.pulihkanDariBuffer(b.data);
+    }
+  } catch (e) { return galatKe(res, `Pemulihan gagal, data tidak berubah. ${e.message}`); }
+  log(null, 'cadangan.pulihkan', { oleh: sesi.pengguna.nama, sumber: h.berkas || 'unggahan', tabel: h.tabel, baris: h.baris, dilewati: h.dilewati });
+  res.alih('/masuk');
+}
+
+async function pulihkanFoto(req, res, sesi) {
+  if (!platform.cloudflare || sesi.pengguna.peran !== 'pemilik') return galatKe(res, 'Hanya pemilik di server Cloudflare.');
+  try {
+    const h = await require('../pulihkan').pulihkanFotoDrive();
+    const pesan = `${h.baru} foto dipulihkan.${h.sisa ? ` ${h.sisa} foto belum, tekan tombol lagi.` : ''}${h.gagal.length ? ` Gagal: ${h.gagal.slice(0, 3).join('; ')}.` : ''}`;
+    res.alih('/admin/pengaturan/cadangan?' + (h.gagal.length ? 'galat=' : 'pesan=') + encodeURIComponent(pesan));
+  } catch (e) { galatKe(res, e.message); }
+}
+
+module.exports = { halamanCadangan, unduh, kirim, pulihkan, pulihkanFoto };

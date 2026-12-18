@@ -29,7 +29,7 @@ function tiruDrive({ gagalFoto = false } = {}) {
   return panggil;
 }
 
-test('foto diunggah sekali ke folder Mitra Bunda Foto dan tidak pernah dihapus', async () => {
+test('foto diunggah sekali ke folder Mitra Bunda Foto dan tidak pernah dihapus', { skip: !!process.env.UJI_CF && 'tidak berlaku di Cloudflare: uji menulis foto langsung ke FOTO_DIR' }, async () => {
   const asli = global.fetch; Object.assign(process.env, ENV);
   const cadangan = require('../src/cadangan');
   const { db } = require('../src/db');
@@ -65,7 +65,7 @@ test('foto diunggah sekali ke folder Mitra Bunda Foto dan tidak pernah dihapus',
   } finally { global.fetch = asli; for (const k of Object.keys(ENV)) delete process.env[k]; }
 });
 
-test('kegagalan foto tidak membatalkan cadangan database dan tampil sebagai peringatan', async () => {
+test('kegagalan foto tidak membatalkan cadangan database dan tampil sebagai peringatan', { skip: !!process.env.UJI_CF && 'tidak berlaku di Cloudflare: uji menulis foto langsung ke FOTO_DIR' }, async () => {
   const asli = global.fetch; Object.assign(process.env, ENV);
   const cadangan = require('../src/cadangan');
   const { db } = require('../src/db');

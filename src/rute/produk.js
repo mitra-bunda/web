@@ -1,14 +1,11 @@
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
 const crypto = require('node:crypto');
 const { db, transaksi, catatJurnal, log } = require('../db');
 const { halaman } = require('../views/tata-letak');
 const { esc, rupiah, tgl } = require('../views/util');
 const { ikon } = require('../views/ikon');
 
-const DIR_FOTO = process.env.FOTO_DIR || path.join(__dirname, '..', '..', 'data', 'foto');
-fs.mkdirSync(DIR_FOTO, { recursive: true });
+const simpanBerkas = require('../berkas');
 const HARI_ED = 90;
 const harga = require('../harga');
 const GOLONGAN = { bebas: 'Obat bebas', bebas_terbatas: 'Obat bebas terbatas', keras: 'Obat keras (wajib resep)', prekursor: 'Prekursor/OOT (wajib resep)', non_obat: 'Bukan obat' };
@@ -39,10 +36,10 @@ function simpanFoto(berkas) {
   const j = jenisGambar(berkas.data);
   if (!j) throw new Error('Foto harus berformat JPG, PNG, atau WEBP.');
   const nama = crypto.randomBytes(12).toString('hex') + '.' + j;
-  fs.writeFileSync(path.join(DIR_FOTO, nama), berkas.data);
+  simpanBerkas.tulis(nama, berkas.data);
   return nama;
 }
-function hapusFoto(nama) { if (nama && /^[a-f0-9]{24}\.(png|jpg|webp)$/.test(nama)) fs.rmSync(path.join(DIR_FOTO, nama), { force: true }); }
+function hapusFoto(nama) { simpanBerkas.hapus(nama); }
 
 const SQL_DAFTAR = `
 SELECT p.*, k.nama kategori,
@@ -360,10 +357,10 @@ function eksporCsv(req, res) {
 
 function kirimFoto(req, res, nama, cache = 'private, max-age=86400') {
   if (!/^[a-f0-9]{24}\.(png|jpg|webp)$/.test(nama)) { res.writeHead(404); return res.end(); }
-  const f = path.join(DIR_FOTO, nama);
-  if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'Content-Type': { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }[nama.split('.').pop()], 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
-  fs.createReadStream(f).pipe(res);
+  const isi = simpanBerkas.baca(nama);
+  if (!isi) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }[nama.split('.').pop()], 'Content-Length': isi.length, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
+  res.end(isi);
 }
 
 module.exports = { SQL_BOLEH_PUBLIK, BENTUK, gambarProduk, bolehTampil, tampil, tampilMassal, imporKatalog, GOLONGAN, WAJIB_RESEP, simpanFoto, hapusFoto, jenisGambar, daftar, formulir, simpanBaru, ubah, hapus, eksporCsv, kirimFoto, status, SQL_DAFTAR, hariIni, HARI_ED };

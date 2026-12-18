@@ -6,9 +6,16 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mb-'));
 process.env.DB_PATH = path.join(tmp, 'uji.db'); process.env.FOTO_DIR = path.join(tmp, 'foto');
 process.env.ADMIN_EMAIL = 'pemilik@uji.id'; process.env.ADMIN_PASSWORD = 'sandi-uji-panjang'; process.env.ADMIN_NAMA = 'Rina Lestari';
 process.env.PORT = '0';
+// UJI_CF=1: jalankan aplikasi dengan jalur kode Cloudflare (database Durable Object tiruan, foto di tabel).
+if (process.env.UJI_CF) {
+  const { DatabaseDO } = require('../src/cloudflare/sqlite-do');
+  const storage = require('./cf-tiruan').buatStorage(path.join(tmp, 'do.sqlite'));
+  globalThis.__MB_CF__ = { db: new DatabaseDO(storage), storage };
+}
 let server, dasar;
-async function siap() { server = require('../src/server'); await new Promise(r => server.listening ? r() : server.on('listening', r)); dasar = `http://127.0.0.1:${server.address().port}`; }
-function tutup() { server.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
+// UJI_URL=http://localhost:8790 menjalankan uji HTTP terhadap server yang sudah berjalan (mis. wrangler dev).
+async function siap() { if (process.env.UJI_URL) { dasar = process.env.UJI_URL; return; } server = require('../src/server'); await new Promise(r => server.listening ? r() : server.on('listening', r)); dasar = `http://127.0.0.1:${server.address().port}`; }
+function tutup() { if (server) server.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
 const minta = (p, o = {}) => fetch(dasar + p, { redirect: 'manual', ...o });
 const form = (o) => new URLSearchParams(o);
 async function masuk() {

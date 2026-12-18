@@ -70,7 +70,7 @@ function kirim(res, { P, kini, judul, deskripsi, isi, kepala = '', status = 200 
     <div><b>Layanan Kami</b>${LAYANAN().slice(0, 5).map(l => `<a href="/layanan">${esc(l.nama)}</a>`).join('')}</div>
     <div><b>Hubungi Kami</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.telepon ? `<span>Telp. ${esc(P.telepon)}</span>` : ''}${P.whatsapp ? `<a href="${esc(wa)}" rel="noopener" target="_blank">WhatsApp ${esc(P.whatsapp)}</a>` : ''}${P.jam_buka ? `<span>${esc(P.jam_buka)}</span>` : ''}</div>
   </div>
-  <p class="s-kaki__hak">© ${new Date().getFullYear()} ${esc(P.nama)}. Seluruh hak cipta dilindungi.${P.nib ? ` NIB ${esc(P.nib)}.` : ''}</p>
+  <p class="s-kaki__hak">© ${new Date(Date.now() + 7 * 3600e3).getUTCFullYear()} ${esc(P.nama)}. Seluruh hak cipta dilindungi.${P.nib ? ` NIB ${esc(P.nib)}.` : ''}</p>
 </div></footer>
 ${wa ? `<a class="s-wa-melayang" href="${esc(wa)}" rel="noopener" target="_blank" aria-label="Kirim pesan WhatsApp">${IKON_WA}</a>` : ''}
 </body></html>`;

@@ -19,7 +19,7 @@ function faktur(csrf, pid, noFaktur) {
   return b;
 }
 
-test('transaksi selama Mode Uji Coba tidak masuk ke data apotek', async () => {
+test('transaksi selama Mode Uji Coba tidak masuk ke data apotek', { skip: !!process.env.UJI_CF && 'tidak berlaku di Cloudflare: Mode Uji Coba belum tersedia di Cloudflare' }, async () => {
   const { kuki, csrf } = await masuk();
   const { db } = require('../src/db');
   const pid = Number(db.prepare("INSERT INTO produk (nama, harga_jual) VALUES ('Akurat Uji', 8000)").run().lastInsertRowid);
@@ -68,7 +68,7 @@ test('transaksi selama Mode Uji Coba tidak masuk ke data apotek', async () => {
   assert.strictEqual(hitung(db).pembelian, asli.pembelian + 1);
 });
 
-test('atur ulang membuang data uji dan logout di mode uji mengakhiri sesi asli', async () => {
+test('atur ulang membuang data uji dan logout di mode uji mengakhiri sesi asli', { skip: !!process.env.UJI_CF && 'tidak berlaku di Cloudflare: Mode Uji Coba belum tersedia di Cloudflare' }, async () => {
   const { kuki, csrf } = await masuk();
   const { db } = require('../src/db');
   const pid = Number(db.prepare("INSERT INTO produk (nama, harga_jual) VALUES ('Atur Ulang Uji', 8000)").run().lastInsertRowid);

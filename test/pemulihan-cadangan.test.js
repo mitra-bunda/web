@@ -29,7 +29,7 @@ function jalankanApp(dbPath) {
   });
 }
 
-test('cadangan dapat dipulihkan dan dijalankan ulang tanpa kehilangan transaksi', async () => {
+test('cadangan dapat dipulihkan dan dijalankan ulang tanpa kehilangan transaksi', { skip: !!process.env.UJI_CF && 'tidak berlaku di Cloudflare: skrip pulihkan.js khusus berkas .db di Node' }, async () => {
   const { kuki, csrf } = await masuk();
   const { db } = require('../src/db');
   const pid = db.prepare("INSERT INTO produk (nama, harga_jual) VALUES ('Produk Pulih', 5000)").run().lastInsertRowid;
@@ -74,7 +74,7 @@ test('cadangan dapat dipulihkan dan dijalankan ulang tanpa kehilangan transaksi'
   } finally { fs.rmSync(snapshot, { force: true }); }
 });
 
-test('pemeriksa menolak berkas rusak, checksum salah, dan jurnal tidak seimbang', () => {
+test('pemeriksa menolak berkas rusak, checksum salah, dan jurnal tidak seimbang', { skip: !!process.env.UJI_CF && 'tidak berlaku di Cloudflare: skrip pulihkan.js khusus berkas .db di Node' }, () => {
   const rusak = path.join(kerja, 'rusak.db');
   fs.writeFileSync(rusak, 'bukan sqlite');
   assert.strictEqual(periksa(rusak).ok, false);

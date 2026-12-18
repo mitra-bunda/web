@@ -32,6 +32,7 @@ function halamanUji(req, res, sesi) {
 function setel(sesi, nilai) { db.prepare('UPDATE sesi SET uji = ? WHERE id = ?').run(nilai, sesi.id); }
 
 function mulai(req, res, sesi) {
+  if (require('../platform').cloudflare) return res.alih('/admin/uji?pesan=' + encodeURIComponent('Mode Uji Coba belum tersedia di server Cloudflare.'));
   // Salin data apotek terbaru, kecuali ada sesi lain yang sedang uji coba (data ujinya tidak dibuang).
   const lain = db.prepare('SELECT COUNT(*) n FROM sesi WHERE uji = 1 AND id <> ? AND kedaluwarsa > ?').get(sesi.id, Date.now()).n;
   if (!lain) buatDataUji();

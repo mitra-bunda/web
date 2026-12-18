@@ -25,7 +25,7 @@ test('admin melihat daftar Customer terdaftar, mencari, dan mengekspor', async (
   assert.match(r, /value="\+6281200001111"/);
 });
 
-test('Kosongkan Transaksi membuang transaksi, mengembalikan stok awal, dan menyimpan cadangan', async () => {
+test('Kosongkan Transaksi membuang transaksi, mengembalikan stok awal, dan menyimpan cadangan', { skip: !!process.env.UJI_CF && 'tidak berlaku di Cloudflare: tanpa salinan lokal; wajib Google Drive (diuji di pulihkan.test.js)' }, async () => {
   const { kuki, csrf } = await masuk();
   const { db, transaksi, catatJurnal } = require('../src/db');
   const kirim = (jalur, body) => minta(jalur, { method: 'POST', body, headers: { cookie: kuki } });

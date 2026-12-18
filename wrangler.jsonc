@@ -1,0 +1,22 @@
+// Konfigurasi Cloudflare Workers untuk Apotek Mitra Bunda. Panduan: docs/CLOUDFLARE.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "apotek-mitra-bunda",
+  "main": "src/cloudflare/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "alias": { "node:sqlite": "./src/cloudflare/tanpa-sqlite.js" },
+  // Bundel ESM tidak punya __dirname; jalur berkas lokal tidak dipakai di Cloudflare.
+  "define": { "__dirname": "\"/app/src\"" },
+  "build": { "command": "node scripts/cf-aset.js" },
+  "assets": { "directory": "./.cf-aset" },
+  "durable_objects": { "bindings": [{ "name": "APOTEK", "class_name": "Apotek" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Apotek"] }],
+  // Pemeriksa jadwal cadangan Google Drive (jam cadangan diatur lewat CADANGAN_JAM, WIB).
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "observability": { "enabled": true },
+  // Variabel lain (APOTEK_*, ADMIN_*, GDRIVE_*) diisi di dashboard Cloudflare dan tidak ditimpa saat deploy.
+  "keep_vars": true,
+  "vars": { "NODE_ENV": "production" }
+}

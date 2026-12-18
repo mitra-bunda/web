@@ -25,7 +25,7 @@ test('(1) produk di kategori obat keras, OOT, atau berlabel prekursor tidak tamp
   assert.doesNotMatch(adm, new RegExp(`value="${salahIsi}" form="form-massal"`));
 });
 
-test('(4) Mode Uji Coba: nomor berawalan UJI- dan watermark di dokumen cetak', async () => {
+test('(4) Mode Uji Coba: nomor berawalan UJI- dan watermark di dokumen cetak', { skip: !!process.env.UJI_CF && 'Mode Uji Coba belum tersedia di Cloudflare' }, async () => {
   const { kuki, csrf } = await masuk();
   const { db } = require('../src/db');
   const pid = Number(db.prepare("INSERT INTO produk (nama, harga_jual) VALUES ('Produk Nomor Uji', 5000)").run().lastInsertRowid);
