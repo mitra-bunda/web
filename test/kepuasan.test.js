@@ -63,9 +63,9 @@ test('admin: wajib masuk, Dashboard, filter, ekspor, QR Code, dan hapus', async 
   assert.match(await buka('/admin/kepuasan/ekspor.csv?nilai=1'), /Budi Rahasia/);
   assert.match(h, /id="judul-ringkasan"/);
   const lap = await buka('/admin/kepuasan/laporan');
-  assert.match(lap, /LAPORAN KEPUASAN CUSTOMER[\s\S]*Jumlah Penilaian<\/th><td>5<[\s\S]*2,60 dari 3 <span[^>]*>Sangat Puas</);
-  assert.match(lap, /<td>4 \(80%\)<\/td><td>0 \(0%\)<\/td><td>1 \(20%\)<\/td>/);
-  assert.match(lap, /Budi R\.[^<]*Tidak Puas/); assert.doesNotMatch(lap, /628120|Budi Rahasia|Siti Contoh/);
+  assert.match(lap, /Laporan Kepuasan Customer[\s\S]*Jumlah Penilaian<\/th><td>5<[\s\S]*2,60 dari 3 <span[^>]*>Sangat Puas</);
+  assert.match(lap, /Sangat Puas<\/span><\/td><td class=\"kpr-n\">4<\/td><td class=\"kpr-n\">80%<[\s\S]*Tidak Puas<\/span><\/td><td class=\"kpr-n\">1<\/td><td class=\"kpr-n\">20%</);
+  assert.match(lap, /<td>Budi R\.<\/td><td>Tidak Puas<\/td><td class=\"kpa-saran\">Antrean lama</); assert.doesNotMatch(lap, /628120|Budi Rahasia|Siti Contoh/);
   const hari = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
   const banding = await buka(`/admin/kepuasan/laporan?dari=${new Date(Date.parse(hari) - 6 * 864e5).toISOString().slice(0, 10)}&sampai=${hari}`);
   assert.match(banding, /Jumlah Penilaian<\/th><td>4</); assert.match(banding, /Dibanding 7 Hari Sebelumnya<\/th><td>Turun 0,50</);

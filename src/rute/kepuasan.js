@@ -41,16 +41,25 @@ function tautan(req) {
   return `${process.env.NODE_ENV === 'production' ? 'https' : 'http'}://${domain.replace(/[^a-zA-Z0-9.:-]/g, '')}/puas`;
 }
 
+// Persentase bulat yang selalu berjumlah 100 (sisa pembulatan diberikan ke pecahan terbesar).
+function persenBulat(nilai) {
+  const total = nilai.reduce((a, b) => a + b, 0);
+  if (!total) return nilai.map(() => 0);
+  const tepat = nilai.map(n => 100 * n / total), hasil = tepat.map(Math.floor);
+  const sisa = 100 - hasil.reduce((a, b) => a + b, 0);
+  tepat.map((t, i) => [t - hasil[i], i]).sort((a, b) => b[0] - a[0]).slice(0, sisa).forEach(([, i]) => hasil[i]++);
+  return hasil;
+}
+
 function ringkas(syarat = '1 = 1', param = []) {
   const r = db.prepare(`SELECT COUNT(*) n, AVG(total / 8.0) rata, ${KOLOM.map(k => `AVG(${k}) ${k}`).join(', ')},
     ${PILIHAN.map(([v]) => `SUM(${KOLOM.map(k => `(${k} = ${v})`).join(' + ')}) j${v}`).join(', ')},
     ${KOLOM.flatMap(k => PILIHAN.map(([v]) => `SUM(${k} = ${v}) ${k}_${v}`)).join(', ')},
     SUM(total < 12) rendah, SUM(total >= 20) tinggi FROM kepuasan WHERE ${syarat}`).get(...param);
-  const jawaban = r.n * ASPEK.length;
+  const [p3, p2, p1] = persenBulat([r.j3, r.j2, r.j1].map(Number));
   return { n: r.n, rata: r.rata || 0, rendah: r.rendah || 0, tinggi: r.tinggi || 0,
     sebar: KOLOM.map(k => Object.fromEntries(PILIHAN.map(([v]) => [v, r[`${k}_${v}`] || 0]))), aspek: KOLOM.map(k => r[k] || 0),
-    persen: Object.fromEntries(PILIHAN.map(([v]) => [v, jawaban ? Math.round(100 * r['j' + v] / jawaban) : 0])),
-    puas: jawaban ? Math.round(100 * (r.j3 + r.j2) / jawaban) : 0 };
+    persen: { 3: p3, 2: p2, 1: p1 }, puas: p3 + p2 };
 }
 
 /* ===== Formulir publik ===== */
@@ -156,11 +165,15 @@ const statusCustomer = (b) => (b.belanja ? `Pernah Belanja (${b.belanja} kali)` 
 const geser = (t, n) => new Date(Date.parse(t + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 
 // Ringkasan dihitung dari data, berbentuk tabel dua kolom untuk halaman admin dan laporan PDF.
+const tandaNilai = (g) => `<span class="kpr-tanda kpr-tanda--${g}">${NILAI[g]}</span>`;
+const tabelAspek = (r) => `<table class="kpr kpr--angka"><thead><tr><th scope="col" class="kpr-no">No.</th><th scope="col">Jenis Pelayanan</th>${PILIHAN.map(([, t]) => `<th scope="col" class="kpr-n">${t}</th>`).join('')}<th scope="col" class="kpr-n">Nilai</th></tr></thead><tbody>
+  ${ASPEK.map((a, i) => `<tr><td class="kpr-no">${i + 1}</td><td>${a}</td>${PILIHAN.map(([v]) => `<td class="kpr-n">${r.sebar[i][v]}</td>`).join('')}<td class="kpr-n"><b>${angka(r.aspek[i])}</b></td></tr>`).join('')}</tbody>
+  <tfoot><tr><td colspan="2">Seluruh Aspek</td>${PILIHAN.map(([v]) => `<td class="kpr-n">${r.persen[v]}%</td>`).join('')}<td class="kpr-n">${angka(r.rata)}</td></tr></tfoot></table>`;
 function ringkasan(s, r) {
   const aspek = (n) => { const x = ASPEK.filter((_, i) => angka(r.aspek[i]) === angka(n)); return `${x[0]}${x.length > 1 ? ` dan ${x.length - 1} aspek lain` : ''} (${angka(n)})`; };
   const atas = Math.max(...r.aspek), bawah = Math.min(...r.aspek);
   const b = [['Jumlah Penilaian', `${r.n}`],
-    ['Nilai Rata-rata', `${angka(r.rata)} dari 3 <span class="kpr-tanda kpr-tanda--${golongan(r.rata * 8)}">${NILAI[golongan(r.rata * 8)]}</span>`],
+    ['Nilai Rata-rata', `${angka(r.rata)} dari 3 ${tandaNilai(golongan(r.rata * 8))}`],
     ['Jawaban Puas dan Sangat Puas', `${r.puas}%`]];
   if (angka(atas) === angka(bawah)) b.push(['Nilai per Aspek', `Semua aspek sama (${angka(atas)})`]);
   else b.push(['Aspek Terbaik', aspek(atas)], ['Aspek yang Perlu Ditingkatkan', aspek(bawah)]);
@@ -174,10 +187,10 @@ function ringkasan(s, r) {
       b.push([`Dibanding ${hari} Hari Sebelumnya`, beda ? `${beda > 0 ? 'Naik' : 'Turun'} ${angka(Math.abs(beda) / 100)}` : 'Tidak berubah']);
     }
   }
-  return `<table class="kpr"><thead><tr><th scope="col">Keterangan</th><th scope="col">Hasil</th></tr></thead><tbody>${b.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>${r.n < 30 ? '<p class="kpr-catatan">Penilaian masih di bawah 30, sehingga hasil belum tentu mewakili seluruh Customer.</p>' : ''}`;
+  if (r.n < 30) b.push(['Catatan', 'Di bawah 30 penilaian, belum tentu mewakili seluruh Customer']);
+  return `<table class="kpr kpr--dua"><thead><tr><th scope="col">Keterangan</th><th scope="col">Hasil</th></tr></thead><tbody>${b.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>`;
 }
 
-const kelasNilai = { 3: 'tanda--titip', 2: 'tanda--titip', 1: 'tanda--habis' };
 
 function daftar(req, res, sesi) {
   const s = saringan(req.query);
@@ -213,20 +226,20 @@ function daftar(req, res, sesi) {
     </form>
     ${r.n ? `<section class="adm-panel" aria-labelledby="judul-ringkasan"><h2 class="sub-judul" id="judul-ringkasan">Ringkasan</h2>${ringkasan(s, r)}</section>
     <section class="adm-panel" aria-labelledby="judul-aspek"><h2 class="sub-judul" id="judul-aspek">Nilai per Aspek</h2>
-      <ul class="kpa-aspek">${ASPEK.map((a, i) => `<li><span>${a}</span><b>${angka(r.aspek[i])}</b><progress max="3" value="${r.aspek[i].toFixed(2)}" aria-label="${a}: ${angka(r.aspek[i])} dari 3"></progress></li>`).join('')}</ul>
-      <p class="petunjuk">Sebaran jawaban: Sangat Puas ${r.persen[3]}%, Puas ${r.persen[2]}%, Tidak Puas ${r.persen[1]}%.</p>
+      ${tabelAspek(r)}
     </section>` : ''}
     <section class="adm-panel" aria-labelledby="judul-masuk"><h2 class="sub-judul" id="judul-masuk">Penilaian Masuk</h2>
-      ${tampil.length ? `<ul class="kpa-daftar">${tampil.map(b => `<li>
-        <div class="kpa-kepala"><b>${esc(b.nama)}</b><span class="tanda ${kelasNilai[golongan(b.total)]}">${NILAI[golongan(b.total)]}, ${angka(b.total / 8)}</span>${b.tampil ? '<span class="tanda tanda--ed">Tampil di Situs</span>' : ''}</div>
-        <small>${tgl(b.tanggal)} · ${esc(b.whatsapp)} · ${statusCustomer(b)}</small>
-        ${b.saran ? `<p class="kpa-saran">${esc(b.saran)}</p>${b.izin ? '' : '<small>Customer tidak mengizinkan saran ini ditampilkan di situs.</small>'}` : ''}
-        <details><summary>Lihat Rincian Jawaban</summary><dl>${ASPEK.map((a, i) => `<dt>${a}</dt><dd>${NILAI[b[KOLOM[i]]]}</dd>`).join('')}</dl></details>
-        <div class="baris-aksi">
-          <a class="tombol tombol--sekunder tombol--kecil" href="https://wa.me/${esc(b.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">Chat WhatsApp</a>
-          ${b.izin && b.saran ? `<form method="post" action="/admin/kepuasan/${b.id}/tampil" data-konfirmasi="${b.tampil ? 'Saran ini tidak lagi terlihat di Beranda situs.' : 'Saran dan nama singkat Customer akan terlihat di Beranda situs.'}">${sembunyi}<input type="hidden" name="tampil" value="${b.tampil ? 0 : 1}"><button class="tombol tombol--sekunder tombol--kecil" type="submit">${b.tampil ? 'Sembunyikan' : 'Tampilkan di Situs'}</button></form>` : ''}
+      ${tampil.length ? `<table class="kpr kpa-masuk"><thead><tr><th scope="col">Tanggal</th><th scope="col">Customer</th><th scope="col">Penilaian</th><th scope="col">Saran</th><th scope="col">Tindakan</th></tr></thead><tbody>${tampil.map(b => `<tr>
+        <td data-label="Tanggal">${tgl(b.tanggal)}</td>
+        <td data-label="Customer"><div><b>${esc(b.nama)}</b><small>${esc(b.whatsapp)}</small><small>${statusCustomer(b)}</small></div></td>
+        <td data-label="Penilaian"><div>${tandaNilai(golongan(b.total))}<small>Nilai ${angka(b.total / 8)}</small></div></td>
+        <td data-label="Saran"><div>${b.saran ? `<p class="kpa-saran">${esc(b.saran)}</p><small>${b.tampil ? 'Tampil di situs.' : b.izin ? 'Belum tampil di situs.' : 'Tidak diizinkan tampil di situs.'}</small>` : '-'}
+          <details><summary>Lihat Rincian Jawaban</summary><table class="kpr kpr--dua"><tbody>${ASPEK.map((a, i) => `<tr><th scope="row">${a}</th><td>${NILAI[b[KOLOM[i]]]}</td></tr>`).join('')}</tbody></table></details></div></td>
+        <td data-label="Tindakan"><div class="kpa-aksi">
+          <a class="tombol tombol--sekunder tombol--kecil" href="https://wa.me/${esc(b.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          ${b.izin && b.saran ? `<form method="post" action="/admin/kepuasan/${b.id}/tampil" data-konfirmasi="${b.tampil ? 'Saran ini tidak lagi terlihat di Beranda situs.' : 'Saran dan nama singkat Customer akan terlihat di Beranda situs.'}">${sembunyi}<input type="hidden" name="tampil" value="${b.tampil ? 0 : 1}"><button class="tombol tombol--sekunder tombol--kecil" type="submit">${b.tampil ? 'Sembunyikan' : 'Tampilkan'}</button></form>` : ''}
           <form method="post" action="/admin/kepuasan/${b.id}/hapus" data-konfirmasi="Penilaian dari ${esc(b.nama)} dihapus permanen dan nilai rata-rata dihitung ulang.">${sembunyi}<button class="tombol tombol--sekunder tombol--kecil kpa-hapus" type="submit">Hapus</button></form>
-        </div></li>`).join('')}</ul>
+        </div></td></tr>`).join('')}</tbody></table>
       <p class="petunjuk">Menampilkan ${tampil.length} dari ${r.n} penilaian.</p>
       ${r.n > tampil.length ? `<a class="tombol tombol--sekunder" href="/admin/kepuasan?${esc(new URLSearchParams([...new URLSearchParams(s.teks), ['hal', hal + 1]]).toString())}">Muat Lebih Banyak</a>` : ''}`
         : `<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${s.teks ? 'Penilaian Tidak Ditemukan' : 'Belum Ada Penilaian'}</h3><p>${s.teks ? 'Ubah atau hapus filter.' : 'Penilaian yang dikirim Customer akan tampil di sini.'}</p></div>`}
@@ -281,24 +294,22 @@ function laporan(req, res, sesi) {
   const saran = baris(syaratSaran, SARAN_LAPORAN);
   const periode = s.f.dari || s.f.sampai ? `${s.f.dari ? tgl(s.f.dari) : 'Awal data'} sampai ${tgl(s.f.sampai || hariIni())}` : 'Seluruh data';
   const filter = [s.f.nilai && `Penilaian ${NILAI[s.f.nilai]}`, s.f.saran && { ada: 'Ada Saran', tampil: 'Tampil di Situs', sembunyi: 'Diizinkan, Belum Tampil' }[s.f.saran], s.f.q && `Pencarian "${s.f.q}"`].filter(Boolean).join(', ');
-  const persen = (n) => `${n} (${Math.round(100 * n / r.n)}%)`;
-  const isi = `<div class="dok__kop"><img src="/aset/img/logo-512.png" alt=""><div><b>${esc(P.nama)}</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.whatsapp || P.telepon ? `<span>${esc(P.whatsapp ? 'WhatsApp ' + P.whatsapp : 'Telp. ' + P.telepon)}</span>` : ''}</div></div>
-    <h1>LAPORAN KEPUASAN CUSTOMER</h1>
-    <dl class="dok__meta"><dt>Periode</dt><dd>${periode}</dd>${filter ? `<dt>Filter</dt><dd>${esc(filter)}</dd>` : ''}<dt>Tanggal Cetak</dt><dd>${tgl(hariIni())}</dd></dl>
-    ${r.n ? `<h2 class="dok__sub">Ringkasan</h2>${ringkasan(s, r)}
-    <h2 class="dok__sub">Penilaian Keseluruhan per Customer</h2>
-    <table class="dok__tabel kpl-tabel"><thead><tr><th>Sangat Puas</th><th>Puas</th><th>Tidak Puas</th></tr></thead><tbody><tr><td>${persen(r.tinggi)}</td><td>${persen(r.n - r.tinggi - r.rendah)}</td><td>${persen(r.rendah)}</td></tr></tbody></table>
-    <h2 class="dok__sub">Nilai per Aspek</h2>
-    <div class="dok__gulir"><table class="dok__tabel kpl-tabel"><thead><tr><th>No.</th><th>Jenis Pelayanan</th><th class="kanan">Sangat Puas</th><th class="kanan">Puas</th><th class="kanan">Tidak Puas</th><th class="kanan">Nilai</th></tr></thead><tbody>
-    ${ASPEK.map((a, i) => `<tr><td>${i + 1}</td><td>${a}</td>${PILIHAN.map(([v]) => `<td class="kanan">${r.sebar[i][v]}</td>`).join('')}<td class="kanan"><b>${angka(r.aspek[i])}</b></td></tr>`).join('')}</tbody></table></div>
-    <h2 class="dok__sub">Saran Customer</h2>
-    ${saran.length ? `<ul class="kpl-saran">${saran.map(b => `<li><p>${esc(b.saran)}</p><small>${esc(namaSingkat(b.nama))}, ${tgl(b.tanggal)}, ${NILAI[golongan(b.total)]}</small></li>`).join('')}</ul>${jumlahSaran > saran.length ? `<p class="dok__kecil">Menampilkan ${saran.length} saran terbaru dari ${jumlahSaran}. Data lengkap tersedia di Ekspor Excel.</p>` : ''}` : '<p>Tidak ada saran pada periode ini.</p>'}
-    <p class="dok__kecil">Skala: Sangat Puas 3, Puas 2, Tidak Puas 1. Penilaian keseluruhan: rata-rata 2,50 ke atas Sangat Puas, 1,50 sampai di bawah 2,50 Puas, di bawah 1,50 Tidak Puas. Nama disingkat dan nomor WhatsApp tidak dicantumkan.</p>`
-      : '<p class="dok__tengah">Tidak ada penilaian yang sesuai dengan periode dan filter ini.</p>'}`;
+  const sebaran = [[3, r.tinggi], [2, r.n - r.tinggi - r.rendah], [1, r.rendah]];
+  const persen = persenBulat(sebaran.map(x => x[1]));
+  const kepala = [['Periode', periode], ['Tanggal Cetak', tgl(hariIni())], ['Filter', esc(filter) || 'Tanpa Filter'], ['Disusun Oleh', esc(sesi.pengguna.nama)]];
+  const bagian = (judul, isi) => `<section class="kpl-bagian"><h2>${judul}</h2>${isi}</section>`;
+  const isi = `<header class="kpl-kepala"><img src="/aset/img/logo-512.png" alt="" width="56" height="56"><div><b>${esc(P.nama)}</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.whatsapp || P.telepon ? `<span>${esc(P.whatsapp ? 'WhatsApp ' + P.whatsapp : 'Telp. ' + P.telepon)}</span>` : ''}</div><h1>Laporan Kepuasan Customer</h1></header>
+    <table class="kpr kpl-info"><tbody>${[0, 2].map(i => `<tr>${kepala.slice(i, i + 2).map(([k, v]) => `<th scope="row">${k}</th><td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    ${r.n ? `<div class="kpl-dua">${bagian('1. Ringkasan', ringkasan(s, r))}
+    ${bagian('2. Sebaran Penilaian', `<table class="kpr kpr--angka"><thead><tr><th scope="col">Penilaian</th><th scope="col" class="kpr-n">Customer</th><th scope="col" class="kpr-n">Persentase</th></tr></thead><tbody>${sebaran.map(([v, n], i) => `<tr><td>${tandaNilai(v)}</td><td class="kpr-n">${n}</td><td class="kpr-n">${persen[i]}%</td></tr>`).join('')}</tbody><tfoot><tr><td>Jumlah</td><td class="kpr-n">${r.n}</td><td class="kpr-n">100%</td></tr></tfoot></table>
+      <table class="kpr kpr--angka kpl-skala"><thead><tr><th scope="col">Dasar Penilaian</th><th scope="col" class="kpr-n">Skor</th><th scope="col" class="kpr-n">Rata-rata</th></tr></thead><tbody><tr><td>Sangat Puas</td><td class="kpr-n">3</td><td class="kpr-n">2,50-3,00</td></tr><tr><td>Puas</td><td class="kpr-n">2</td><td class="kpr-n">1,50-2,49</td></tr><tr><td>Tidak Puas</td><td class="kpr-n">1</td><td class="kpr-n">1,00-1,49</td></tr></tbody></table>`)}</div>
+    ${bagian('3. Nilai per Aspek', tabelAspek(r))}
+    ${bagian('4. Saran Customer', `<table class="kpr kpl-saran"><thead><tr><th scope="col" class="kpr-no">No.</th><th scope="col">Tanggal</th><th scope="col">Customer</th><th scope="col">Penilaian</th><th scope="col">Saran</th></tr></thead><tbody>${saran.map((b, i) => `<tr><td class="kpr-no">${i + 1}</td><td>${tgl(b.tanggal)}</td><td>${esc(namaSingkat(b.nama))}</td><td>${NILAI[golongan(b.total)]}</td><td class="kpa-saran">${esc(b.saran)}</td></tr>`).join('') || '<tr><td colspan="5">Tidak ada saran pada periode ini.</td></tr>'}</tbody><tfoot class="kpl-catatan"><tr><td colspan="5">${jumlahSaran > saran.length ? `Menampilkan ${saran.length} saran terbaru dari ${jumlahSaran}. ` : ''}Nama disingkat dan nomor WhatsApp tidak dicantumkan. Data lengkap tersedia di Ekspor Excel.</td></tr></tfoot></table>`)}`
+      : '<table class="kpr"><tbody><tr><td>Tidak ada penilaian yang sesuai dengan periode dan filter ini.</td></tr></tbody></table>'}`;
   log(sesi.pengguna.id, 'kepuasan.laporan', { jumlah: r.n });
   res.html(halamanPolos({ judul: `Laporan Kepuasan Customer ${s.f.dari || s.f.sampai ? `${s.f.dari || 'awal'} sampai ${s.f.sampai || hariIni()}` : hariIni()}`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css"><link rel="stylesheet" href="/aset/css/kepuasan-admin.css">', isi: `
   <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/kepuasan${s.teks ? '?' + esc(s.teks) : ''}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
-  <article class="dok dok--lebar">${isi}</article><script src="/aset/js/cetak.js"></script>` }));
+  <article class="dok dok--lebar kpl">${isi}</article><script src="/aset/js/cetak.js"></script>` }));
 }
 
 function panelDashboard() {
