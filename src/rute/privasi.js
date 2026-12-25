@@ -5,7 +5,7 @@
 const { esc } = require('../views/util');
 const { profil } = require('./pengaturan');
 
-const BERLAKU = '15 November 2026';
+const BERLAKU = '25 Desember 2026';
 
 function halaman(req, res) {
   const P = profil();
@@ -35,8 +35,9 @@ function halaman(req, res) {
 <li><b>Transaksi:</b> nomor nota, tanggal, barang atau jasa, jumlah, harga, cara bayar, serta nama atau alamat pada invoice bila Anda memintanya.</li>
 <li><b>Pesanan dan pembayaran:</b> produk yang dipesan, status pesanan, foto bukti transfer yang Anda unggah, dan catatan verifikasi pembayaran atau pengembalian dana.</li>
 <li><b>Resep:</b> untuk obat keras, obat-obat tertentu, dan prekursor, kami mencatat nama pasien, nama dokter, tanggal resep, dan foto resep. Lihat <a href="#kesehatan">bagian 4</a>.</li>
+<li><b>Penilaian kepuasan:</b> nama, nomor WhatsApp, jawaban penilaian, dan saran yang Anda kirim lewat formulir penilaian.</li>
 <li><b>Komunikasi:</b> pesan yang Anda kirim lewat WhatsApp kepada apotek, misalnya foto resep atau pertanyaan stok. Pesan itu diproses melalui layanan WhatsApp dan tidak disimpan otomatis di situs ini.</li>
-<li><b>Data teknis:</b> alamat IP dan waktu akses yang dipakai sementara untuk membatasi percobaan login dan pendaftaran, serta cookie sesi. Kami tidak memakai analitik, iklan, atau pelacak pihak ketiga.</li>
+<li><b>Data teknis:</b> alamat IP dan waktu akses yang dipakai sementara untuk membatasi percobaan login, pendaftaran, dan pengiriman penilaian, serta cookie sesi. Kami tidak memakai analitik, iklan, atau pelacak pihak ketiga.</li>
 </ul>
 
 <h2 id="tujuan">3. Tujuan dan Dasar Pemrosesan</h2>
@@ -44,6 +45,7 @@ function halaman(req, res) {
 <li>Membuat dan mengelola akun member, menampilkan riwayat belanja, nota, dan invoice. Dasar: persetujuan Anda saat mendaftar dan pelaksanaan transaksi jual beli.</li>
 <li>Memproses pesanan untuk diambil, memverifikasi bukti transfer, dan mencatat pengembalian dana. Dasar: pelaksanaan perjanjian.</li>
 <li>Menyerahkan obat sesuai resep dan memenuhi pencatatan kefarmasian, termasuk buku register resep dan laporan pemakaian prekursor atau obat-obat tertentu. Dasar: kewajiban hukum.</li>
+<li>Mengevaluasi pelayanan dan memastikan penilaian berasal dari Customer. Admin dapat menghubungi Anda untuk menindaklanjuti penilaian. Hasil rata-rata ditampilkan di situs tanpa identitas. Saran hanya ditampilkan bila Anda mengizinkannya, dengan nama yang disingkat dan tanpa nomor WhatsApp. Dasar: persetujuan Anda.</li>
 <li>Pembukuan dan perpajakan usaha. Dasar: kewajiban hukum.</li>
 <li>Menjaga keamanan layanan, misalnya membatasi percobaan login. Dasar: kepentingan yang sah.</li>
 </ul>
@@ -65,6 +67,7 @@ function halaman(req, res) {
 <li>Data akun disimpan selama akun Anda aktif. Bila Anda meminta penghapusan akun, data akun dihapus atau dianonimkan, kecuali data yang wajib kami simpan menurut peraturan.</li>
 <li>Resep dan catatan penyerahan obat disimpan sekurang-kurangnya 5 (lima) tahun sesuai standar pelayanan kefarmasian di apotek, lalu dapat dimusnahkan sesuai ketentuan.</li>
 <li>Catatan transaksi dan pembukuan disimpan selama 10 (sepuluh) tahun sesuai ketentuan perpajakan.</li>
+<li>Data penilaian kepuasan disimpan sampai dihapus oleh admin atau sampai Anda meminta penghapusannya.</li>
 <li>Data teknis untuk pembatasan percobaan login dihapus otomatis setelah masa pembatasan berakhir.</li>
 </ul>
 

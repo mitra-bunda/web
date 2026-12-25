@@ -146,6 +146,7 @@ function dasbor(req, res, sesi) {
           ${tindakan.length ? `<ul class="transaksi">${tindakan.map(t => `<li><span class="transaksi__gbr ${t.telat ? 'pink' : ''}">${ikon(t.ikon)}</span><span class="tindakan__teks"><a class="tautan-judul" href="${t.href}"><b>${esc(t.judul)}</b></a><small>${esc(t.ket)}</small></span>${t.nilai !== null ? `<strong>${rupiah(t.nilai)}</strong>` : ''}</li>`).join('')}</ul>`
             : '<p class="petunjuk">Tidak ada utang, setoran, tagihan, atau obat kedaluwarsa yang perlu ditindaklanjuti dalam 7 hari.</p>'}
         </section>
+        ${require('./kepuasan').panelDashboard()}
         <section class="adm-panel" aria-labelledby="judul-transaksi">
           <div class="kartu__kepala"><h2 id="judul-transaksi">Jurnal Terbaru</h2><a class="tautan-kecil" href="/admin/akuntansi">Lihat Semua</a></div>
           ${terbaru.length ? `<ul class="transaksi">${terbaru.map(j => { const [ik, kl] = ikonSumber[j.sumber] || ['book', '']; return `<li><span class="transaksi__gbr ${kl}">${ikon(ik)}</span><span><b>${esc(j.keterangan)}</b><small>${tgl(j.tanggal)}</small></span><strong>${rupiah(j.nilai)}</strong></li>`; }).join('')}</ul>`

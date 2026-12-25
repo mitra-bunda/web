@@ -1,0 +1,261 @@
+'use strict';
+// Kepuasan Customer: formulir publik di /puas (tautan singkat dan QR Code), ringkasan di Beranda dan Dashboard,
+// serta halaman admin untuk menyaring, menampilkan ulasan, mengekspor, dan menghapus.
+const { db, log } = require('../db');
+const { bacaCookie, samaAman } = require('../http');
+const { halaman, halamanPolos } = require('../views/tata-letak');
+const { esc, tgl } = require('../views/util');
+const { ikon } = require('../views/ikon');
+const { profil } = require('./pengaturan');
+const { hariIni } = require('./produk');
+const { csv } = require('./laporan-keuangan');
+const member = require('./member');
+const qr = require('../qr');
+
+// Urutan sama dengan kolom a1 sampai a8; jangan diubah setelah ada data.
+const ASPEK = [
+  'Ketanggapan Apoteker terhadap Customer', 'Keramahan Apoteker', 'Kejelasan Apoteker dalam Memberikan Informasi Obat',
+  'Kecepatan Pelayanan Obat', 'Kelengkapan Obat dan Alat Kesehatan', 'Kenyamanan Ruang Tunggu', 'Kebersihan Ruang Tunggu',
+  'Ketersediaan Brosur, Leaflet, Poster, dan Informasi Kesehatan Lainnya',
+];
+const PILIHAN = [[3, 'Sangat Puas'], [2, 'Puas'], [1, 'Tidak Puas']];
+const NILAI = Object.fromEntries(PILIHAN);
+const KOLOM = ASPEK.map((_, i) => `a${i + 1}`);
+const MINIMAL_TAMPIL = 5;      // angka di situs baru muncul setelah jumlah ini agar tidak menyesatkan
+const JEDA_HARI = 7;           // satu penilaian per nomor WhatsApp dalam jangka ini
+const PER = 20;
+const TANGGAL = "date(waktu, '+7 hours')";
+// Total 8 aspek: rata-rata 2,5 ke atas Sangat Puas, 1,5 ke atas Puas, selebihnya Tidak Puas.
+const golongan = (total) => (total >= 20 ? 3 : total >= 12 ? 2 : 1);
+const SYARAT_NILAI = { 3: 'total >= 20', 2: 'total BETWEEN 12 AND 19', 1: 'total < 12' };
+const angka = (n) => Number(n || 0).toFixed(2).replace('.', ',');
+const KUKI = (process.env.NODE_ENV === 'production' ? '__Host-' : '') + 'mb_puas';
+
+// Nama di situs disingkat: "Siti Aminah" menjadi "Siti A."
+const namaSingkat = (nama) => { const [a, b] = nama.trim().split(/\s+/); return b ? `${a} ${[...b][0].toUpperCase()}.` : a; };
+
+function tautan(req) {
+  const situs = String(process.env.SITUS_URL || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\/[^\s/]+$/.test(situs)) return situs + '/puas';
+  const domain = process.env.RAILWAY_PUBLIC_DOMAIN || String(req.headers.host || 'localhost');
+  return `${process.env.NODE_ENV === 'production' ? 'https' : 'http'}://${domain.replace(/[^a-zA-Z0-9.:-]/g, '')}/puas`;
+}
+
+function ringkas(syarat = '1 = 1', param = []) {
+  const r = db.prepare(`SELECT COUNT(*) n, AVG(total / 8.0) rata, ${KOLOM.map(k => `AVG(${k}) ${k}`).join(', ')},
+    ${PILIHAN.map(([v]) => `SUM(${KOLOM.map(k => `(${k} = ${v})`).join(' + ')}) j${v}`).join(', ')},
+    SUM(total < 12) rendah FROM kepuasan WHERE ${syarat}`).get(...param);
+  const jawaban = r.n * ASPEK.length;
+  return { n: r.n, rata: r.rata || 0, rendah: r.rendah || 0, aspek: KOLOM.map(k => r[k] || 0),
+    persen: Object.fromEntries(PILIHAN.map(([v]) => [v, jawaban ? Math.round(100 * r['j' + v] / jawaban) : 0])),
+    puas: jawaban ? Math.round(100 * (r.j3 + r.j2) / jawaban) : 0 };
+}
+
+/* ===== Formulir publik ===== */
+function formulir(req, res, { galat = '', nilai = {}, status = 200 } = {}) {
+  const { kirim, judulHalaman } = require('./situs');
+  const P = profil();
+  const kepala = '<link rel="stylesheet" href="/aset/css/kepuasan.css">';
+  const dasar = { P, kini: '/puas', kepala, judul: `Penilaian Kepuasan Customer | ${P.nama}`, deskripsi: `Sampaikan penilaian Anda atas pelayanan ${P.nama}.` };
+  if (req.query.get('terima')) return kirim(res, { ...dasar, isi: `${judulHalaman(P, '<h1>Terima Kasih</h1><p class="s-lead" role="status">Penilaian Anda sudah kami terima dan menjadi bahan perbaikan pelayanan kami.</p>')}
+<section class="s-bagian"><div class="s-wadah kp-tengah"><a class="s-tombol s-tombol--primer" href="/">Kembali ke Beranda</a></div></section>` });
+
+  const ada = bacaCookie(req)[KUKI];
+  const csrf = member.tokenSah(ada) ? ada : member.token();
+  res.setHeader('Set-Cookie', member.kuki(KUKI, csrf, 7200));
+  kirim(res, { ...dasar, status, isi: `${judulHalaman(P, '<h1>Penilaian Kepuasan Customer</h1><p class="s-lead">Bagaimana pelayanan kefarmasian kami? Pilih satu jawaban untuk setiap pertanyaan. Pengisian sekitar satu menit.</p>')}
+<section class="s-bagian" aria-label="Formulir penilaian"><div class="s-wadah">
+  <form class="kp-form" method="post" action="/puas">
+    <input type="hidden" name="_csrf" value="${csrf}">
+    ${galat ? `<p class="kp-galat" role="alert">${esc(galat)}</p>` : ''}
+    <div class="kp-data">
+      <label>Nama<input name="nama" autocomplete="name" required minlength="2" maxlength="60" value="${esc(nilai.nama)}"></label>
+      <label>Nomor WhatsApp<input type="tel" name="whatsapp" autocomplete="tel" inputmode="tel" required maxlength="24" placeholder="08xxxxxxxxxx" value="${esc(nilai.whatsapp)}" aria-describedby="kp-nomor"></label>
+      <p id="kp-nomor">Nomor hanya dilihat admin untuk memastikan penilaian berasal dari Customer dan tidak pernah tampil di situs.</p>
+    </div>
+    ${ASPEK.map((a, i) => `<fieldset class="kp-aspek"><legend><span>${i + 1}</span>${a}</legend><div class="kp-pilihan">${PILIHAN.map(([v, t]) =>
+      `<label><input type="radio" name="a${i + 1}" value="${v}" required${String(nilai['a' + (i + 1)]) === String(v) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`).join('')}
+    <label class="kp-saran">Saran (Opsional)<textarea name="saran" rows="4" maxlength="500" aria-describedby="kp-saran">${esc(nilai.saran)}</textarea></label>
+    <p id="kp-saran" class="kp-ket">Mohon tidak menuliskan resep, penyakit, atau data kesehatan lainnya.</p>
+    <label class="kp-centang"><input type="checkbox" name="izin" value="ya"${nilai.izin === 'ya' ? ' checked' : ''}><span>Saya mengizinkan saran saya ditampilkan di situs dengan nama yang disingkat.</span></label>
+    <label class="kp-centang"><input type="checkbox" name="setuju" value="ya" required${nilai.setuju === 'ya' ? ' checked' : ''}><span>Saya menyetujui pemrosesan nama, nomor WhatsApp, dan penilaian saya sesuai <a href="/kebijakan-privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>.</span></label>
+    <button class="s-tombol s-tombol--primer" type="submit">Kirim Penilaian</button>
+  </form>
+</div></section>` });
+}
+
+function terima(req, res) {
+  const k = req.form.kolom;
+  const ulang = (galat, status = 422) => formulir(req, res, { galat, nilai: k, status });
+  const csrf = bacaCookie(req)[KUKI];
+  if (!member.tokenSah(csrf) || !samaAman(csrf, k._csrf)) return ulang('Formulir kedaluwarsa. Periksa isian Anda, lalu kirim ulang.', 403);
+  const nama = String(k.nama || '').replace(/\s+/g, ' ').trim();
+  const nomor = member.nomorWhatsApp(String(k.whatsapp || '').trim());
+  const saran = String(k.saran || '').replace(/\r\n?/g, '\n').trim();
+  const jawab = KOLOM.map(a => (/^[123]$/.test(k[a] || '') ? Number(k[a]) : 0));
+  if (nama.length < 2 || nama.length > 60) return ulang('Isi nama Anda (2 sampai 60 karakter).');
+  if (!nomor) return ulang('Nomor WhatsApp tidak valid. Contoh: 081234567890.');
+  const kosong = jawab.indexOf(0);
+  if (kosong >= 0) return ulang(`Pilih jawaban untuk nomor ${kosong + 1}, ${ASPEK[kosong]}.`);
+  if (saran.length > 500) return ulang('Saran maksimal 500 karakter.');
+  if (k.setuju !== 'ya') return ulang('Centang persetujuan Kebijakan Privasi untuk mengirim penilaian.');
+  if (member.batasi('puas:' + req.ip, 30, 60)) return ulang('Terlalu banyak penilaian dari jaringan ini. Coba lagi dalam satu jam.', 429);
+  const selesai = () => res.alih('/puas?terima=1', member.kuki(KUKI, '', 0));
+  const kunci = member.hashToken(csrf);
+  if (db.prepare('SELECT 1 FROM kepuasan WHERE kunci = ?').get(kunci)) return selesai(); // tombol kirim tertekan dua kali
+  if (db.prepare(`SELECT 1 FROM kepuasan WHERE whatsapp = ? AND waktu > datetime('now', ?)`).get(nomor, `-${JEDA_HARI} days`))
+    return ulang(`Nomor ini sudah mengirim penilaian dalam ${JEDA_HARI} hari terakhir. Terima kasih atas masukan Anda.`, 409);
+  db.prepare(`INSERT INTO kepuasan (kunci, nama, whatsapp, ${KOLOM.join(', ')}, total, saran, izin) VALUES (?, ?, ?, ${KOLOM.map(() => '?').join(', ')}, ?, ?, ?)`)
+    .run(kunci, nama, nomor, ...jawab, jawab.reduce((a, b) => a + b, 0), saran, k.izin === 'ya' && saran ? 1 : 0);
+  selesai();
+}
+
+/* ===== Bagian di Beranda ===== */
+function bagianBeranda() {
+  const r = ringkas();
+  const ulasan = db.prepare(`SELECT nama, saran, total, ${TANGGAL} tanggal FROM kepuasan WHERE tampil = 1 AND izin = 1 AND saran <> '' ORDER BY id DESC LIMIT 6`).all();
+  return `
+<section class="s-bagian" aria-labelledby="judul-kepuasan">
+  <div class="s-wadah">
+    <h2 id="judul-kepuasan">Kepuasan Customer</h2>
+    <p class="s-lead">${r.n >= MINIMAL_TAMPIL ? 'Hasil penilaian langsung dari Customer yang kami layani.' : 'Pernah kami layani? Penilaian Anda membantu kami menjadi lebih baik.'}</p>
+    ${r.n >= MINIMAL_TAMPIL ? `<div class="kp-hasil">
+      <div class="kp-skor"><b>${r.puas}%</b><span>Jawaban Puas dan Sangat Puas</span><small>Nilai rata-rata ${angka(r.rata)} dari 3, berdasarkan ${r.n.toLocaleString('id-ID')} penilaian.</small></div>
+      <ul class="kp-daftar">${ASPEK.map((a, i) => `<li><span>${a}</span><b>${angka(r.aspek[i])}</b><progress max="3" value="${r.aspek[i].toFixed(2)}" aria-label="${a}: ${angka(r.aspek[i])} dari 3"></progress></li>`).join('')}</ul>
+    </div>` : ''}
+    ${ulasan.length ? `<ul class="kp-ulasan">${ulasan.map(u => `<li data-muncul><span class="kp-lencana">${NILAI[golongan(u.total)]}</span><blockquote>${esc(u.saran)}</blockquote><p><b>${esc(namaSingkat(u.nama))}</b> ${tgl(u.tanggal)}</p></li>`).join('')}</ul>` : ''}
+    <div class="s-aksi b-tengah"><a class="s-tombol s-tombol--primer" href="/puas">Beri Penilaian</a></div>
+  </div>
+</section>`;
+}
+
+/* ===== Admin ===== */
+const tanggalSah = (t) => (/^\d{4}-\d{2}-\d{2}$/.test(t || '') && !Number.isNaN(Date.parse(t)) ? t : '');
+function saringan(q) {
+  const f = { q: String(q.get('q') || '').trim().slice(0, 60), dari: tanggalSah(q.get('dari')), sampai: tanggalSah(q.get('sampai')),
+    nilai: SYARAT_NILAI[q.get('nilai')] ? q.get('nilai') : '', saran: ['ada', 'tampil', 'sembunyi'].includes(q.get('saran')) ? q.get('saran') : '' };
+  const s = ['1 = 1'], p = [];
+  if (f.dari) { s.push(`${TANGGAL} >= ?`); p.push(f.dari); }
+  if (f.sampai) { s.push(`${TANGGAL} <= ?`); p.push(f.sampai); }
+  if (f.nilai) s.push(SYARAT_NILAI[f.nilai]);
+  if (f.saran) s.push({ ada: "saran <> ''", tampil: 'tampil = 1', sembunyi: "saran <> '' AND izin = 1 AND tampil = 0" }[f.saran]);
+  if (f.q) {
+    const digit = f.q.replace(/\D/g, '').replace(/^0/, '');
+    s.push(`(instr(lower(nama), lower(?)) > 0 OR instr(lower(saran), lower(?)) > 0 OR (? <> '' AND instr(whatsapp, ?) > 0))`);
+    p.push(f.q, f.q, digit, digit);
+  }
+  return { f, syarat: s.join(' AND '), param: p, teks: new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString() };
+}
+const SQL_BARIS = `SELECT k.*, date(k.waktu, '+7 hours') tanggal, m.id member_id,
+  (SELECT COUNT(*) FROM penjualan p WHERE p.member_id = m.id AND p.batal = 0) belanja
+  FROM kepuasan k LEFT JOIN member m ON m.whatsapp = k.whatsapp`;
+const baris = (s, batas = -1) => db.prepare(`${SQL_BARIS} WHERE k.id IN (SELECT id FROM kepuasan WHERE ${s.syarat}) ORDER BY k.id DESC LIMIT ?`).all(...s.param, batas);
+const statusCustomer = (b) => (b.belanja ? `Pernah Belanja (${b.belanja} kali)` : b.member_id ? 'Customer Terdaftar' : 'Belum Terdaftar');
+const kelasNilai = { 3: 'tanda--titip', 2: 'tanda--titip', 1: 'tanda--habis' };
+
+function daftar(req, res, sesi) {
+  const s = saringan(req.query);
+  const r = ringkas(s.syarat, s.param);
+  const hal = Math.max(1, Math.floor(Number(req.query.get('hal'))) || 1);
+  const tampil = baris(s, PER * hal);
+  const url = tautan(req);
+  const opsi = (nilai, daftarOpsi) => daftarOpsi.map(([v, t]) => `<option value="${v}"${v === nilai ? ' selected' : ''}>${t}</option>`).join('');
+  const sembunyi = `<input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="saringan" value="${esc(s.teks)}">`;
+  const pesan = { hapus: 'Penilaian dihapus.', tampil: 'Saran ditampilkan di situs.', sembunyi: 'Saran disembunyikan dari situs.' }[req.query.get('pesan')];
+  const isi = `
+    <div class="adm-judul"><h1>Kepuasan Customer</h1><div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/kepuasan/ekspor.csv${s.teks ? '?' + esc(s.teks) : ''}">Ekspor CSV</a></div></div>
+    ${pesan ? `<p class="pemberitahuan" role="status">${pesan}</p>` : ''}
+    <section class="adm-panel kpa-tautan" aria-labelledby="judul-tautan">
+      ${qr.svg(url, { kelas: 'kpa-qr', judul: 'QR Code formulir penilaian' })}
+      <div><h2 id="judul-tautan">Tautan dan QR Code</h2>
+        <p class="petunjuk">Bagikan tautan ini atau pasang QR Code di meja kasir. Customer cukup memindainya dengan kamera HP.</p>
+        <p class="kpa-url"><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//, ''))}</a></p>
+        <div class="baris-aksi"><button class="tombol tombol--primer" type="button" data-salin="${esc(url)}">Salin Tautan</button><a class="tombol tombol--sekunder" href="/admin/kepuasan/qr.png">Unduh QR Code</a><a class="tombol tombol--sekunder" href="/admin/kepuasan/poster">Cetak Poster A4</a></div>
+      </div>
+    </section>
+    <form class="adm-panel kpa-saring" method="get" action="/admin/kepuasan" role="search">
+      <label class="medan"><span>Cari Nama, Nomor, atau Saran</span><input type="search" name="q" maxlength="60" value="${esc(s.f.q)}"></label>
+      <label class="medan"><span>Dari Tanggal</span><input type="date" name="dari" value="${s.f.dari}"></label>
+      <label class="medan"><span>Sampai Tanggal</span><input type="date" name="sampai" value="${s.f.sampai}"></label>
+      <label class="medan"><span>Penilaian</span><select name="nilai">${opsi(s.f.nilai, [['', 'Semua Penilaian'], ['3', 'Sangat Puas'], ['2', 'Puas'], ['1', 'Tidak Puas']])}</select></label>
+      <label class="medan"><span>Saran</span><select name="saran">${opsi(s.f.saran, [['', 'Semua'], ['ada', 'Ada Saran'], ['tampil', 'Tampil di Situs'], ['sembunyi', 'Diizinkan, Belum Tampil']])}</select></label>
+      <div class="baris-aksi"><button class="tombol tombol--primer" type="submit">Terapkan Filter</button>${s.teks ? '<a class="tombol tombol--sekunder" href="/admin/kepuasan">Hapus Filter</a>' : ''}</div>
+    </form>
+    ${r.n ? `<div class="stat3">
+      <section class="adm-panel adm-stat"><span>Jumlah Penilaian</span><b>${r.n}</b></section>
+      <section class="adm-panel adm-stat"><span>Nilai Rata-rata (Maksimal 3)</span><b>${angka(r.rata)}</b></section>
+      <section class="adm-panel adm-stat"><span>Jawaban Puas dan Sangat Puas</span><b>${r.puas}%</b></section>
+    </div>
+    <section class="adm-panel" aria-labelledby="judul-aspek"><h2 class="sub-judul" id="judul-aspek">Nilai per Aspek</h2>
+      <ul class="kpa-aspek">${ASPEK.map((a, i) => `<li><span>${a}</span><b>${angka(r.aspek[i])}</b><progress max="3" value="${r.aspek[i].toFixed(2)}" aria-label="${a}: ${angka(r.aspek[i])} dari 3"></progress></li>`).join('')}</ul>
+      <p class="petunjuk">Sebaran jawaban: Sangat Puas ${r.persen[3]}%, Puas ${r.persen[2]}%, Tidak Puas ${r.persen[1]}%.</p>
+    </section>` : ''}
+    <section class="adm-panel" aria-labelledby="judul-masuk"><h2 class="sub-judul" id="judul-masuk">Penilaian Masuk</h2>
+      ${tampil.length ? `<ul class="kpa-daftar">${tampil.map(b => `<li>
+        <div class="kpa-kepala"><b>${esc(b.nama)}</b><span class="tanda ${kelasNilai[golongan(b.total)]}">${NILAI[golongan(b.total)]}, ${angka(b.total / 8)}</span>${b.tampil ? '<span class="tanda tanda--ed">Tampil di Situs</span>' : ''}</div>
+        <small>${tgl(b.tanggal)} · ${esc(b.whatsapp)} · ${statusCustomer(b)}</small>
+        ${b.saran ? `<p class="kpa-saran">${esc(b.saran)}</p>${b.izin ? '' : '<small>Customer tidak mengizinkan saran ini ditampilkan di situs.</small>'}` : ''}
+        <details><summary>Lihat Rincian Jawaban</summary><dl>${ASPEK.map((a, i) => `<dt>${a}</dt><dd>${NILAI[b[KOLOM[i]]]}</dd>`).join('')}</dl></details>
+        <div class="baris-aksi">
+          <a class="tombol tombol--sekunder tombol--kecil" href="https://wa.me/${esc(b.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">Chat WhatsApp</a>
+          ${b.izin && b.saran ? `<form method="post" action="/admin/kepuasan/${b.id}/tampil" data-konfirmasi="${b.tampil ? 'Saran ini tidak lagi terlihat di Beranda situs.' : 'Saran dan nama singkat Customer akan terlihat di Beranda situs.'}">${sembunyi}<input type="hidden" name="tampil" value="${b.tampil ? 0 : 1}"><button class="tombol tombol--sekunder tombol--kecil" type="submit">${b.tampil ? 'Sembunyikan' : 'Tampilkan di Situs'}</button></form>` : ''}
+          <form method="post" action="/admin/kepuasan/${b.id}/hapus" data-konfirmasi="Penilaian dari ${esc(b.nama)} dihapus permanen dan nilai rata-rata dihitung ulang.">${sembunyi}<button class="tombol tombol--sekunder tombol--kecil kpa-hapus" type="submit">Hapus</button></form>
+        </div></li>`).join('')}</ul>
+      <p class="petunjuk">Menampilkan ${tampil.length} dari ${r.n} penilaian.</p>
+      ${r.n > tampil.length ? `<a class="tombol tombol--sekunder" href="/admin/kepuasan?${esc(new URLSearchParams([...new URLSearchParams(s.teks), ['hal', hal + 1]]).toString())}">Muat Lebih Banyak</a>` : ''}`
+        : `<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${s.teks ? 'Penilaian Tidak Ditemukan' : 'Belum Ada Penilaian'}</h3><p>${s.teks ? 'Ubah atau hapus filter.' : 'Penilaian yang dikirim Customer akan tampil di sini.'}</p></div>`}
+    </section>`;
+  res.html(halaman({ judul: 'Kepuasan Customer', kini: '/admin/kepuasan', sesi, isi, kepala: '<link rel="stylesheet" href="/aset/css/kepuasan-admin.css"><script src="/aset/js/kepuasan.js" defer></script>' }));
+}
+
+const kembali = (req, res, pesan) => {
+  const { teks } = saringan(new URLSearchParams(String(req.form.kolom.saringan || '')));
+  res.alih(`/admin/kepuasan?${teks ? teks + '&' : ''}pesan=${pesan}`);
+};
+
+function aturTampil(req, res, sesi, id) {
+  const nilai = req.form.kolom.tampil === '1' ? 1 : 0;
+  // Tanpa izin Customer, saran tidak pernah bisa ditampilkan.
+  const h = db.prepare("UPDATE kepuasan SET tampil = ? WHERE id = ? AND izin = 1 AND saran <> ''").run(nilai, id);
+  if (!h.changes) return res.alih('/admin/kepuasan');
+  log(sesi.pengguna.id, 'kepuasan.tampil', { id, tampil: nilai });
+  kembali(req, res, nilai ? 'tampil' : 'sembunyi');
+}
+
+function hapus(req, res, sesi, id) {
+  const b = db.prepare('SELECT total FROM kepuasan WHERE id = ?').get(id);
+  if (!b) return res.alih('/admin/kepuasan');
+  db.prepare('DELETE FROM kepuasan WHERE id = ?').run(id);
+  log(sesi.pengguna.id, 'kepuasan.hapus', { id, total: b.total }); // tanpa nama dan nomor
+  kembali(req, res, 'hapus');
+}
+
+function eksporCsv(req, res) {
+  csv(res, `kepuasan-customer-${hariIni()}`, ['Tanggal', 'Nama', 'WhatsApp', 'Status Customer', ...ASPEK, 'Total', 'Rata-rata', 'Penilaian', 'Saran', 'Tampil di Situs'].map(x => [x]),
+    baris(saringan(req.query)).map(b => [b.tanggal, b.nama, b.whatsapp, statusCustomer(b), ...KOLOM.map(k => b[k]), b.total, angka(b.total / 8), NILAI[golongan(b.total)], b.saran, b.tampil ? 'Ya' : 'Tidak']));
+}
+
+const qrPng = (req, res) => res.unduh(qr.png(tautan(req)), 'qr-kepuasan-mitra-bunda.png', 'image/png');
+
+function poster(req, res) {
+  const P = profil(), url = tautan(req);
+  res.html(halamanPolos({ judul: 'Poster Kepuasan Customer', kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css"><link rel="stylesheet" href="/aset/css/kepuasan-admin.css">', isi: `
+  <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/kepuasan">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+  <article class="dok kpa-poster"><img src="/aset/img/logo-dan-nama.webp" alt="${esc(P.nama)}" width="242" height="230">
+    <h1>Bagaimana Pelayanan Kami?</h1><p>Pindai QR Code dengan kamera HP, lalu isi penilaian sekitar satu menit.</p>
+    ${qr.svg(url, { kelas: 'kpa-poster__qr', judul: 'QR Code formulir penilaian' })}
+    <p>Atau buka <b>${esc(url.replace(/^https?:\/\//, ''))}</b></p><p class="kpa-poster__salam">Terima kasih atas masukan Anda.</p></article><script src="/aset/js/cetak.js"></script>` }));
+}
+
+function panelDashboard() {
+  const batas = new Date(Date.parse(hariIni() + 'T00:00:00Z') - 29 * 864e5).toISOString().slice(0, 10);
+  const r = ringkas(`${TANGGAL} >= ?`, [batas]);
+  const terbaru = db.prepare(`SELECT nama, saran, total, ${TANGGAL} tanggal FROM kepuasan ORDER BY id DESC LIMIT 3`).all();
+  return `<section class="adm-panel" id="kepuasan-customer" aria-labelledby="judul-kepuasan">
+          <div class="kartu__kepala"><h2 id="judul-kepuasan">Kepuasan Customer</h2><a class="tautan-kecil" href="/admin/kepuasan">Lihat Semua</a></div>
+          <p class="petunjuk">${r.n ? `30 hari terakhir: ${r.n} penilaian, rata-rata ${angka(r.rata)} dari 3${r.rendah ? `, <a href="/admin/kepuasan?nilai=1&amp;dari=${batas}">${r.rendah} Tidak Puas</a>` : ''}.` : 'Belum ada penilaian dalam 30 hari terakhir. Bagikan tautan atau QR Code kepada Customer.'}</p>
+          ${terbaru.length ? `<ul class="transaksi">${terbaru.map(b => `<li><span class="transaksi__gbr ${golongan(b.total) === 1 ? 'pink' : ''}">${ikon('chat')}</span><span class="tindakan__teks"><b>${esc(b.nama)}</b><small>${tgl(b.tanggal)}${b.saran ? ` · ${esc(b.saran.length > 80 ? b.saran.slice(0, 80).trimEnd() + '...' : b.saran)}` : ''}</small></span><strong>${NILAI[golongan(b.total)]}</strong></li>`).join('')}</ul>` : ''}
+        </section>`;
+}
+
+module.exports = { ASPEK, formulir, terima, bagianBeranda, daftar, aturTampil, hapus, eksporCsv, qrPng, poster, panelDashboard, tautan };

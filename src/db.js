@@ -501,6 +501,27 @@ CREATE TABLE IF NOT EXISTS periode_kunci (
   dikunci_oleh INTEGER REFERENCES pengguna(id),
   dikunci TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Kepuasan Customer: a1 sampai a8 mengikuti urutan ASPEK di src/rute/kepuasan.js
+CREATE TABLE IF NOT EXISTS kepuasan (
+  id INTEGER PRIMARY KEY,
+  kunci TEXT NOT NULL UNIQUE,
+  nama TEXT NOT NULL,
+  whatsapp TEXT NOT NULL,
+  a1 INTEGER NOT NULL CHECK (a1 BETWEEN 1 AND 3),
+  a2 INTEGER NOT NULL CHECK (a2 BETWEEN 1 AND 3),
+  a3 INTEGER NOT NULL CHECK (a3 BETWEEN 1 AND 3),
+  a4 INTEGER NOT NULL CHECK (a4 BETWEEN 1 AND 3),
+  a5 INTEGER NOT NULL CHECK (a5 BETWEEN 1 AND 3),
+  a6 INTEGER NOT NULL CHECK (a6 BETWEEN 1 AND 3),
+  a7 INTEGER NOT NULL CHECK (a7 BETWEEN 1 AND 3),
+  a8 INTEGER NOT NULL CHECK (a8 BETWEEN 1 AND 3),
+  total INTEGER NOT NULL CHECK (total BETWEEN 8 AND 24),
+  saran TEXT NOT NULL DEFAULT '',
+  izin INTEGER NOT NULL DEFAULT 0,
+  tampil INTEGER NOT NULL DEFAULT 0,
+  waktu TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_kepuasan_nomor ON kepuasan(whatsapp, waktu);
 CREATE TABLE IF NOT EXISTS log_aktivitas (
   id INTEGER PRIMARY KEY,
   pengguna_id INTEGER,

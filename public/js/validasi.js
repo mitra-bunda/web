@@ -7,6 +7,7 @@
     if (label) nama = (label.childNodes[0] && label.childNodes[0].nodeType === 3 ? label.childNodes[0].textContent : label.textContent).trim();
     if (v.valueMissing) {
       if (el.type === 'checkbox') return 'Centang kotak ini untuk melanjutkan.';
+      if (el.type === 'radio') return 'Pilih salah satu jawaban.';
       if (el.tagName === 'SELECT') return 'Pilih salah satu ' + (nama ? nama.toLowerCase() : 'opsi') + '.';
       if (el.type === 'file') return 'Pilih berkas terlebih dahulu.';
       return (nama ? nama : 'Kolom ini') + ' wajib diisi.';

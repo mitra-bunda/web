@@ -1,0 +1,33 @@
+/* Kepuasan Customer di panel admin dan poster cetak. */
+.kpa-tautan{display:grid;gap:18px;align-items:center}
+.kpa-tautan>div{display:grid;gap:10px;min-width:0}
+.kpa-qr{width:180px;height:180px;border:1px solid var(--adm-garis);border-radius:14px;justify-self:center}
+.kpa-url{margin:0;font-weight:700;overflow-wrap:anywhere}
+.kpa-url a{display:inline-flex;align-items:center;min-height:44px;color:var(--warna-tautan)}
+@media (min-width:640px){.kpa-tautan{grid-template-columns:auto minmax(0,1fr)}}
+.kpa-saring{display:grid;gap:12px;align-items:end;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.kpa-aspek{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:12px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:end}
+.kpa-aspek li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:.875rem}
+.kpa-aspek progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:99px;overflow:hidden;background:var(--mb-biru-muda)}
+.kpa-aspek progress::-webkit-progress-bar{background:var(--mb-biru-muda)}
+.kpa-aspek progress::-webkit-progress-value{background:var(--mb-pink-tua)}
+.kpa-aspek progress::-moz-progress-bar{background:var(--mb-pink-tua)}
+.kpa-daftar{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}
+.kpa-daftar>li{display:grid;gap:8px;padding:14px;border-radius:16px;background:var(--adm-panel-2);min-width:0}
+.kpa-daftar small{color:var(--adm-teks-2);overflow-wrap:anywhere}
+.kpa-kepala{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;overflow-wrap:anywhere}
+.kpa-saran{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.kpa-daftar summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600;font-size:.875rem;color:var(--warna-tautan)}
+.kpa-daftar dl{margin:0 0 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;font-size:.875rem}
+.kpa-daftar dd{margin:0;font-weight:700;text-align:right}
+.kpa-daftar form{margin:0}
+.kpa-daftar .tombol{min-height:44px}
+.adm-body .kpa-daftar .kpa-hapus{color:var(--warna-bahaya);border-color:var(--warna-bahaya)}
+.kpa-poster{display:grid;justify-items:center;gap:18px;padding:48px 28px;text-align:center}
+.kpa-poster>img{width:170px;height:auto}
+.kpa-poster h1{margin:0;font-size:clamp(1.6rem,6vw,2.6rem);letter-spacing:-.01em}
+.kpa-poster p{margin:0;font-size:1.125rem;max-width:36ch;overflow-wrap:anywhere}
+.kpa-poster p b{display:block;font-size:clamp(.875rem,4vw,1.25rem)}
+.kpa-poster__qr{width:min(100%,360px);height:auto;border:3px solid #0B3D91;border-radius:20px}
+.kpa-poster .kpa-poster__salam{font-weight:700;color:#0B3D91}
+@media print{.kpa-poster__qr{width:110mm}.kpa-poster{padding-top:12mm}}

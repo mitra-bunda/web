@@ -462,4 +462,4 @@ function resetAdmin(req, res, sesiAdmin) {
   adminMember(req, res, sesiAdmin, { hasil: { ...data, tautan: `https://wa.me/${nomor.slice(1)}?text=${encodeURIComponent(pesan)}` } });
 }
 
-module.exports = { csrfSah, galatMasuk: (req, res, pesan, status, whatsapp) => formulir(req, res, false, { galat: pesan, nilai: { whatsapp }, status }), nomorWhatsApp, simpanProfil, sesi, halaman, nota, unggahBukti, tautkanPenjualan, lihatBukti, tinjauBukti, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };
+module.exports = { batasi, token, tokenSah, hashToken, kuki, csrfSah, galatMasuk: (req, res, pesan, status, whatsapp) => formulir(req, res, false, { galat: pesan, nilai: { whatsapp }, status }), nomorWhatsApp, simpanProfil, sesi, halaman, nota, unggahBukti, tautkanPenjualan, lihatBukti, tinjauBukti, formDaftar, formMasuk, daftar, masuk, akun, keluar, tampilGanti, simpanSandi, adminMember, resetAdmin };
