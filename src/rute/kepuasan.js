@@ -1,5 +1,5 @@
 'use strict';
-// Kepuasan Customer: formulir publik di /puas (tautan singkat dan QR Code), ringkasan di Beranda dan Dashboard,
+// Kepuasan Customer: formulir publik di /feedback (tautan singkat dan QR Code), ringkasan di Beranda dan Dashboard,
 // serta halaman admin untuk menyaring, menampilkan ulasan, mengekspor, dan menghapus.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -14,7 +14,7 @@ const { csv } = require('./laporan-keuangan');
 const member = require('./member');
 const qr = require('../qr');
 
-// Alamat /puas tercetak di QR Code apotek: jangan diganti atau dihapus.
+// Alamat /feedback tercetak di QR Code apotek: jangan diganti atau dihapus.
 // Urutan sama dengan kolom a1 sampai a8; jangan diubah setelah ada data.
 const ASPEK = [
   'Ketanggapan Apoteker terhadap Customer', 'Keramahan Apoteker', 'Kejelasan Apoteker dalam Memberikan Informasi Obat',
@@ -39,9 +39,9 @@ const namaSingkat = (nama) => { const [a, b] = nama.trim().split(/\s+/); return 
 
 function tautan(req) {
   const situs = String(process.env.SITUS_URL || '').trim().replace(/\/+$/, '');
-  if (/^https?:\/\/[^\s/]+$/.test(situs)) return situs + '/puas';
+  if (/^https?:\/\/[^\s/]+$/.test(situs)) return situs + '/feedback';
   const domain = process.env.RAILWAY_PUBLIC_DOMAIN || String(req.headers.host || 'localhost');
-  return `${process.env.NODE_ENV === 'production' ? 'https' : 'http'}://${domain.replace(/[^a-zA-Z0-9.:-]/g, '')}/puas`;
+  return `${process.env.NODE_ENV === 'production' ? 'https' : 'http'}://${domain.replace(/[^a-zA-Z0-9.:-]/g, '')}/feedback`;
 }
 
 // Persentase bulat yang selalu berjumlah 100 (sisa pembulatan diberikan ke pecahan terbesar).
@@ -70,7 +70,7 @@ function formulir(req, res, { galat = '', nilai = {}, status = 200 } = {}) {
   const { kirim, judulHalaman } = require('./situs');
   const P = profil();
   const kepala = '<link rel="stylesheet" href="/aset/css/kepuasan.css">';
-  const dasar = { P, kini: '/puas', kepala, judul: `Penilaian Kepuasan Customer | ${P.nama}`, deskripsi: `Sampaikan penilaian Anda atas pelayanan ${P.nama}.` };
+  const dasar = { P, kini: '/feedback', kepala, judul: `Penilaian Kepuasan Customer | ${P.nama}`, deskripsi: `Sampaikan penilaian Anda atas pelayanan ${P.nama}.` };
   if (req.query.get('terima')) return kirim(res, { ...dasar, isi: `${judulHalaman(P, '<h1>Terima Kasih</h1><p class="s-lead" role="status">Penilaian Anda sudah kami terima dan menjadi bahan perbaikan pelayanan kami.</p>')}
 <section class="s-bagian"><div class="s-wadah kp-tengah"><a class="s-tombol s-tombol--primer" href="/">Kembali ke Beranda</a></div></section>` });
 
@@ -79,7 +79,7 @@ function formulir(req, res, { galat = '', nilai = {}, status = 200 } = {}) {
   res.setHeader('Set-Cookie', member.kuki(KUKI, csrf, 7200));
   kirim(res, { ...dasar, status, isi: `${judulHalaman(P, '<h1>Penilaian Kepuasan Customer</h1><p class="s-lead">Bagaimana pelayanan kefarmasian kami? Pilih satu jawaban untuk setiap pertanyaan. Pengisian sekitar satu menit.</p>')}
 <section class="s-bagian" aria-label="Formulir penilaian"><div class="s-wadah">
-  <form class="kp-form" method="post" action="/puas">
+  <form class="kp-form" method="post" action="/feedback">
     <input type="hidden" name="_csrf" value="${csrf}">
     ${galat ? `<p class="kp-galat" role="alert">${esc(galat)}</p>` : ''}
     <div class="kp-data">
@@ -114,7 +114,7 @@ function terima(req, res) {
   if (saran.length > 500) return ulang('Saran maksimal 500 karakter.');
   if (k.setuju !== 'ya') return ulang('Centang persetujuan Kebijakan Privasi untuk mengirim penilaian.');
   if (member.batasi('puas:' + req.ip, 30, 60)) return ulang('Terlalu banyak penilaian dari jaringan ini. Coba lagi dalam satu jam.', 429);
-  const selesai = () => res.alih('/puas?terima=1', member.kuki(KUKI, '', 0));
+  const selesai = () => res.alih('/feedback?terima=1', member.kuki(KUKI, '', 0));
   const kunci = member.hashToken(csrf);
   if (db.prepare('SELECT 1 FROM kepuasan WHERE kunci = ?').get(kunci)) return selesai(); // tombol kirim tertekan dua kali
   if (db.prepare(`SELECT 1 FROM kepuasan WHERE whatsapp = ? AND waktu > datetime('now', ?)`).get(nomor, `-${JEDA_HARI} days`))
@@ -138,7 +138,7 @@ function bagianBeranda() {
       <ul class="kp-daftar">${ASPEK.map((a, i) => `<li><span>${a}</span><b>${angka(r.aspek[i])}</b><progress max="3" value="${r.aspek[i].toFixed(2)}" aria-label="${a}: ${angka(r.aspek[i])} dari 3"></progress></li>`).join('')}</ul>
     </div>` : ''}
     ${ulasan.length ? `<ul class="kp-ulasan">${ulasan.map(u => `<li data-muncul><span class="kp-lencana">${NILAI[golongan(u.total)]}</span><blockquote>${esc(u.saran)}</blockquote><p><b>${esc(namaSingkat(u.nama))}</b> ${tgl(u.tanggal)}</p></li>`).join('')}</ul>` : ''}
-    <div class="s-aksi b-tengah"><a class="s-tombol s-tombol--primer" href="/puas">Beri Penilaian</a></div>
+    <div class="s-aksi b-tengah"><a class="s-tombol s-tombol--primer" href="/feedback">Beri Penilaian</a></div>
   </div>
 </section>`;
 }
@@ -283,7 +283,7 @@ const qrPng = (req, res) => res.unduh(qr.png(tautan(req)), 'qr-kepuasan-mitra-bu
 
 // Bingkai QR Code siap cetak. PDF di folder cetak/ dibuat dari halaman ini lewat scripts/buat-bingkai-pdf.py
 // untuk alamat permanen; bila alamat situs berbeda, hanya tombol cetak dari peramban yang ditawarkan.
-const TAUTAN_CETAK = 'https://apotekmitrabunda.up.railway.app/puas';
+const TAUTAN_CETAK = 'https://apotekmitrabunda.up.railway.app/feedback';
 const UKURAN = {
   a6: ['A6', '10,5 x 14,8 cm', 'Disarankan untuk meja kasir. Pas dengan dudukan akrilik A6.'],
   'a4-isi-4': ['A4 Isi 4', '4 lembar A6 dalam satu kertas A4', 'Untuk dicetak sendiri. Potong mengikuti garis putus-putus.'],

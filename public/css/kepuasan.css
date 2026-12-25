@@ -1,4 +1,4 @@
-/* Kepuasan Customer di situs publik: formulir /puas dan bagian di Beranda. */
+/* Kepuasan Customer di situs publik: formulir /feedback dan bagian di Beranda. */
 .kp-tengah{display:flex;justify-content:center}
 .kp-form{display:grid;gap:16px;max-width:760px;margin:0 auto}
 .kp-galat{padding:14px 16px;border-radius:14px;background:var(--mb-pink-muda);color:var(--warna-penanda-teks);font-weight:600}

@@ -7,11 +7,11 @@ const { db } = require('../src/db');
 const qr = require('../src/qr');
 
 async function isi(nomor, ubah = {}, nilai = 3) {
-  const g = await minta('/puas'); const kuki = g.headers.get('set-cookie').split(';')[0];
+  const g = await minta('/feedback'); const kuki = g.headers.get('set-cookie').split(';')[0];
   const _csrf = /name="_csrf" value="([^"]+)"/.exec(await g.text())[1];
   const kolom = { _csrf, nama: 'Siti Contoh', whatsapp: nomor, setuju: 'ya', ...ubah };
   for (let i = 1; i <= 8; i++) kolom['a' + i] ??= String(nilai);
-  const kirim = () => minta('/puas', { method: 'POST', body: new URLSearchParams(kolom), headers: { cookie: kuki } });
+  const kirim = () => minta('/feedback', { method: 'POST', body: new URLSearchParams(kolom), headers: { cookie: kuki } });
   return { r: await kirim(), kirim };
 }
 const jumlah = () => db.prepare('SELECT COUNT(*) n FROM kepuasan').get().n;
@@ -56,7 +56,7 @@ test('admin: wajib masuk, Dashboard, filter, ekspor, QR Code, dan hapus', async 
   assert.match(await buka('/admin'), /id="kepuasan-customer"[\s\S]*Budi Rahasia/);
   let h = await buka('/admin/kepuasan?nilai=1');
   assert.match(h, /Budi Rahasia/); assert.doesNotMatch(h, /<b>Siti Contoh/);
-  assert.match(h, /\/puas"/); assert.match(h, /class="kpa-qr"/);
+  assert.match(h, /\/feedback"/); assert.match(h, /class="kpa-qr"/);
   assert.match(await buka('/admin/kepuasan?q=0812-0000-0002'), /dari 1 penilaian/);
   assert.match(await buka('/admin/kepuasan?q=%25'), /Penilaian Tidak Ditemukan/);
   assert.match(await buka('/admin/kepuasan?sampai=2020-01-01'), /Penilaian Tidak Ditemukan/);
@@ -81,26 +81,31 @@ test('admin: wajib masuk, Dashboard, filter, ekspor, QR Code, dan hapus', async 
   assert.doesNotMatch(db.prepare("SELECT rincian FROM log_aktivitas WHERE aksi = 'kepuasan.hapus'").get().rincian, /Budi|628/);
 });
 
+test('alamat lama /puas dialihkan ke /feedback', async () => {
+  const r = await minta('/puas');
+  assert.strictEqual(r.status, 303); assert.strictEqual(r.headers.get('location'), '/feedback');
+});
+
 test('admin yang sedang masuk tetap dapat membuka dan mengirim formulir publik', async () => {
   const { kuki } = await masuk();
-  const g = await minta('/puas', { headers: { cookie: kuki } }); const k = g.headers.get('set-cookie').split(';')[0];
+  const g = await minta('/feedback', { headers: { cookie: kuki } }); const k = g.headers.get('set-cookie').split(';')[0];
   const b = new URLSearchParams({ _csrf: /name="_csrf" value="([^"]+)"/.exec(await g.text())[1], nama: 'Dewi', whatsapp: '081200000009', setuju: 'ya' });
   for (let i = 1; i <= 8; i++) b.set('a' + i, '2');
-  assert.strictEqual((await minta('/puas', { method: 'POST', body: b, headers: { cookie: `${kuki}; ${k}` } })).status, 303);
+  assert.strictEqual((await minta('/feedback', { method: 'POST', body: b, headers: { cookie: `${kuki}; ${k}` } })).status, 303);
 });
 
 test('QR Code: ukuran sesuai versi dan tautan terlalu panjang ditolak', () => {
   assert.strictEqual(qr.matriks('a').length, 21);
-  assert.strictEqual(qr.matriks('https://apotekmitrabunda.up.railway.app/puas').length, 33);
+  assert.strictEqual(qr.matriks('https://apotekmitrabunda.up.railway.app/feedback').length, 33);
   assert.throws(() => qr.matriks('x'.repeat(107)), /terlalu panjang/);
 });
 
-test('QR Code permanen: alamat selalu /puas, bingkai dan PDF siap unduh', async () => {
+test('QR Code permanen: alamat selalu /feedback, bingkai dan PDF siap unduh', async () => {
   const { tautan } = require('../src/rute/kepuasan');
   process.env.SITUS_URL = 'https://apotekmitrabunda.up.railway.app/';
   try {
     const url = tautan({ headers: { host: 'lain.contoh' } });
-    assert.strictEqual(url, 'https://apotekmitrabunda.up.railway.app/puas');
+    assert.strictEqual(url, 'https://apotekmitrabunda.up.railway.app/feedback');
     assert.ok(qr.png(url).equals(qr.png(url)));
     const { kuki } = await masuk(); const headers = { cookie: kuki };
     for (const u of ['a6', 'a4-isi-4', 'a5', 'a4']) {
