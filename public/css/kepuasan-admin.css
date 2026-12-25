@@ -1,4 +1,4 @@
-/* Kepuasan Customer di panel admin dan poster cetak. */
+/* Kepuasan Customer di panel admin dan laporan PDF. */
 .kpa-tautan{display:grid;gap:18px;align-items:center}
 .kpa-tautan>div{display:grid;gap:10px;min-width:0}
 .kpa-qr{width:180px;height:180px;border:1px solid var(--adm-garis);border-radius:14px;justify-self:center}
@@ -7,15 +7,7 @@
 @media (min-width:640px){.kpa-tautan{grid-template-columns:auto minmax(0,1fr)}}
 .kpa-saring{display:grid;gap:12px;align-items:end;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 .kpa-saring .baris-aksi{grid-column:1/-1}
-.kpa-poster{display:grid;justify-items:center;gap:18px;padding:48px 28px;text-align:center}
-.kpa-poster>img{width:170px;height:auto}
-.kpa-poster h1{margin:0;font-size:clamp(1.6rem,6vw,2.6rem);letter-spacing:-.01em}
-.kpa-poster p{margin:0;font-size:1.125rem;max-width:36ch;overflow-wrap:anywhere}
-.kpa-poster p b{display:block;font-size:clamp(.875rem,4vw,1.25rem)}
-.kpa-poster__qr{width:min(100%,360px);height:auto;border:3px solid #0B3D91;border-radius:20px}
-.kpa-poster .kpa-poster__salam{font-weight:700;color:#0B3D91}
-@media print{.kpa-poster__qr{width:110mm}.kpa-poster{padding-top:12mm}}
-/* Tabel laporan: satu gaya untuk halaman admin dan PDF */
+@media print{/* Tabel laporan: satu gaya untuk halaman admin dan PDF */
 .kpr{width:100%;border-collapse:collapse;border:1px solid #C9DBF5;font-size:.875rem;line-height:1.35;color:#1A2440;background:#fff}
 .kpr :is(th,td){padding:8px 10px;border:1px solid #DCE6F5;text-align:left;vertical-align:middle;overflow-wrap:break-word}
 .kpr thead th{background:#0B3D91;border-color:#0B3D91;color:#fff;font-size:.75rem;font-weight:700}

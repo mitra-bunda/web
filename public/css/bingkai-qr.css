@@ -1,0 +1,37 @@
+/* Bingkai QR Code penilaian. Ukuran di dalam lembar memakai cqw agar sama di semua ukuran kertas. */
+.bq-hal{display:grid;gap:22px;justify-items:center;padding:max(20px,env(safe-area-inset-top)) 16px 48px}
+.bq-atur{display:grid;gap:12px;width:min(100%,640px);justify-items:start}
+.bq-atur h1{margin:0;font-size:1.5rem;color:#0B3D91}
+.bq-atur p{margin:0}
+.bq-atur .tab{max-width:100%}
+.bq-lembar{width:min(100%,400px);background:#fff;box-shadow:0 12px 40px rgba(11,61,145,.18)}
+.bq-lembar--a4-isi-4{display:grid;grid-template-columns:1fr 1fr;width:min(100%,560px)}
+.bq-lembar--a4-isi-4 .bq:nth-child(odd){border-right:1px dashed #9CA3AF}
+.bq-lembar--a4-isi-4 .bq:nth-child(-n+2){border-bottom:1px dashed #9CA3AF}
+.bq{container-type:inline-size;box-sizing:border-box;aspect-ratio:105/148;display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;background:#fff;overflow:hidden}
+.bq__logo{width:25cqw;height:auto;margin:5.5cqw 0 3.6cqw}
+.bq__panel{position:relative;box-sizing:border-box;width:90cqw;margin-bottom:5cqw;padding:6cqw 5cqw 4cqw;display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-radius:7cqw;background:#0B3D91;color:#fff;text-align:center;overflow:hidden;isolation:isolate}
+.bq__panel::before,.bq__panel::after{content:"";position:absolute;z-index:-1;border-radius:50%}
+.bq__panel::before{width:46cqw;height:46cqw;right:-20cqw;top:-22cqw;background:#134BAA}
+.bq__panel::after{width:62cqw;height:62cqw;left:-32cqw;bottom:-32cqw;background:#134BAA}
+.bq h2{margin:0;color:#fff;font-size:6.1cqw;font-weight:800;line-height:1.12;letter-spacing:-.02em;white-space:nowrap}
+.bq p{margin:0;font-size:3.1cqw;line-height:1.35}
+.bq__kartu{position:relative;box-sizing:border-box;width:64cqw;padding:5cqw 2cqw 1cqw;margin-top:3.5cqw;border-radius:5cqw;background:#fff}
+.bq__kartu b{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);padding:1.5cqw 5cqw;border-radius:99px;background:#C8135F;color:#fff;font-size:3.7cqw;line-height:1.2;white-space:nowrap}
+.bq__qr{display:block;width:100%;height:auto}
+.bq p.bq__url{font-size:3.2cqw;font-weight:700}
+@media print{
+  @page bq-a6{size:105mm 148mm;margin:0}
+  @page bq-a5{size:148mm 210mm;margin:0}
+  @page bq-a4{size:210mm 297mm;margin:0}
+  html,body{margin:0!important;padding:0!important;background:#fff!important;min-height:0!important}
+  .bq-atur{display:none}
+  .bq-hal{display:block;padding:0}
+  .bq-lembar{box-shadow:none;overflow:hidden}
+  .bq-lembar--a6{page:bq-a6;width:105mm;height:148mm}
+  .bq-lembar--a5{page:bq-a5;width:148mm;height:210mm}
+  .bq-lembar--a4,.bq-lembar--a4-isi-4{page:bq-a4;width:210mm;height:297mm}
+  .bq-lembar:not(.bq-lembar--a4-isi-4) .bq{width:100%;height:100%;aspect-ratio:auto}
+  .bq-lembar--a4-isi-4{grid-template:148mm 148mm/105mm 105mm}
+  .bq,.bq *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

@@ -50,7 +50,7 @@ test('Beranda: angka muncul setelah 5 penilaian, saran perlu izin dan persetujua
 });
 
 test('admin: wajib masuk, Dashboard, filter, ekspor, QR Code, dan hapus', async () => {
-  for (const p of ['', '/laporan', '/ekspor.csv', '/qr.png', '/poster']) assert.strictEqual((await minta('/admin/kepuasan' + p)).status, 303);
+  for (const p of ['', '/laporan', '/ekspor.csv', '/qr.png', '/bingkai', '/bingkai/a6.pdf']) assert.strictEqual((await minta('/admin/kepuasan' + p)).status, 303);
   const { kuki, csrf } = await masuk(); const headers = { cookie: kuki };
   const buka = async (p) => (await minta(p, { headers })).text();
   assert.match(await buka('/admin'), /id="kepuasan-customer"[\s\S]*Budi Rahasia/);
@@ -95,12 +95,24 @@ test('QR Code: ukuran sesuai versi dan tautan terlalu panjang ditolak', () => {
   assert.throws(() => qr.matriks('x'.repeat(107)), /terlalu panjang/);
 });
 
-test('QR Code permanen: alamat selalu /puas dan hasilnya sama setiap kali dibuat', () => {
+test('QR Code permanen: alamat selalu /puas, bingkai dan PDF siap unduh', async () => {
   const { tautan } = require('../src/rute/kepuasan');
   process.env.SITUS_URL = 'https://apotekmitrabunda.up.railway.app/';
   try {
     const url = tautan({ headers: { host: 'lain.contoh' } });
     assert.strictEqual(url, 'https://apotekmitrabunda.up.railway.app/puas');
     assert.ok(qr.png(url).equals(qr.png(url)));
+    const { kuki } = await masuk(); const headers = { cookie: kuki };
+    for (const u of ['a6', 'a4-isi-4', 'a5', 'a4']) {
+      const h = await (await minta(`/admin/kepuasan/bingkai?ukuran=${u}`, { headers })).text();
+      assert.strictEqual((h.match(/class="bq"/g) || []).length, u === 'a4-isi-4' ? 4 : 1);
+      assert.ok(h.includes(`href="/admin/kepuasan/bingkai/${u}.pdf"`));
+      const p = await minta(`/admin/kepuasan/bingkai/${u}.pdf`, { headers });
+      assert.strictEqual(p.headers.get('content-type'), 'application/pdf');
+      assert.strictEqual(Buffer.from(await p.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+    }
+    assert.strictEqual((await minta('/admin/kepuasan/bingkai/..%2F..%2Fpackage.json', { headers })).status, 303);
+    process.env.SITUS_URL = 'https://lain.contoh';
+    assert.doesNotMatch(await (await minta('/admin/kepuasan/bingkai', { headers })).text(), /Unduh PDF/);
   } finally { delete process.env.SITUS_URL; }
 });

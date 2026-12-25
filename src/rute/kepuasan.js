@@ -1,6 +1,8 @@
 'use strict';
 // Kepuasan Customer: formulir publik di /puas (tautan singkat dan QR Code), ringkasan di Beranda dan Dashboard,
 // serta halaman admin untuk menyaring, menampilkan ulasan, mengekspor, dan menghapus.
+const fs = require('node:fs');
+const path = require('node:path');
 const { db, log } = require('../db');
 const { bacaCookie, samaAman } = require('../http');
 const { halaman, halamanPolos } = require('../views/tata-letak');
@@ -213,7 +215,7 @@ function daftar(req, res, sesi) {
       <div><h2 id="judul-tautan">Tautan dan QR Code</h2>
         <p class="petunjuk">Bagikan tautan ini atau pasang QR Code di meja kasir. Customer cukup memindainya dengan kamera HP. QR Code ini permanen dan tidak memiliki masa berlaku.</p>
         <p class="kpa-url"><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//, ''))}</a></p>
-        <div class="baris-aksi"><button class="tombol tombol--primer" type="button" data-salin="${esc(url)}">Salin Tautan</button><a class="tombol tombol--sekunder" href="/admin/kepuasan/qr.png">Unduh QR Code</a><a class="tombol tombol--sekunder" href="/admin/kepuasan/poster">Cetak Poster A4</a></div>
+        <div class="baris-aksi"><button class="tombol tombol--primer" type="button" data-salin="${esc(url)}">Salin Tautan</button><a class="tombol tombol--sekunder" href="/admin/kepuasan/qr.png">Unduh QR Code</a><a class="tombol tombol--sekunder" href="/admin/kepuasan/bingkai">Bingkai Siap Cetak</a></div>
       </div>
     </section>
     <nav class="tab" aria-label="Periode">${cepat.map(([t, a, z]) => { const p = new URLSearchParams(Object.entries({ ...s.f, dari: a, sampai: z }).filter(([, v]) => v)).toString();
@@ -279,14 +281,38 @@ function eksporCsv(req, res) {
 
 const qrPng = (req, res) => res.unduh(qr.png(tautan(req)), 'qr-kepuasan-mitra-bunda.png', 'image/png');
 
-function poster(req, res) {
-  const P = profil(), url = tautan(req);
-  res.html(halamanPolos({ judul: 'Poster Kepuasan Customer', kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css"><link rel="stylesheet" href="/aset/css/kepuasan-admin.css">', isi: `
-  <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/kepuasan">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
-  <article class="dok kpa-poster"><img src="/aset/img/logo-dan-nama.webp" alt="${esc(P.nama)}" width="242" height="230">
-    <h1>Bagaimana Pelayanan Kami?</h1><p>Pindai QR Code dengan kamera HP, lalu isi penilaian sekitar satu menit.</p>
-    ${qr.svg(url, { kelas: 'kpa-poster__qr', judul: 'QR Code formulir penilaian' })}
-    <p>Atau buka <b>${esc(url.replace(/^https?:\/\//, ''))}</b></p><p class="kpa-poster__salam">Terima kasih atas masukan Anda.</p></article><script src="/aset/js/cetak.js"></script>` }));
+// Bingkai QR Code siap cetak. PDF di folder cetak/ dibuat dari halaman ini lewat scripts/buat-bingkai-pdf.py
+// untuk alamat permanen; bila alamat situs berbeda, hanya tombol cetak dari peramban yang ditawarkan.
+const TAUTAN_CETAK = 'https://apotekmitrabunda.up.railway.app/puas';
+const UKURAN = {
+  a6: ['A6', '10,5 x 14,8 cm', 'Disarankan untuk meja kasir. Pas dengan dudukan akrilik A6.'],
+  'a4-isi-4': ['A4 Isi 4', '4 lembar A6 dalam satu kertas A4', 'Untuk dicetak sendiri. Potong mengikuti garis putus-putus.'],
+  a5: ['A5', '14,8 x 21 cm', 'Untuk meja layanan yang lebih luas.'],
+  a4: ['A4', '21 x 29,7 cm', 'Untuk ditempel di dinding atau pintu masuk.'],
+};
+const berkasBingkai = (u) => path.join(__dirname, '..', '..', 'cetak', `bingkai-qr-${u}.pdf`);
+
+function bingkai(req, res) {
+  const url = tautan(req);
+  const u = Object.hasOwn(UKURAN, req.query.get('ukuran') || '') ? req.query.get('ukuran') : 'a6';
+  const [nama, dimensi, ket] = UKURAN[u];
+  const lembar = `<article class="bq"><img class="bq__logo" src="/aset/img/logo-cetak.webp" alt="Apotek Mitra Bunda" width="716" height="663">
+    <div class="bq__panel"><h2>Bagaimana Pelayanan Kami?</h2><p>Penilaian Anda membantu kami melayani lebih baik.</p>
+      <div class="bq__kartu"><b>Pindai di Sini</b>${qr.svg(url, { kelas: 'bq__qr', judul: 'QR Code formulir penilaian' })}</div>
+      <p class="bq__url">${esc(url.replace(/^https?:\/\//, ''))}</p></div></article>`;
+  res.html(halamanPolos({ judul: `Bingkai QR Code ${nama}`, kepala: '<link rel="stylesheet" href="/aset/css/bingkai-qr.css">', isi: `
+  <main class="bq-hal" id="isi"><div class="bq-atur"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/kepuasan">Kembali</a><h1>Bingkai QR Code</h1>
+    <nav class="tab" aria-label="Ukuran cetak">${Object.entries(UKURAN).map(([k, [n]]) => `<a href="/admin/kepuasan/bingkai?ukuran=${k}"${k === u ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
+    <p><b>${dimensi}.</b> ${ket}</p>
+    <div class="baris-aksi">${url === TAUTAN_CETAK && fs.existsSync(berkasBingkai(u)) ? `<a class="tombol tombol--primer" href="/admin/kepuasan/bingkai/${u}.pdf">Unduh PDF</a>` : ''}<button class="tombol tombol--sekunder" type="button" id="cetak">Cetak</button></div>
+    <p class="petunjuk">Cetak pada skala 100% atau Ukuran Sebenarnya, tanpa Sesuaikan ke Halaman.</p></div>
+  <div class="bq-lembar bq-lembar--${u}">${u === 'a4-isi-4' ? lembar.repeat(4) : lembar}</div></main><script src="/aset/js/cetak.js"></script>` }));
+}
+
+function bingkaiPdf(req, res, berkas) {
+  const u = berkas.replace(/\.pdf$/, '');
+  if (!Object.hasOwn(UKURAN, u) || tautan(req) !== TAUTAN_CETAK || !fs.existsSync(berkasBingkai(u))) return res.alih('/admin/kepuasan/bingkai');
+  res.unduh(fs.readFileSync(berkasBingkai(u)), `bingkai-qr-mitra-bunda-${u}.pdf`, 'application/pdf');
 }
 
 const SARAN_LAPORAN = 100;
@@ -326,4 +352,4 @@ function panelDashboard() {
         </section>`;
 }
 
-module.exports = { ASPEK, formulir, terima, bagianBeranda, daftar, aturTampil, hapus, eksporCsv, qrPng, poster, laporan, panelDashboard, tautan };
+module.exports = { ASPEK, formulir, terima, bagianBeranda, daftar, aturTampil, hapus, eksporCsv, qrPng, bingkai, bingkaiPdf, laporan, panelDashboard, tautan };
