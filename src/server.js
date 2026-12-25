@@ -59,8 +59,10 @@ r.get('/layanan', (req, res) => situs.halamanLayanan(req, res));
 r.get('/lokasi', (req, res) => situs.halamanLokasi(req, res));
 r.get('/tips', (req, res) => require('./rute/tips').daftar(req, res));
 r.get('/tips/:slug', (req, res, sesi, p) => require('./rute/tips').detail(req, res, p.slug));
-r.get('/puas', (req, res) => require('./rute/kepuasan').formulir(req, res));
-r.post('/puas', (req, res) => require('./rute/kepuasan').terima(req, res));
+// Alamat lama, tetap dialihkan karena pernah tercetak di contoh QR Code.
+r.get('/puas', (req, res) => res.alih('/feedback'));
+r.get('/feedback', (req, res) => require('./rute/kepuasan').formulir(req, res));
+r.post('/feedback', (req, res) => require('./rute/kepuasan').terima(req, res));
 r.get('/panduan', (req, res) => require('./rute/panduan').publik(req, res));
 r.get('/kebijakan-privasi', (req, res) => require('./rute/privasi').halaman(req, res));
 r.get('/member/daftar', member.formDaftar);
@@ -286,8 +288,8 @@ r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek
 
 const TANPA_UJI = ['/admin/uji', '/admin/pengaturan/pembayaran', '/admin/keluar', '/admin/pengaturan/akun', '/admin/pengaturan/cadangan'];
 const PUBLIK = new Set(['/admin/masuk', '/', '/kebijakan-privasi', '/masuk', '/daftar', '/produk', '/layanan', '/lokasi', '/panduan', '/tips']);
-// /puas memakai token formulir sendiri, sehingga sesi admin di peramban yang sama tidak ikut diperiksa.
-const RUTE_MEMBER = new Set(['/puas', '/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
+// /feedback memakai token formulir sendiri, sehingga sesi admin di peramban yang sama tidak ikut diperiksa.
+const RUTE_MEMBER = new Set(['/puas', '/feedback', '/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
   bantu(req, res);
