@@ -19,7 +19,7 @@
 .bq__kartu{position:relative;box-sizing:border-box;width:64cqw;padding:5cqw 2cqw 1cqw;margin-top:3.5cqw;border-radius:5cqw;background:#fff}
 .bq__kartu b{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);padding:1.5cqw 5cqw;border-radius:99px;background:#C8135F;color:#fff;font-size:3.7cqw;line-height:1.2;white-space:nowrap}
 .bq__qr{display:block;width:100%;height:auto}
-.bq p.bq__url{font-size:3.2cqw;font-weight:700}
+.bq p.bq__url{font-size:4.2cqw;font-weight:700}
 @media print{
   @page bq-a6{size:105mm 148mm;margin:0}
   @page bq-a5{size:148mm 210mm;margin:0}

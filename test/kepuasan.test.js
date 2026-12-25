@@ -112,10 +112,12 @@ test('QR Code permanen: alamat selalu /feedback, bingkai dan PDF siap unduh', as
       const h = await (await minta(`/admin/kepuasan/bingkai?ukuran=${u}`, { headers })).text();
       assert.strictEqual((h.match(/class="bq"/g) || []).length, u === 'a4-isi-4' ? 4 : 1);
       assert.ok(h.includes(`href="/admin/kepuasan/bingkai/${u}.pdf"`));
+      assert.match(h, /class="bq__url">bit\.ly\/apotekmb-feedback</);
       const p = await minta(`/admin/kepuasan/bingkai/${u}.pdf`, { headers });
       assert.strictEqual(p.headers.get('content-type'), 'application/pdf');
       assert.strictEqual(Buffer.from(await p.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
     }
+    assert.match(await (await minta('/admin/kepuasan', { headers })).text(), /data-salin="https:\/\/bit\.ly\/apotekmb-feedback"/);
     assert.strictEqual((await minta('/admin/kepuasan/bingkai/..%2F..%2Fpackage.json', { headers })).status, 303);
     process.env.SITUS_URL = 'https://lain.contoh';
     assert.doesNotMatch(await (await minta('/admin/kepuasan/bingkai', { headers })).text(), /Unduh PDF/);
