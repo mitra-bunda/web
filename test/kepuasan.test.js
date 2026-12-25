@@ -50,7 +50,7 @@ test('Beranda: angka muncul setelah 5 penilaian, saran perlu izin dan persetujua
 });
 
 test('admin: wajib masuk, Dashboard, filter, ekspor, QR Code, dan hapus', async () => {
-  for (const p of ['', '/ekspor.csv', '/qr.png', '/poster']) assert.strictEqual((await minta('/admin/kepuasan' + p)).status, 303);
+  for (const p of ['', '/laporan', '/ekspor.csv', '/qr.png', '/poster']) assert.strictEqual((await minta('/admin/kepuasan' + p)).status, 303);
   const { kuki, csrf } = await masuk(); const headers = { cookie: kuki };
   const buka = async (p) => (await minta(p, { headers })).text();
   assert.match(await buka('/admin'), /id="kepuasan-customer"[\s\S]*Budi Rahasia/);
@@ -61,6 +61,15 @@ test('admin: wajib masuk, Dashboard, filter, ekspor, QR Code, dan hapus', async 
   assert.match(await buka('/admin/kepuasan?q=%25'), /Penilaian Tidak Ditemukan/);
   assert.match(await buka('/admin/kepuasan?sampai=2020-01-01'), /Penilaian Tidak Ditemukan/);
   assert.match(await buka('/admin/kepuasan/ekspor.csv?nilai=1'), /Budi Rahasia/);
+  assert.match(h, /id="judul-ringkasan"/);
+  const lap = await buka('/admin/kepuasan/laporan');
+  assert.match(lap, /LAPORAN KEPUASAN CUSTOMER[\s\S]*Terdapat 5 penilaian dengan nilai rata-rata 2,60 dari 3 \(Sangat Puas\)/);
+  assert.match(lap, /<td>4 \(80%\)<\/td><td>0 \(0%\)<\/td><td>1 \(20%\)<\/td>/);
+  assert.match(lap, /Budi R\.[^<]*Tidak Puas/); assert.doesNotMatch(lap, /628120|Budi Rahasia|Siti Contoh/);
+  const hari = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  const banding = await buka(`/admin/kepuasan/laporan?dari=${new Date(Date.parse(hari) - 6 * 864e5).toISOString().slice(0, 10)}&sampai=${hari}`);
+  assert.match(banding, /Terdapat 4 penilaian/); assert.match(banding, /Dibandingkan 7 hari sebelumnya \(1 penilaian, rata-rata 3,00\), nilai turun 0,50\./);
+  assert.match(await buka('/admin/kepuasan/laporan?sampai=2020-01-01'), /Tidak ada penilaian yang sesuai/);
   const png = Buffer.from(await (await minta('/admin/kepuasan/qr.png', { headers })).arrayBuffer());
   assert.strictEqual(png.subarray(1, 4).toString(), 'PNG');
   const { id } = db.prepare("SELECT id FROM kepuasan WHERE nama = 'Budi Rahasia'").get(); const n = jumlah();

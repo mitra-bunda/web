@@ -152,6 +152,7 @@ r.post('/admin/layanan/baru', (req, res, sesi) => layanan.tambah(req, res, sesi)
 r.get('/admin/kepuasan', (req, res, sesi) => require('./rute/kepuasan').daftar(req, res, sesi));
 r.get('/admin/kepuasan/ekspor.csv', (req, res) => require('./rute/kepuasan').eksporCsv(req, res));
 r.get('/admin/kepuasan/qr.png', (req, res) => require('./rute/kepuasan').qrPng(req, res));
+r.get('/admin/kepuasan/laporan', (req, res, sesi) => require('./rute/kepuasan').laporan(req, res, sesi));
 r.get('/admin/kepuasan/poster', (req, res) => require('./rute/kepuasan').poster(req, res));
 r.post('/admin/kepuasan/:id/tampil', (req, res, sesi, p) => require('./rute/kepuasan').aturTampil(req, res, sesi, Number(p.id)));
 r.post('/admin/kepuasan/:id/hapus', (req, res, sesi, p) => require('./rute/kepuasan').hapus(req, res, sesi, Number(p.id)));

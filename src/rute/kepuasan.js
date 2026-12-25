@@ -44,9 +44,11 @@ function tautan(req) {
 function ringkas(syarat = '1 = 1', param = []) {
   const r = db.prepare(`SELECT COUNT(*) n, AVG(total / 8.0) rata, ${KOLOM.map(k => `AVG(${k}) ${k}`).join(', ')},
     ${PILIHAN.map(([v]) => `SUM(${KOLOM.map(k => `(${k} = ${v})`).join(' + ')}) j${v}`).join(', ')},
-    SUM(total < 12) rendah FROM kepuasan WHERE ${syarat}`).get(...param);
+    ${KOLOM.flatMap(k => PILIHAN.map(([v]) => `SUM(${k} = ${v}) ${k}_${v}`)).join(', ')},
+    SUM(total < 12) rendah, SUM(total >= 20) tinggi FROM kepuasan WHERE ${syarat}`).get(...param);
   const jawaban = r.n * ASPEK.length;
-  return { n: r.n, rata: r.rata || 0, rendah: r.rendah || 0, aspek: KOLOM.map(k => r[k] || 0),
+  return { n: r.n, rata: r.rata || 0, rendah: r.rendah || 0, tinggi: r.tinggi || 0,
+    sebar: KOLOM.map(k => Object.fromEntries(PILIHAN.map(([v]) => [v, r[`${k}_${v}`] || 0]))), aspek: KOLOM.map(k => r[k] || 0),
     persen: Object.fromEntries(PILIHAN.map(([v]) => [v, jawaban ? Math.round(100 * r['j' + v] / jawaban) : 0])),
     puas: jawaban ? Math.round(100 * (r.j3 + r.j2) / jawaban) : 0 };
 }
@@ -151,6 +153,31 @@ const SQL_BARIS = `SELECT k.*, date(k.waktu, '+7 hours') tanggal, m.id member_id
   FROM kepuasan k LEFT JOIN member m ON m.whatsapp = k.whatsapp`;
 const baris = (s, batas = -1) => db.prepare(`${SQL_BARIS} WHERE k.id IN (SELECT id FROM kepuasan WHERE ${s.syarat}) ORDER BY k.id DESC LIMIT ?`).all(...s.param, batas);
 const statusCustomer = (b) => (b.belanja ? `Pernah Belanja (${b.belanja} kali)` : b.member_id ? 'Customer Terdaftar' : 'Belum Terdaftar');
+const geser = (t, n) => new Date(Date.parse(t + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+// Ringkasan dihitung dari data (bukan karangan), dipakai di halaman admin dan laporan PDF.
+function ringkasan(s, r) {
+  if (!r.n) return [];
+  const nilai = golongan(r.rata * 8);
+  const urut = (n) => ASPEK.filter((_, i) => angka(r.aspek[i]) === angka(n)).join('; ');
+  const atas = Math.max(...r.aspek), bawah = Math.min(...r.aspek);
+  const k = [`Terdapat ${r.n} penilaian dengan nilai rata-rata ${angka(r.rata)} dari 3 (${NILAI[nilai]}). Sebanyak ${r.puas}% jawaban menyatakan Puas atau Sangat Puas.`];
+  if (angka(atas) === angka(bawah)) k.push(`Semua aspek memperoleh nilai yang sama, yaitu ${angka(atas)}.`);
+  else k.push(`Nilai tertinggi: ${urut(atas)} (${angka(atas)}).`, `Nilai terendah dan perlu diprioritaskan: ${urut(bawah)} (${angka(bawah)}).`);
+  if (r.rendah) k.push(`${r.rendah} Customer memberi penilaian keseluruhan Tidak Puas dan perlu ditindaklanjuti.`);
+  if (s.f.dari && s.f.sampai && s.f.dari <= s.f.sampai) {
+    const hari = Math.round((Date.parse(s.f.sampai) - Date.parse(s.f.dari)) / 864e5) + 1;
+    const lalu = saringan(new URLSearchParams({ ...s.f, dari: geser(s.f.dari, -hari), sampai: geser(s.f.dari, -1) }));
+    const l = ringkas(lalu.syarat, lalu.param);
+    if (l.n) {
+      const beda = Math.round(r.rata * 100) - Math.round(l.rata * 100);
+      k.push(`Dibandingkan ${hari} hari sebelumnya (${l.n} penilaian, rata-rata ${angka(l.rata)}), nilai ${beda ? `${beda > 0 ? 'naik' : 'turun'} ${angka(Math.abs(beda) / 100)}` : 'tidak berubah'}.`);
+    }
+  }
+  if (r.n < 30) k.push('Jumlah penilaian masih sedikit (kurang dari 30), sehingga hasil ini belum tentu mewakili seluruh Customer.');
+  return k;
+}
+
 const kelasNilai = { 3: 'tanda--titip', 2: 'tanda--titip', 1: 'tanda--habis' };
 
 function daftar(req, res, sesi) {
@@ -161,9 +188,11 @@ function daftar(req, res, sesi) {
   const url = tautan(req);
   const opsi = (nilai, daftarOpsi) => daftarOpsi.map(([v, t]) => `<option value="${v}"${v === nilai ? ' selected' : ''}>${t}</option>`).join('');
   const sembunyi = `<input type="hidden" name="_csrf" value="${esc(sesi.csrf)}"><input type="hidden" name="saringan" value="${esc(s.teks)}">`;
+  const hari = hariIni(), awal = hari.slice(0, 8) + '01', akhirLalu = geser(awal, -1);
+  const cepat = [['Semua', '', ''], ['Bulan Ini', awal, hari], ['Bulan Lalu', akhirLalu.slice(0, 8) + '01', akhirLalu]];
   const pesan = { hapus: 'Penilaian dihapus.', tampil: 'Saran ditampilkan di situs.', sembunyi: 'Saran disembunyikan dari situs.' }[req.query.get('pesan')];
   const isi = `
-    <div class="adm-judul"><h1>Kepuasan Customer</h1><div class="baris-aksi"><a class="tombol tombol--sekunder" href="/admin/kepuasan/ekspor.csv${s.teks ? '?' + esc(s.teks) : ''}">Ekspor CSV</a></div></div>
+    <div class="adm-judul"><h1>Kepuasan Customer</h1><div class="baris-aksi"><a class="tombol tombol--primer" href="/admin/kepuasan/laporan${s.teks ? '?' + esc(s.teks) : ''}">Laporan PDF</a><a class="tombol tombol--sekunder" href="/admin/kepuasan/ekspor.csv${s.teks ? '?' + esc(s.teks) : ''}">Ekspor CSV</a></div></div>
     ${pesan ? `<p class="pemberitahuan" role="status">${pesan}</p>` : ''}
     <section class="adm-panel kpa-tautan" aria-labelledby="judul-tautan">
       ${qr.svg(url, { kelas: 'kpa-qr', judul: 'QR Code formulir penilaian' })}
@@ -173,6 +202,8 @@ function daftar(req, res, sesi) {
         <div class="baris-aksi"><button class="tombol tombol--primer" type="button" data-salin="${esc(url)}">Salin Tautan</button><a class="tombol tombol--sekunder" href="/admin/kepuasan/qr.png">Unduh QR Code</a><a class="tombol tombol--sekunder" href="/admin/kepuasan/poster">Cetak Poster A4</a></div>
       </div>
     </section>
+    <nav class="tab" aria-label="Periode">${cepat.map(([t, a, z]) => { const p = new URLSearchParams(Object.entries({ ...s.f, dari: a, sampai: z }).filter(([, v]) => v)).toString();
+      return `<a href="/admin/kepuasan${p ? '?' + esc(p) : ''}"${a === s.f.dari && z === s.f.sampai ? ' aria-current="page"' : ''}>${t}</a>`; }).join('')}</nav>
     <form class="adm-panel kpa-saring" method="get" action="/admin/kepuasan" role="search">
       <label class="medan"><span>Cari Nama, Nomor, atau Saran</span><input type="search" name="q" maxlength="60" value="${esc(s.f.q)}"></label>
       <label class="medan"><span>Dari Tanggal</span><input type="date" name="dari" value="${s.f.dari}"></label>
@@ -181,7 +212,8 @@ function daftar(req, res, sesi) {
       <label class="medan"><span>Saran</span><select name="saran">${opsi(s.f.saran, [['', 'Semua'], ['ada', 'Ada Saran'], ['tampil', 'Tampil di Situs'], ['sembunyi', 'Diizinkan, Belum Tampil']])}</select></label>
       <div class="baris-aksi"><button class="tombol tombol--primer" type="submit">Terapkan Filter</button>${s.teks ? '<a class="tombol tombol--sekunder" href="/admin/kepuasan">Hapus Filter</a>' : ''}</div>
     </form>
-    ${r.n ? `<div class="stat3">
+    ${r.n ? `<section class="adm-panel" aria-labelledby="judul-ringkasan"><h2 class="sub-judul" id="judul-ringkasan">Ringkasan</h2><ul class="kpa-ringkasan">${ringkasan(s, r).map(t => `<li>${t}</li>`).join('')}</ul></section>
+    <div class="stat3">
       <section class="adm-panel adm-stat"><span>Jumlah Penilaian</span><b>${r.n}</b></section>
       <section class="adm-panel adm-stat"><span>Nilai Rata-rata (Maksimal 3)</span><b>${angka(r.rata)}</b></section>
       <section class="adm-panel adm-stat"><span>Jawaban Puas dan Sangat Puas</span><b>${r.puas}%</b></section>
@@ -247,6 +279,35 @@ function poster(req, res) {
     <p>Atau buka <b>${esc(url.replace(/^https?:\/\//, ''))}</b></p><p class="kpa-poster__salam">Terima kasih atas masukan Anda.</p></article><script src="/aset/js/cetak.js"></script>` }));
 }
 
+const SARAN_LAPORAN = 100;
+function laporan(req, res, sesi) {
+  const P = profil(), s = saringan(req.query), r = ringkas(s.syarat, s.param);
+  const syaratSaran = { syarat: `${s.syarat} AND saran <> ''`, param: s.param };
+  const jumlahSaran = db.prepare(`SELECT COUNT(*) n FROM kepuasan WHERE ${syaratSaran.syarat}`).get(...s.param).n;
+  const saran = baris(syaratSaran, SARAN_LAPORAN);
+  const periode = s.f.dari || s.f.sampai ? `${s.f.dari ? tgl(s.f.dari) : 'Awal data'} sampai ${tgl(s.f.sampai || hariIni())}` : 'Seluruh data';
+  const filter = [s.f.nilai && `Penilaian ${NILAI[s.f.nilai]}`, s.f.saran && { ada: 'Ada Saran', tampil: 'Tampil di Situs', sembunyi: 'Diizinkan, Belum Tampil' }[s.f.saran], s.f.q && `Pencarian "${s.f.q}"`].filter(Boolean).join(', ');
+  const persen = (n) => `${n} (${Math.round(100 * n / r.n)}%)`;
+  const isi = `<div class="dok__kop"><img src="/aset/img/logo-512.png" alt=""><div><b>${esc(P.nama)}</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.whatsapp || P.telepon ? `<span>${esc(P.whatsapp ? 'WhatsApp ' + P.whatsapp : 'Telp. ' + P.telepon)}</span>` : ''}</div></div>
+    <h1>LAPORAN KEPUASAN CUSTOMER</h1>
+    <dl class="dok__meta"><dt>Periode</dt><dd>${periode}</dd>${filter ? `<dt>Filter</dt><dd>${esc(filter)}</dd>` : ''}<dt>Tanggal Cetak</dt><dd>${tgl(hariIni())}</dd></dl>
+    ${r.n ? `<h2 class="dok__sub">Ringkasan</h2><ul class="kpl-ringkasan">${ringkasan(s, r).map(t => `<li>${t}</li>`).join('')}</ul>
+    <div class="kpl-angka"><div><b>${r.n}</b><span>Jumlah Penilaian</span></div><div><b>${angka(r.rata)}</b><span>Nilai Rata-rata dari 3</span></div><div><b>${r.puas}%</b><span>Jawaban Puas dan Sangat Puas</span></div></div>
+    <h2 class="dok__sub">Penilaian Keseluruhan per Customer</h2>
+    <table class="dok__tabel kpl-tabel"><thead><tr><th>Sangat Puas</th><th>Puas</th><th>Tidak Puas</th></tr></thead><tbody><tr><td>${persen(r.tinggi)}</td><td>${persen(r.n - r.tinggi - r.rendah)}</td><td>${persen(r.rendah)}</td></tr></tbody></table>
+    <h2 class="dok__sub">Nilai per Aspek</h2>
+    <div class="dok__gulir"><table class="dok__tabel kpl-tabel"><thead><tr><th>No.</th><th>Jenis Pelayanan</th><th class="kanan">Sangat Puas</th><th class="kanan">Puas</th><th class="kanan">Tidak Puas</th><th class="kanan">Nilai</th></tr></thead><tbody>
+    ${ASPEK.map((a, i) => `<tr><td>${i + 1}</td><td>${a}</td>${PILIHAN.map(([v]) => `<td class="kanan">${r.sebar[i][v]}</td>`).join('')}<td class="kanan"><b>${angka(r.aspek[i])}</b></td></tr>`).join('')}</tbody></table></div>
+    <h2 class="dok__sub">Saran Customer</h2>
+    ${saran.length ? `<ul class="kpl-saran">${saran.map(b => `<li><p>${esc(b.saran)}</p><small>${esc(namaSingkat(b.nama))}, ${tgl(b.tanggal)}, ${NILAI[golongan(b.total)]}</small></li>`).join('')}</ul>${jumlahSaran > saran.length ? `<p class="dok__kecil">Menampilkan ${saran.length} saran terbaru dari ${jumlahSaran}. Data lengkap tersedia di Ekspor Excel.</p>` : ''}` : '<p>Tidak ada saran pada periode ini.</p>'}
+    <p class="dok__kecil">Skala: Sangat Puas 3, Puas 2, Tidak Puas 1. Penilaian keseluruhan: rata-rata 2,50 ke atas Sangat Puas, 1,50 sampai di bawah 2,50 Puas, di bawah 1,50 Tidak Puas. Nama disingkat dan nomor WhatsApp tidak dicantumkan.</p>`
+      : '<p class="dok__tengah">Tidak ada penilaian yang sesuai dengan periode dan filter ini.</p>'}`;
+  log(sesi.pengguna.id, 'kepuasan.laporan', { jumlah: r.n });
+  res.html(halamanPolos({ judul: `Laporan Kepuasan Customer ${s.f.dari || s.f.sampai ? `${s.f.dari || 'awal'} sampai ${s.f.sampai || hariIni()}` : hariIni()}`, kepala: '<link rel="stylesheet" href="/aset/css/dokumen.css"><link rel="stylesheet" href="/aset/css/kepuasan-admin.css">', isi: `
+  <div class="dok-bilah"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/kepuasan${s.teks ? '?' + esc(s.teks) : ''}">Kembali</a><button class="tombol tombol--primer" type="button" id="cetak">Cetak / Simpan PDF</button></div>
+  <article class="dok dok--lebar">${isi}</article><script src="/aset/js/cetak.js"></script>` }));
+}
+
 function panelDashboard() {
   const batas = new Date(Date.parse(hariIni() + 'T00:00:00Z') - 29 * 864e5).toISOString().slice(0, 10);
   const r = ringkas(`${TANGGAL} >= ?`, [batas]);
@@ -258,4 +319,4 @@ function panelDashboard() {
         </section>`;
 }
 
-module.exports = { ASPEK, formulir, terima, bagianBeranda, daftar, aturTampil, hapus, eksporCsv, qrPng, poster, panelDashboard, tautan };
+module.exports = { ASPEK, formulir, terima, bagianBeranda, daftar, aturTampil, hapus, eksporCsv, qrPng, poster, laporan, panelDashboard, tautan };
