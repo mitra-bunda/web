@@ -12,6 +12,7 @@ const { csv } = require('./laporan-keuangan');
 const member = require('./member');
 const qr = require('../qr');
 
+// Alamat /puas tercetak di QR Code apotek: jangan diganti atau dihapus.
 // Urutan sama dengan kolom a1 sampai a8; jangan diubah setelah ada data.
 const ASPEK = [
   'Ketanggapan Apoteker terhadap Customer', 'Keramahan Apoteker', 'Kejelasan Apoteker dalam Memberikan Informasi Obat',
@@ -161,6 +162,7 @@ const SQL_BARIS = `SELECT k.*, date(k.waktu, '+7 hours') tanggal, m.id member_id
   (SELECT COUNT(*) FROM penjualan p WHERE p.member_id = m.id AND p.batal = 0) belanja
   FROM kepuasan k LEFT JOIN member m ON m.whatsapp = k.whatsapp`;
 const baris = (s, batas = -1) => db.prepare(`${SQL_BARIS} WHERE k.id IN (SELECT id FROM kepuasan WHERE ${s.syarat}) ORDER BY k.id DESC LIMIT ?`).all(...s.param, batas);
+const nomorLokal = (n) => n.replace(/^\+62/, '0').replace(/(\d{4})(?=\d)/g, '$1-');
 const statusCustomer = (b) => (b.belanja ? `Pernah Belanja (${b.belanja} kali)` : b.member_id ? 'Customer Terdaftar' : 'Belum Terdaftar');
 const geser = (t, n) => new Date(Date.parse(t + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 
@@ -209,7 +211,7 @@ function daftar(req, res, sesi) {
     <section class="adm-panel kpa-tautan" aria-labelledby="judul-tautan">
       ${qr.svg(url, { kelas: 'kpa-qr', judul: 'QR Code formulir penilaian' })}
       <div><h2 id="judul-tautan">Tautan dan QR Code</h2>
-        <p class="petunjuk">Bagikan tautan ini atau pasang QR Code di meja kasir. Customer cukup memindainya dengan kamera HP.</p>
+        <p class="petunjuk">Bagikan tautan ini atau pasang QR Code di meja kasir. Customer cukup memindainya dengan kamera HP. QR Code ini permanen dan tidak memiliki masa berlaku.</p>
         <p class="kpa-url"><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//, ''))}</a></p>
         <div class="baris-aksi"><button class="tombol tombol--primer" type="button" data-salin="${esc(url)}">Salin Tautan</button><a class="tombol tombol--sekunder" href="/admin/kepuasan/qr.png">Unduh QR Code</a><a class="tombol tombol--sekunder" href="/admin/kepuasan/poster">Cetak Poster A4</a></div>
       </div>
@@ -229,17 +231,18 @@ function daftar(req, res, sesi) {
       ${tabelAspek(r)}
     </section>` : ''}
     <section class="adm-panel" aria-labelledby="judul-masuk"><h2 class="sub-judul" id="judul-masuk">Penilaian Masuk</h2>
-      ${tampil.length ? `<table class="kpr kpa-masuk"><thead><tr><th scope="col">Tanggal</th><th scope="col">Customer</th><th scope="col">Penilaian</th><th scope="col">Saran</th><th scope="col">Tindakan</th></tr></thead><tbody>${tampil.map(b => `<tr>
-        <td data-label="Tanggal">${tgl(b.tanggal)}</td>
-        <td data-label="Customer"><div><b>${esc(b.nama)}</b><small>${esc(b.whatsapp)}</small><small>${statusCustomer(b)}</small></div></td>
-        <td data-label="Penilaian"><div>${tandaNilai(golongan(b.total))}<small>Nilai ${angka(b.total / 8)}</small></div></td>
-        <td data-label="Saran"><div>${b.saran ? `<p class="kpa-saran">${esc(b.saran)}</p><small>${b.tampil ? 'Tampil di situs.' : b.izin ? 'Belum tampil di situs.' : 'Tidak diizinkan tampil di situs.'}</small>` : '-'}
-          <details><summary>Lihat Rincian Jawaban</summary><table class="kpr kpr--dua"><tbody>${ASPEK.map((a, i) => `<tr><th scope="row">${a}</th><td>${NILAI[b[KOLOM[i]]]}</td></tr>`).join('')}</tbody></table></details></div></td>
-        <td data-label="Tindakan"><div class="kpa-aksi">
-          <a class="tombol tombol--sekunder tombol--kecil" href="https://wa.me/${esc(b.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-          ${b.izin && b.saran ? `<form method="post" action="/admin/kepuasan/${b.id}/tampil" data-konfirmasi="${b.tampil ? 'Saran ini tidak lagi terlihat di Beranda situs.' : 'Saran dan nama singkat Customer akan terlihat di Beranda situs.'}">${sembunyi}<input type="hidden" name="tampil" value="${b.tampil ? 0 : 1}"><button class="tombol tombol--sekunder tombol--kecil" type="submit">${b.tampil ? 'Sembunyikan' : 'Tampilkan'}</button></form>` : ''}
-          <form method="post" action="/admin/kepuasan/${b.id}/hapus" data-konfirmasi="Penilaian dari ${esc(b.nama)} dihapus permanen dan nilai rata-rata dihitung ulang.">${sembunyi}<button class="tombol tombol--sekunder tombol--kecil kpa-hapus" type="submit">Hapus</button></form>
+      ${tampil.length ? `<table class="kpr kpa-masuk"><thead><tr><th scope="col">Tanggal</th><th scope="col">Customer</th><th scope="col">Penilaian</th><th scope="col">Jawaban 1-8</th><th scope="col">Saran</th><th scope="col">Tindakan</th></tr></thead><tbody>${tampil.map(b => `<tr>
+        <td class="kpa-tgl">${tgl(b.tanggal)}</td>
+        <td class="kpa-nama"><b>${esc(b.nama)}</b><small>${esc(nomorLokal(b.whatsapp))}</small>${b.member_id ? `<small class="kpa-kenal">${statusCustomer(b)}</small>` : ''}</td>
+        <td class="kpa-nilai"><b>${angka(b.total / 8)}</b>${tandaNilai(golongan(b.total))}</td>
+        <td class="kpa-jawab"><ol>${ASPEK.map((a, i) => `<li class="n${b[KOLOM[i]]}" title="${i + 1}. ${a}: ${NILAI[b[KOLOM[i]]]}"><span aria-hidden="true">${b[KOLOM[i]]}</span><span class="sr">${a}: ${NILAI[b[KOLOM[i]]]}</span></li>`).join('')}</ol></td>
+        <td class="kpa-isi${b.saran ? '' : ' kpa-isi--kosong'}">${b.saran ? `<p class="kpa-saran">${esc(b.saran)}</p>${b.tampil ? '<small class="kpa-tayang">Tampil di situs</small>' : b.izin ? '' : '<small>Tidak diizinkan tampil di situs</small>'}` : '<span class="sr">Tidak ada saran</span><span aria-hidden="true">-</span>'}</td>
+        <td class="kpa-tindakan"><div class="kpa-aksi">
+          <a href="https://wa.me/${esc(b.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer" title="Chat WhatsApp">${ikon('chat')}<span>WhatsApp</span></a>
+          ${b.izin && b.saran ? `<form method="post" action="/admin/kepuasan/${b.id}/tampil" data-konfirmasi="${b.tampil ? 'Saran ini tidak lagi terlihat di Beranda situs.' : 'Saran dan nama singkat Customer akan terlihat di Beranda situs.'}">${sembunyi}<input type="hidden" name="tampil" value="${b.tampil ? 0 : 1}"><button type="submit" title="${b.tampil ? 'Sembunyikan dari Situs' : 'Tampilkan di Situs'}">${ikon(b.tampil ? 'eyeoff' : 'eye')}<span>${b.tampil ? 'Sembunyikan' : 'Tampilkan'}</span></button></form>` : ''}
+          <form method="post" action="/admin/kepuasan/${b.id}/hapus" data-konfirmasi="Penilaian dari ${esc(b.nama)} dihapus permanen dan nilai rata-rata dihitung ulang.">${sembunyi}<button class="kpa-hapus" type="submit" title="Hapus Penilaian">${ikon('trash')}<span>Hapus</span></button></form>
         </div></td></tr>`).join('')}</tbody></table>
+      <p class="petunjuk kpa-legenda">Jawaban 1-8 mengikuti nomor pada tabel Nilai per Aspek. <span class="n3">3</span> Sangat Puas <span class="n2">2</span> Puas <span class="n1">1</span> Tidak Puas</p>
       <p class="petunjuk">Menampilkan ${tampil.length} dari ${r.n} penilaian.</p>
       ${r.n > tampil.length ? `<a class="tombol tombol--sekunder" href="/admin/kepuasan?${esc(new URLSearchParams([...new URLSearchParams(s.teks), ['hal', hal + 1]]).toString())}">Muat Lebih Banyak</a>` : ''}`
         : `<div class="kosong"><img src="/aset/img/logo-96.png" alt=""><h3>${s.teks ? 'Penilaian Tidak Ditemukan' : 'Belum Ada Penilaian'}</h3><p>${s.teks ? 'Ubah atau hapus filter.' : 'Penilaian yang dikirim Customer akan tampil di sini.'}</p></div>`}

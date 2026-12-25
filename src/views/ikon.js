@@ -25,6 +25,8 @@ const P = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   pill: '<path d="M10.5 3.5a5 5 0 017 7l-7 7a5 5 0 01-7-7z"/><path d="M7 7l7 7"/>',
   img: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M4 4l16 16M9.9 5.2A10 10 0 0112 5c6.500 0 10 7 10 7a17 17 0 01-3 3.800M6.200 6.500A17 17 0 002 12s3.500 7 10 7a10 10 0 004.500-1M9.900 9.900a3 3 0 004.200 4.200"/>',
   sun: null,
 };
 function ikon(n, kelas = '') {

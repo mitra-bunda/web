@@ -94,3 +94,13 @@ test('QR Code: ukuran sesuai versi dan tautan terlalu panjang ditolak', () => {
   assert.strictEqual(qr.matriks('https://apotekmitrabunda.up.railway.app/puas').length, 33);
   assert.throws(() => qr.matriks('x'.repeat(107)), /terlalu panjang/);
 });
+
+test('QR Code permanen: alamat selalu /puas dan hasilnya sama setiap kali dibuat', () => {
+  const { tautan } = require('../src/rute/kepuasan');
+  process.env.SITUS_URL = 'https://apotekmitrabunda.up.railway.app/';
+  try {
+    const url = tautan({ headers: { host: 'lain.contoh' } });
+    assert.strictEqual(url, 'https://apotekmitrabunda.up.railway.app/puas');
+    assert.ok(qr.png(url).equals(qr.png(url)));
+  } finally { delete process.env.SITUS_URL; }
+});

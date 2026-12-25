@@ -27,27 +27,73 @@
 .kpr--dua tbody th{width:46%}
 .kpr--dua tbody td{font-weight:700;color:#0B3D91}
 .kpr small{display:block;font-size:.75rem;color:#4B5563}
-.kpr-tanda{display:inline-block;padding:1px 9px;border-radius:99px;background:#0B3D91;color:#fff;font-size:.6875rem;font-weight:700;line-height:1.5;white-space:nowrap}
-.kpr-tanda--2{background:#E6F3FF;color:#0B3D91;box-shadow:inset 0 0 0 1px #0B3D91}
-.kpr-tanda--1{background:#C8135F}
+.kpr-tanda{display:inline-block;padding:2px 8px;border-radius:6px;background:#D6E8FF;color:#0B3D91;font-size:.6875rem;font-weight:700;line-height:1.4;white-space:nowrap}
+.kpr-tanda--2{background:#EEF2F7;color:#4B5563}
+.kpr-tanda--1{background:#FFD3E8;color:#A3104D}
 .kpr tfoot.kpl-catatan td{border-top:1px solid #DCE6F5;font-weight:400;font-size:.75rem;color:#4B5563}
 @media screen and (max-width:480px){.kpr{font-size:.8125rem}.kpr :is(th,td){padding:7px 6px}.kpr thead th{font-size:.6875rem}.kpr :is(th,td).kpr-no{width:24px}}
 
-/* Penilaian Masuk: tabel di layar lebar, baris bertumpuk berlabel di HP */
+/* Halaman admin: tabel tanpa garis tegak, sudut membulat */
+.adm-panel .kpr{border-collapse:separate;border-spacing:0;border-radius:14px;overflow:hidden}
+.adm-panel .kpr :is(th,td){border-width:0 0 1px;border-color:#E3ECF8}
+.adm-panel .kpr td{vertical-align:middle}
+.adm-panel .kpr>:last-child>tr:last-child>*{border-bottom:0}
+.adm-panel .kpr>tbody>tr:nth-child(even)>*{background:#FAFCFF}
+
+/* Penilaian Masuk: satu baris pendek per penilaian */
 .kpa-saran{margin:0;white-space:pre-line;overflow-wrap:anywhere}
-.kpa-masuk summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600;font-size:.8125rem;color:var(--warna-tautan)}
-.kpa-aksi{display:flex;flex-wrap:wrap;gap:6px}
+.kpa-masuk>tbody>tr{transition:background-color 150ms ease}
+.kpa-masuk>tbody>tr:hover>*{background:#F0F6FF!important}
+.kpa-tgl{color:#4B5563;font-size:.8125rem;white-space:nowrap}
+.kpa-nama b{display:block;color:#0B3D91}
+.kpa-nama small{white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpr .kpa-kenal,.kpr .kpa-tayang{color:var(--warna-sukses);font-weight:700}
+.kpa-nilai{white-space:nowrap}
+.kpa-nilai>b{display:block;font-size:1rem;line-height:1.2;color:#0B3D91;font-variant-numeric:tabular-nums}
+.kpa-jawab ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,20px);gap:3px}
+.kpa-jawab li,.kpa-legenda span{display:inline-grid;place-items:center;width:20px;height:22px;border-radius:5px;font-size:.75rem;font-weight:700;line-height:1}
+.n3{background:#D6E8FF;color:#0B3D91}
+.n2{background:#EEF2F7;color:#4B5563}
+.n1{background:#FFD3E8;color:#A3104D}
+.kpa-legenda{margin:10px 0 0;line-height:1.9}
+.kpa-legenda span{margin-left:8px}
+.kpa-isi--kosong{color:#6B7280}
+.kpa-aksi{display:flex;gap:2px;justify-content:flex-end}
 .kpa-aksi form{margin:0}
-.kpa-aksi .tombol{min-height:44px;padding-inline:14px;font-size:.8125rem}
-.adm-body .kpa-masuk .kpa-hapus{color:var(--warna-bahaya);border-color:var(--warna-bahaya)}
-@media (min-width:1100px){.kpa-masuk>tbody>tr>td:first-child{white-space:nowrap}.kpa-masuk>thead th:last-child{width:300px}.kpa-aksi{flex-wrap:nowrap}}
-@media (max-width:1099px){
+.kpa-aksi :is(a,button){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:#0B3D91;font:inherit;font-size:.8125rem;font-weight:700;text-decoration:none;cursor:pointer;transition:background-color 150ms ease}
+.kpa-aksi :is(a,button):hover{background:#E6F3FF}
+.kpa-aksi svg{width:20px;height:20px;flex:none}
+.kpa-aksi .kpa-hapus{color:var(--warna-bahaya)}
+.kpa-aksi .kpa-hapus:hover{background:#FDE2E1}
+@media (min-width:1180px){
+  .kpa-masuk :is(th,td){padding-block:9px}
+  .kpa-masuk thead th:last-child{text-align:right;padding-right:16px}
+  .kpa-aksi span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (max-width:1179px){
   .kpa-masuk,.kpa-masuk>tbody{display:block}
   .kpa-masuk>thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .kpa-masuk>tbody>tr{display:block;border-bottom:3px solid #C9DBF5}
+  .kpa-masuk>tbody>tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 14px 6px;border-bottom:1px solid #DCE6F5}
+  .kpa-masuk>tbody>tr:nth-child(even),.kpa-masuk>tbody>tr:nth-child(even):hover{background:#F5F9FF}
   .kpa-masuk>tbody>tr:last-child{border-bottom:0}
-  .kpa-masuk>tbody>tr>td{display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;border-width:0 0 1px}
-  .kpa-masuk>tbody>tr>td::before{content:attr(data-label);font-weight:600;color:#4B5563}
+  .adm-panel .kpa-masuk>tbody>tr>td{display:block;padding:0;border:0;background:transparent!important}
+  .kpa-masuk .kpa-nama{order:1}
+  .kpa-masuk .kpa-nilai{order:2;text-align:right}
+  .kpa-masuk .kpa-jawab{order:3;align-self:center;margin-top:4px}
+  .kpa-masuk .kpa-tgl{order:4;align-self:center;text-align:right;margin-top:4px}
+  .kpa-masuk .kpa-isi{order:5;grid-column:1/-1;margin-top:4px}
+  .adm-panel .kpa-masuk>tbody>tr>td.kpa-isi--kosong{display:none}
+  .kpa-masuk .kpa-tindakan{order:6;grid-column:1/-1;margin-top:2px}
+  .kpa-aksi{justify-content:flex-start;margin-left:-8px}
+  .kpa-aksi :is(a,button){padding:0 8px}
+}
+
+@media (max-width:360px){
+  .kpa-masuk>tbody>tr{padding-inline:10px;column-gap:8px}
+  .kpa-jawab ol{grid-template-columns:repeat(8,17px);gap:2px}
+  .kpa-jawab li{width:17px}
+  .kpa-masuk .kpa-tgl{font-size:.6875rem}
+  .kpa-aksi svg{display:none}
 }
 
 /* Lembar laporan A4 */
