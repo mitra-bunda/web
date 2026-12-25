@@ -66,7 +66,7 @@ function kirim(res, { P, kini, judul, deskripsi, isi, kepala = '', status = 200 
 <footer class="s-kaki s-kaki--navy"><div class="s-wadah">
   <div class="s-kaki__kolom">
     <div><a class="s-merek s-merek--kaki" href="/" aria-label="Apotek Mitra Bunda, ke Beranda"><img src="/aset/img/logo-hero-resmi.png" alt="" width="64" height="64"><span class="s-merek__nama" aria-hidden="true"><small>Apotek</small><b>Mitra Bunda</b></span></a><p>Apotek keluarga dengan layanan ramah, lengkap, dan terpercaya untuk kesehatan Anda dan keluarga.</p></div>
-    <nav aria-label="Menu kaki"><b>Menu</b>${MENU.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}<a href="/panduan">Panduan Customer</a><a href="/kebijakan-privasi">Kebijakan Privasi</a></nav>
+    <nav aria-label="Menu kaki"><b>Menu</b>${MENU.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}<a href="/panduan">Panduan Customer</a><a href="/puas">Beri Penilaian</a><a href="/kebijakan-privasi">Kebijakan Privasi</a></nav>
     <div><b>Layanan Kami</b>${LAYANAN().slice(0, 5).map(l => `<a href="/layanan">${esc(l.nama)}</a>`).join('')}</div>
     <div><b>Hubungi Kami</b>${P.alamat ? `<span>${esc(P.alamat)}</span>` : ''}${P.telepon ? `<span>Telp. ${esc(P.telepon)}</span>` : ''}${P.whatsapp ? `<a href="${esc(wa)}" rel="noopener" target="_blank">WhatsApp ${esc(P.whatsapp)}</a>` : ''}${P.jam_buka ? `<span>${esc(P.jam_buka)}</span>` : ''}</div>
   </div>
@@ -195,6 +195,8 @@ function beranda(req, res) {
   </div>
 </section>
 
+${require('./kepuasan').bagianBeranda()}
+
 <section class="b-ajak" aria-labelledby="judul-ajak">
   ${foto('lokasi-apotek', { kelas: 'b-ajak__latar', alt: '', sizes: '100vw' })}
   <div class="s-wadah b-ajak__isi">
@@ -202,7 +204,7 @@ function beranda(req, res) {
     <div class="s-aksi">${tombolWa(wa, `${IKON_WA}Chat Apoteker`, 'b-tombol-putih')}<a class="s-tombol b-tombol-garis" href="/lokasi">Kunjungi Apotek</a></div>
   </div>
 </section>`;
-  kirim(res, { P, kini: '/', kepala: '<link rel="stylesheet" href="/aset/css/tips.css">', judul: `${P.nama} | Apotek keluarga, konsultasi apoteker gratis`, deskripsi: `${P.nama}: obat asli, vitamin, alat kesehatan, cek kesehatan, tebus resep lewat WhatsApp, dan konsultasi apoteker gratis.`, isi });
+  kirim(res, { P, kini: '/', kepala: '<link rel="stylesheet" href="/aset/css/tips.css"><link rel="stylesheet" href="/aset/css/kepuasan.css">', judul: `${P.nama} | Apotek keluarga, konsultasi apoteker gratis`, deskripsi: `${P.nama}: obat asli, vitamin, alat kesehatan, cek kesehatan, tebus resep lewat WhatsApp, dan konsultasi apoteker gratis.`, isi });
 }
 
 function halamanProduk(req, res) {

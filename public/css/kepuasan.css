@@ -1,0 +1,44 @@
+/* Kepuasan Customer di situs publik: formulir /puas dan bagian di Beranda. */
+.kp-tengah{display:flex;justify-content:center}
+.kp-form{display:grid;gap:16px;max-width:760px;margin:0 auto}
+.kp-galat{padding:14px 16px;border-radius:14px;background:var(--mb-pink-muda);color:var(--warna-penanda-teks);font-weight:600}
+.kp-data,.kp-aspek,.kp-saran{margin:0;min-width:0;padding:18px;border-radius:20px;background:var(--mb-putih);border:1px solid var(--warna-garis);box-shadow:var(--bayangan-1)}
+.kp-data{display:grid;gap:14px}
+.kp-data label,.kp-saran{display:grid;gap:6px;font-weight:700;color:var(--mb-navy)}
+.kp-data p,.kp-ket{color:var(--warna-teks-2);font-size:.875rem}
+.kp-ket{margin-top:-8px;padding-inline:4px}
+.kp-form :is(input[type="tel"],input[name="nama"],textarea){width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--mb-abu);border-radius:12px;background:var(--mb-putih);color:var(--warna-teks);font:inherit;font-weight:400}
+.kp-form textarea{resize:vertical}
+.kp-aspek legend{float:left;width:100%;display:flex;gap:10px;align-items:center;padding:0;margin-bottom:14px;font-weight:700;color:var(--mb-navy);line-height:1.35}
+.kp-aspek legend span{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--mb-navy);color:var(--mb-putih);font-size:.875rem}
+.kp-pilihan{clear:both;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kp-pilihan label{position:relative;display:grid;cursor:pointer}
+.kp-pilihan input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.kp-pilihan span{display:grid;place-items:center;min-height:52px;padding:8px 6px;border-radius:14px;border:2px solid var(--warna-garis);background:var(--mb-putih);color:var(--warna-teks);text-align:center;font-weight:700;font-size:.9375rem;line-height:1.2;transition:background-color 150ms ease,border-color 150ms ease}
+.kp-pilihan label:hover span{background:var(--mb-biru-muda)}
+.kp-pilihan input:checked+span{background:var(--mb-navy);border-color:var(--mb-navy);color:var(--mb-putih)}
+.kp-pilihan input:focus-visible+span{outline:3px solid var(--mb-biru);outline-offset:2px}
+.kp-centang{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+.kp-centang input{flex:0 0 24px;width:24px;height:24px;accent-color:var(--mb-navy)}
+.kp-hasil{display:grid;gap:16px;margin-top:28px}
+.kp-skor{display:grid;align-content:center;justify-items:center;gap:6px;padding:28px 20px;border-radius:24px;background:var(--mb-navy);color:var(--mb-putih);text-align:center}
+.kp-skor b{font-size:clamp(3rem,10vw,4.5rem);line-height:1;font-weight:800}
+.kp-skor span{font-weight:700}
+.kp-skor small{font-size:.875rem;max-width:32ch}
+.kp-daftar{list-style:none;margin:0;padding:20px;display:grid;gap:14px;border-radius:24px;background:var(--mb-putih);border:1px solid var(--warna-garis);box-shadow:var(--bayangan-1)}
+.kp-daftar li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:.9375rem}
+.kp-daftar b{color:var(--mb-navy)}
+.kp-daftar progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:99px;overflow:hidden;background:var(--mb-biru-muda)}
+.kp-daftar progress::-webkit-progress-bar{background:var(--mb-biru-muda)}
+.kp-daftar progress::-webkit-progress-value{background:var(--mb-pink-tua);border-radius:99px}
+.kp-daftar progress::-moz-progress-bar{background:var(--mb-pink-tua);border-radius:99px}
+@media (min-width:900px){.kp-hasil{grid-template-columns:320px minmax(0,1fr)}.kp-daftar{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px;align-items:end}}
+.kp-ulasan{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.kp-ulasan li{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px;border-radius:20px;background:var(--mb-putih);border:1px solid var(--warna-garis);box-shadow:var(--bayangan-1)}
+.kp-ulasan blockquote{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.kp-ulasan p{margin-top:auto;color:var(--warna-teks-2);font-size:.875rem}
+.kp-ulasan p b{color:var(--mb-navy);margin-right:6px}
+.kp-lencana{padding:4px 12px;border-radius:99px;background:var(--mb-biru-muda);color:var(--mb-navy);font-size:.8125rem;font-weight:700}
+@media (prefers-reduced-motion:reduce){.kp-pilihan span{transition:none}}
+/* Tombol melayang tidak boleh menutupi pilihan jawaban di HP. */
+@media (max-width:1023px){body:has(.kp-form) :is(.s-wa-melayang,.ke-atas){display:none}}

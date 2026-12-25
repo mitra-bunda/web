@@ -59,6 +59,8 @@ r.get('/layanan', (req, res) => situs.halamanLayanan(req, res));
 r.get('/lokasi', (req, res) => situs.halamanLokasi(req, res));
 r.get('/tips', (req, res) => require('./rute/tips').daftar(req, res));
 r.get('/tips/:slug', (req, res, sesi, p) => require('./rute/tips').detail(req, res, p.slug));
+r.get('/puas', (req, res) => require('./rute/kepuasan').formulir(req, res));
+r.post('/puas', (req, res) => require('./rute/kepuasan').terima(req, res));
 r.get('/panduan', (req, res) => require('./rute/panduan').publik(req, res));
 r.get('/kebijakan-privasi', (req, res) => require('./rute/privasi').halaman(req, res));
 r.get('/member/daftar', member.formDaftar);
@@ -147,6 +149,14 @@ r.post('/admin/karantina/:id', (req, res, sesi, p) => karantina.tindakan(req, re
 r.get('/admin/layanan', (req, res, sesi) => layanan.daftar(req, res, sesi));
 r.post('/admin/layanan', (req, res, sesi) => layanan.simpan(req, res, sesi));
 r.post('/admin/layanan/baru', (req, res, sesi) => layanan.tambah(req, res, sesi));
+r.get('/admin/kepuasan', (req, res, sesi) => require('./rute/kepuasan').daftar(req, res, sesi));
+r.get('/admin/kepuasan/ekspor.csv', (req, res) => require('./rute/kepuasan').eksporCsv(req, res));
+r.get('/admin/kepuasan/qr.png', (req, res) => require('./rute/kepuasan').qrPng(req, res));
+r.get('/admin/kepuasan/laporan', (req, res, sesi) => require('./rute/kepuasan').laporan(req, res, sesi));
+r.get('/admin/kepuasan/bingkai', (req, res) => require('./rute/kepuasan').bingkai(req, res));
+r.get('/admin/kepuasan/bingkai/:berkas', (req, res, sesi, p) => require('./rute/kepuasan').bingkaiPdf(req, res, p.berkas));
+r.post('/admin/kepuasan/:id/tampil', (req, res, sesi, p) => require('./rute/kepuasan').aturTampil(req, res, sesi, Number(p.id)));
+r.post('/admin/kepuasan/:id/hapus', (req, res, sesi, p) => require('./rute/kepuasan').hapus(req, res, sesi, Number(p.id)));
 r.get('/admin/opname', (req, res, sesi) => opname.daftar(req, res, sesi));
 r.get('/admin/opname/baru', (req, res, sesi) => opname.formOpname(req, res, sesi));
 r.post('/admin/opname', (req, res, sesi) => opname.simpanOpname(req, res, sesi));
@@ -276,7 +286,8 @@ r.get('/admin/pengaturan/:hal', (req, res) => res.alih('/admin/pengaturan/apotek
 
 const TANPA_UJI = ['/admin/uji', '/admin/pengaturan/pembayaran', '/admin/keluar', '/admin/pengaturan/akun', '/admin/pengaturan/cadangan'];
 const PUBLIK = new Set(['/admin/masuk', '/', '/kebijakan-privasi', '/masuk', '/daftar', '/produk', '/layanan', '/lokasi', '/panduan', '/tips']);
-const RUTE_MEMBER = new Set(['/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
+// /puas memakai token formulir sendiri, sehingga sesi admin di peramban yang sama tidak ikut diperiksa.
+const RUTE_MEMBER = new Set(['/puas', '/member/daftar', '/member/masuk', '/member/akun', '/member/pesanan', '/member/pesanan/bukti', '/member/pesanan/pengembalian', '/member/nota', '/member/bukti', '/member/profil', '/member/keluar', '/member/kata-sandi']);
 
 const server = http.createServer(async (req, res) => {
   bantu(req, res);
