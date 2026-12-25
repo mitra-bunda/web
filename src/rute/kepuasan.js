@@ -54,6 +54,12 @@ function persenBulat(nilai) {
   return hasil;
 }
 
+// Tautan pendek Bitly milik apotek hanya untuk dibaca dan disalin; QR Code tetap memakai alamat situs langsung.
+const TAUTAN_CETAK = 'https://apotekmitrabunda.up.railway.app/feedback';
+const TAUTAN_PENDEK = 'https://bit.ly/apotekmb-feedback';
+const tautanPendek = (url) => (url === TAUTAN_CETAK ? TAUTAN_PENDEK : url);
+const tanpaSkema = (url) => url.replace(/^https?:\/\//, '');
+
 function ringkas(syarat = '1 = 1', param = []) {
   const r = db.prepare(`SELECT COUNT(*) n, AVG(total / 8.0) rata, ${KOLOM.map(k => `AVG(${k}) ${k}`).join(', ')},
     ${PILIHAN.map(([v]) => `SUM(${KOLOM.map(k => `(${k} = ${v})`).join(' + ')}) j${v}`).join(', ')},
@@ -214,8 +220,8 @@ function daftar(req, res, sesi) {
       ${qr.svg(url, { kelas: 'kpa-qr', judul: 'QR Code formulir penilaian' })}
       <div><h2 id="judul-tautan">Tautan dan QR Code</h2>
         <p class="petunjuk">Bagikan tautan ini atau pasang QR Code di meja kasir. Customer cukup memindainya dengan kamera HP. QR Code ini permanen dan tidak memiliki masa berlaku.</p>
-        <p class="kpa-url"><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//, ''))}</a></p>
-        <div class="baris-aksi"><button class="tombol tombol--primer" type="button" data-salin="${esc(url)}">Salin Tautan</button><a class="tombol tombol--sekunder" href="/admin/kepuasan/qr.png">Unduh QR Code</a><a class="tombol tombol--sekunder" href="/admin/kepuasan/bingkai">Bingkai Siap Cetak</a></div>
+        <p class="kpa-url"><a href="${esc(tautanPendek(url))}" target="_blank" rel="noopener">${esc(tanpaSkema(tautanPendek(url)))}</a></p>
+        <div class="baris-aksi"><button class="tombol tombol--primer" type="button" data-salin="${esc(tautanPendek(url))}">Salin Tautan</button><a class="tombol tombol--sekunder" href="/admin/kepuasan/qr.png">Unduh QR Code</a><a class="tombol tombol--sekunder" href="/admin/kepuasan/bingkai">Bingkai Siap Cetak</a></div>
       </div>
     </section>
     <nav class="tab" aria-label="Periode">${cepat.map(([t, a, z]) => { const p = new URLSearchParams(Object.entries({ ...s.f, dari: a, sampai: z }).filter(([, v]) => v)).toString();
@@ -283,7 +289,6 @@ const qrPng = (req, res) => res.unduh(qr.png(tautan(req)), 'qr-kepuasan-mitra-bu
 
 // Bingkai QR Code siap cetak. PDF di folder cetak/ dibuat dari halaman ini lewat scripts/buat-bingkai-pdf.py
 // untuk alamat permanen; bila alamat situs berbeda, hanya tombol cetak dari peramban yang ditawarkan.
-const TAUTAN_CETAK = 'https://apotekmitrabunda.up.railway.app/feedback';
 const UKURAN = {
   a6: ['A6', '10,5 x 14,8 cm', 'Disarankan untuk meja kasir. Pas dengan dudukan akrilik A6.'],
   'a4-isi-4': ['A4 Isi 4', '4 lembar A6 dalam satu kertas A4', 'Untuk dicetak sendiri. Potong mengikuti garis putus-putus.'],
@@ -299,7 +304,7 @@ function bingkai(req, res) {
   const lembar = `<article class="bq"><img class="bq__logo" src="/aset/img/logo-cetak.webp" alt="Apotek Mitra Bunda" width="716" height="663">
     <div class="bq__panel"><h2>Bagaimana Pelayanan Kami?</h2><p>Penilaian Anda membantu kami melayani lebih baik.</p>
       <div class="bq__kartu"><b>Pindai di Sini</b>${qr.svg(url, { kelas: 'bq__qr', judul: 'QR Code formulir penilaian' })}</div>
-      <p class="bq__url">${esc(url.replace(/^https?:\/\//, ''))}</p></div></article>`;
+      <p class="bq__url">${esc(tanpaSkema(tautanPendek(url)))}</p></div></article>`;
   res.html(halamanPolos({ judul: `Bingkai QR Code ${nama}`, kepala: '<link rel="stylesheet" href="/aset/css/bingkai-qr.css">', isi: `
   <main class="bq-hal" id="isi"><div class="bq-atur"><a class="tombol tombol--sekunder tombol--kembali" href="/admin/kepuasan">Kembali</a><h1>Bingkai QR Code</h1>
     <nav class="tab" aria-label="Ukuran cetak">${Object.entries(UKURAN).map(([k, [n]]) => `<a href="/admin/kepuasan/bingkai?ukuran=${k}"${k === u ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
